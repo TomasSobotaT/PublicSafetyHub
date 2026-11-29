@@ -5,4 +5,6 @@ public interface IOpenAiOptions
     string ApiKey { get; }
 
     string EmbeddingModel { get; }
+
+    string ChatModel { get; }
 }
