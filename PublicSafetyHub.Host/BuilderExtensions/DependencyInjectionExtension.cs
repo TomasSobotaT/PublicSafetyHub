@@ -2,9 +2,11 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PublicSafetyHub.AI.Agents;
 using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Jobs;
 using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Application.Tools;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.OpenIddictAuth;
@@ -71,6 +73,8 @@ public static class DependencyInjectionExtension
 
         public IServiceCollection AddAgents()
         {
+            services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
+
             services.TryAddScoped<ISearchAgent, SearchAgent>();
             services.TryAddScoped<IInternalAgent, InternalAgent>();
 

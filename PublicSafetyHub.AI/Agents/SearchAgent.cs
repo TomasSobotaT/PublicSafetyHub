@@ -1,8 +1,10 @@
 using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using OpenAI;
 using OpenAI.Responses;
 using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Core.Configurations;
 
 namespace PublicSafetyHub.AI.Agents;
@@ -10,6 +12,7 @@ namespace PublicSafetyHub.AI.Agents;
 public class SearchAgent(
     OpenAIClient openAiClient,
     IOpenAiOptions openAiOptions,
+    IDocumentSearchTool documentSearchTool,
     ILoggerFactory loggerFactory)
     : ISearchAgent
 {
@@ -29,11 +32,6 @@ public class SearchAgent(
 
     public AIAgent CreateAgent()
     {
-        if (string.IsNullOrWhiteSpace(openAiOptions.ChatModel))
-        {
-            throw new InvalidOperationException("OpenAiOptions:ChatModel is not configured.");
-        }
-
         // TODO: Remove the pragma warning disable once the OpenAI SDK is updated to support the new agent creation method.
 #pragma warning disable OPENAI001
         return openAiClient.GetResponsesClient().AsAIAgent(
@@ -41,7 +39,13 @@ public class SearchAgent(
             instructions: Instructions,
             name: nameof(SearchAgent),
             description: Description,
-            tools: [],
+            tools:
+            [
+                AIFunctionFactory.Create(
+                    documentSearchTool.SearchDocumentsAsync,
+                    name: "SearchDocuments",
+                    description: "Search indexed documentation using full-text, semantic, or hybrid search. Returns up to five documents with source URLs and bounded text excerpts. Does not search articles or the internet."),
+            ],
             loggerFactory: loggerFactory);
     }
 #pragma warning restore OPENAI001

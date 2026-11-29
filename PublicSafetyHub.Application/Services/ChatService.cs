@@ -1,11 +1,13 @@
+using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Models.Chat;
 
 namespace PublicSafetyHub.Application.Services;
 
-public class ChatService(IChatOptions chatOptions) : IChatService
+public class ChatService(IChatOptions chatOptions, ISearchAgent searchAgent) : IChatService
 {
     public async Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest)
     {
@@ -19,7 +21,7 @@ public class ChatService(IChatOptions chatOptions) : IChatService
 
         if (isQuestionTruncated)
         {
-            question = TruncateQueryPreservingSurrogatePairs(question, chatOptions.MaxQueryLength);
+            question = TextHelper.TruncatePreservingSurrogatePairs(question, chatOptions.MaxQueryLength);
         }
 
         var result = await GenerateResponseAsync(question);
@@ -32,21 +34,14 @@ public class ChatService(IChatOptions chatOptions) : IChatService
         return result;
     }
 
-    private static string TruncateQueryPreservingSurrogatePairs(string question, int maxLength)
+    private async Task<ApplicationResult<ChatResponse>> GenerateResponseAsync(string question)
     {
-        var length = maxLength;
+        var agent = searchAgent.CreateAgent();
+        var response = await agent.RunAsync(question);
 
-        if (char.IsHighSurrogate(question[length - 1]) && char.IsLowSurrogate(question[length]))
+        return new ChatResponse
         {
-            length--;
-        }
-
-        return question[..length];
-    }
-
-    private static Task<ApplicationResult<ChatResponse>> GenerateResponseAsync(string question)
-    {
-        // TODO
-        return Task.FromResult<ApplicationResult<ChatResponse>>(ResultHelper.Unavailable("AI chat is not implemented yet."));
+            Answer = response.Text,
+        };
     }
 }
