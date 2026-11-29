@@ -1,5 +1,7 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using PublicSafetyHub.AI.Agents;
+using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.Application.Jobs;
 using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Application.Services.Interfaces;
@@ -27,12 +29,26 @@ public static class DependencyInjectionExtension
         {
             services.RegisterConfigurations(configuration);
             services.RegisterServices();
+            services.AddAgents();
             services.RegisterRepositories();
             services.RegisterValidators();
             services.RegisterMappings();
             services.RegisterHostedServices();
 
             return services;
+        }
+
+        private void RegisterConfigurations(IConfiguration configuration)
+        {
+            services.AddConfiguration<IArmyArticleImportOptions, ArmyArticleImportOptions>(configuration);
+            services.AddConfiguration<IPoliceArticleImportOptions, PoliceArticleImportOptions>(configuration);
+            services.AddConfiguration<IFirefightersArticleImportOptions, FirefightersArticleImportOptions>(configuration);
+            services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration);
+            services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
+            services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
+            services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
+            services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
+            services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
         }
 
         private void RegisterServices()
@@ -51,6 +67,14 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IPoliceArticleImportService, PoliceArticleImportService>();
             services.TryAddScoped<IFirefightersArticleImportService, FirefightersArticleImportService>();
             services.TryAddScoped<ITokenService, TokenService>();
+        }
+
+        public IServiceCollection AddAgents()
+        {
+            services.TryAddScoped<ISearchAgent, SearchAgent>();
+            services.TryAddScoped<IInternalAgent, InternalAgent>();
+
+            return services;
         }
 
         private void RegisterRepositories()
@@ -80,19 +104,6 @@ public static class DependencyInjectionExtension
             services.AddHostedService<AuthClientInitializer>();
             services.AddHostedService<ArticleImportJob>();
             services.AddHostedService<ArticleEmbeddingJob>();
-        }
-
-        private void RegisterConfigurations(IConfiguration configuration)
-        {
-            services.AddConfiguration<IArmyArticleImportOptions, ArmyArticleImportOptions>(configuration);
-            services.AddConfiguration<IPoliceArticleImportOptions, PoliceArticleImportOptions>(configuration);
-            services.AddConfiguration<IFirefightersArticleImportOptions, FirefightersArticleImportOptions>(configuration);
-            services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration);
-            services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
-            services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
-            services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
-            services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
-            services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
         }
     }
 }
