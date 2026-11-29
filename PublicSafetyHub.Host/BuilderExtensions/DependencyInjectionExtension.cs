@@ -42,6 +42,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IHttpUserContext>(provider => provider.GetRequiredService<IUserContext>());
             services.TryAddScoped<IAuthService, AuthService>();
             services.TryAddScoped<IArticleService, ArticleService>();
+            services.TryAddScoped<IChatService, ChatService>();
             services.TryAddScoped<IDocumentService, DocumentService>();
             services.TryAddScoped<ILogService, LogService>();
             services.TryAddScoped<IUserService, UserService>();
@@ -88,6 +89,7 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IFirefightersArticleImportOptions, FirefightersArticleImportOptions>(configuration);
             services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration);
             services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
+            services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);

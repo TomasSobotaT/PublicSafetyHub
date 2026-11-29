@@ -1,0 +1,25 @@
+using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Models.Chat;
+
+namespace PublicSafetyHub.Host.Controllers;
+
+[ApiController]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/chat")]
+[AllowAnonymous]
+public class ChatController(IChatService chatService) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<ChatResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> AskAsync([FromBody] ChatRequest chatRequest)
+    {
+        var result = await chatService.AskAsync(chatRequest);
+        return result.ToActionResult();
+    }
+}

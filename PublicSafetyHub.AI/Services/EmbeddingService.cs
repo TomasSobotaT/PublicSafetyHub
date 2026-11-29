@@ -17,8 +17,7 @@ public class EmbeddingService(Lazy<IEmbeddingGenerator<string, Embedding<float>>
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var embedding = await embeddingGenerator.Value.GenerateVectorAsync(text,
-            new EmbeddingGenerationOptions { Dimensions = EmbeddingConstants.Dimensions });
+        var embedding = await embeddingGenerator.Value.GenerateVectorAsync(text, new EmbeddingGenerationOptions { Dimensions = EmbeddingConstants.Dimensions });
         var vector = embedding.ToArray();
 
         if (IsInvalidVector(vector))
