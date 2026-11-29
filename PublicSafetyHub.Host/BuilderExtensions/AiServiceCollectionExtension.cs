@@ -17,10 +17,7 @@ public static class AiServiceCollectionExtension
             services.TryAddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(provider =>
             {
                 var openAiOptions = provider.GetRequiredService<IOpenAiOptions>();
-                ArgumentException.ThrowIfNullOrWhiteSpace(openAiOptions.ApiKey);
-                ArgumentException.ThrowIfNullOrWhiteSpace(openAiOptions.EmbeddingModel);
-
-                return new OpenAIClient(openAiOptions.ApiKey)
+                return provider.GetRequiredService<OpenAIClient>()
                     .GetEmbeddingClient(openAiOptions.EmbeddingModel)
                     .AsIEmbeddingGenerator();
             });
@@ -28,16 +25,11 @@ public static class AiServiceCollectionExtension
             services.TryAddSingleton<Tokenizer>(provider =>
             {
                 var openAiOptions = provider.GetRequiredService<IOpenAiOptions>();
-                ArgumentException.ThrowIfNullOrWhiteSpace(openAiOptions.EmbeddingModel);
-
                 return TiktokenTokenizer.CreateForModel(openAiOptions.EmbeddingModel);
             });
 
-            services.TryAddSingleton<Lazy<IEmbeddingGenerator<string, Embedding<float>>>>(provider =>
-                new Lazy<IEmbeddingGenerator<string, Embedding<float>>>(provider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>));
-            services.TryAddSingleton<Lazy<Tokenizer>>(provider =>
-                new Lazy<Tokenizer>(provider.GetRequiredService<Tokenizer>));
-
+            services.TryAddSingleton<Lazy<IEmbeddingGenerator<string, Embedding<float>>>>(provider => new Lazy<IEmbeddingGenerator<string, Embedding<float>>>(provider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>));
+            services.TryAddSingleton<Lazy<Tokenizer>>(provider => new Lazy<Tokenizer>(provider.GetRequiredService<Tokenizer>));
             services.TryAddScoped<IEmbeddingService, EmbeddingService>();
 
             return services;

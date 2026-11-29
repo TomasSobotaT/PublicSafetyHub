@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using OpenAI;
 using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Integration.Clients;
 
@@ -29,6 +31,12 @@ public static class HttpClientExtension
                 httpClient.BaseAddress = new Uri(policeArticleImportOptions.BaseUrl);
                 httpClient.Timeout = TimeSpan.FromSeconds(60);
                 httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("PublicSafetyHub/1.0");
+            });
+
+            services.TryAddSingleton<OpenAIClient>(provider =>
+            {
+                var openAiOptions = provider.GetRequiredService<IOpenAiOptions>();
+                return new OpenAIClient(openAiOptions.ApiKey);
             });
 
             return services;
