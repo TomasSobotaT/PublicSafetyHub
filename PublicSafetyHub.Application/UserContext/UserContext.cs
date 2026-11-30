@@ -11,6 +11,11 @@ namespace PublicSafetyHub.Application.UserContext;
 
 public class UserContext(IHttpContextAccessor httpContextAccessor) : HttpUserContext(httpContextAccessor), IUserContext
 {
+    public bool HasApiAccess()
+    {
+        return HttpContext?.User.Identity?.IsAuthenticated == true && HttpContext.User.HasScope(AuthConstants.ApiScope);
+    }
+
     public string GetSessionId()
     {
         return HttpContext?.User.GetAuthorizationId();

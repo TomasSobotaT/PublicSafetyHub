@@ -7,6 +7,8 @@ namespace PublicSafetyHub.Application.UserContext;
 
 public interface IUserContext : IHttpUserContext
 {
+    bool HasApiAccess();
+
     string GetSessionId();
 
     OpenIddictRequest GetTokenRequest();

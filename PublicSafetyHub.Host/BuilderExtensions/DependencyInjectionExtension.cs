@@ -1,4 +1,6 @@
 using FluentValidation;
+using MailKit.Net.Imap;
+using MailKit.Net.Smtp;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PublicSafetyHub.AI.Agents;
 using PublicSafetyHub.AI.Agents.Interfaces;
@@ -31,7 +33,7 @@ public static class DependencyInjectionExtension
         {
             services.RegisterConfigurations(configuration);
             services.RegisterServices();
-            services.AddAgents();
+            services.AddAI();
             services.RegisterRepositories();
             services.RegisterValidators();
             services.RegisterMappings();
@@ -48,6 +50,7 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration);
             services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
             services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
+            services.AddConfiguration<IEmailOptions, EmailOptions>(configuration);
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
@@ -58,6 +61,10 @@ public static class DependencyInjectionExtension
             services.AddHttpContextAccessor();
             services.TryAddScoped<IUserContext, UserContext>();
             services.TryAddScoped<IHttpUserContext>(provider => provider.GetRequiredService<IUserContext>());
+
+            services.TryAddScoped<ISmtpClient, SmtpClient>();
+            services.TryAddScoped<IImapClient, ImapClient>();
+
             services.TryAddScoped<IAuthService, AuthService>();
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
@@ -71,10 +78,11 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<ITokenService, TokenService>();
         }
 
-        public IServiceCollection AddAgents()
+        public IServiceCollection AddAI()
         {
             services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
             services.TryAddScoped<IArticleSearchTool, ArticleSearchTool>();
+            services.TryAddScoped<IEmailTool, EmailTool>();
 
             services.TryAddScoped<ISearchAgent, SearchAgent>();
             services.TryAddScoped<IInternalAgent, InternalAgent>();
@@ -91,6 +99,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IArmyArticlesRepository, ArmyArticlesRepository>();
             services.TryAddScoped<IPoliceArticlesRepository, PoliceArticlesRepository>();
             services.TryAddScoped<IFirefightersArticlesRepository, FirefightersArticlesRepository>();
+            services.TryAddScoped<IEmailRepository, EmailRepository>();
             services.TryAddScoped<IUnitOfWork>(provider => new UnitOfWork(provider.GetRequiredService<PublicSafetyHubDbContext>()));
         }
 
