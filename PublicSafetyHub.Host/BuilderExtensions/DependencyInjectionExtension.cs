@@ -74,6 +74,7 @@ public static class DependencyInjectionExtension
         public IServiceCollection AddAgents()
         {
             services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
+            services.TryAddScoped<IArticleSearchTool, ArticleSearchTool>();
 
             services.TryAddScoped<ISearchAgent, SearchAgent>();
             services.TryAddScoped<IInternalAgent, InternalAgent>();
