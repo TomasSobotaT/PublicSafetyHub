@@ -3,7 +3,7 @@ using PublicSafetyHub.Core.Enums;
 
 namespace PublicSafetyHub.AI.Tools.Interfaces;
 
-public interface IArticleSearchTool
+public interface IArticleSearchTool : IAgentTool
 {
     Task<ArticleSearchResponse> SearchArticlesAsync(string searchText, SearchMode searchMode = SearchMode.FullText, ArticleType? articleType = null);
 }

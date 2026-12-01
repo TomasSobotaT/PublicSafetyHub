@@ -1,9 +1,9 @@
 using Microsoft.Agents.AI;
-using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using OpenAI;
 using OpenAI.Responses;
 using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.AI.Helpers;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Core.Configurations;
 
@@ -12,7 +12,6 @@ namespace PublicSafetyHub.AI.Agents;
 public class InternalAgent(
     OpenAIClient openAiClient,
     IOpenAiOptions openAiOptions,
-    IEmailTool emailTool,
     ILoggerFactory loggerFactory)
     : IInternalAgent
 {
@@ -35,12 +34,9 @@ public class InternalAgent(
 
     private const string Description = "Performs authenticated internal tasks. Sends plain-text email only after explicit user approval.";
 
-    public AIAgent CreateAgent()
+    public AIAgent CreateAgent(IEnumerable<IAgentTool> tools)
     {
-        var sendEmail = AIFunctionFactory.Create(
-            emailTool.SendEmailAsync,
-            name: "SendEmail",
-            description: "Send a user-approved plain-text email to one recipient. Subject: at most 200 characters. Body: at most 5000 characters. Requires authentication and application approval. Never retry an Unknown outcome automatically.");
+        var agentTools = AgentToolHelper.CreateTools(tools);
 
         // The installed OpenAI SDK marks the Responses client as experimental.
 #pragma warning disable OPENAI001
@@ -49,7 +45,7 @@ public class InternalAgent(
             instructions: Instructions,
             name: nameof(InternalAgent),
             description: Description,
-            tools: [new ApprovalRequiredAIFunction(sendEmail)],
+            tools: agentTools,
             loggerFactory: loggerFactory);
 #pragma warning restore OPENAI001
     }

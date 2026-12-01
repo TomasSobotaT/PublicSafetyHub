@@ -1,13 +1,21 @@
 using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Models.Chat;
 
 namespace PublicSafetyHub.Application.Services;
 
-public class ChatService(IChatOptions chatOptions, ISearchAgent searchAgent) : IChatService
+public class ChatService(
+    IChatOptions chatOptions,
+    ISearchAgent searchAgent,
+    IArticleSearchTool articleSearchTool,
+    IDocumentSearchTool documentSearchTool,
+    IUserContext userContext) : IChatService
 {
     public async Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest)
     {
@@ -36,7 +44,8 @@ public class ChatService(IChatOptions chatOptions, ISearchAgent searchAgent) : I
 
     private async Task<ApplicationResult<ChatResponse>> GenerateResponseAsync(string question)
     {
-        var agent = searchAgent.CreateAgent();
+        var allowWebSearch = userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin);
+        var agent = searchAgent.CreateAgent([articleSearchTool, documentSearchTool], allowWebSearch);
         var response = await agent.RunAsync(question);
 
         return new ChatResponse

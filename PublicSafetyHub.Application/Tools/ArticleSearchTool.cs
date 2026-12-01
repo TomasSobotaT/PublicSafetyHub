@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using PublicSafetyHub.AI.AIModels.ArticleSearch;
+using PublicSafetyHub.AI.AIModels.Tools;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Filtering;
@@ -64,5 +65,18 @@ public class ArticleSearchTool(IArticleService articleService) : IArticleSearchT
                 }),
             ],
         };
+    }
+
+    public IReadOnlyList<AgentToolFunction> GetFunctions()
+    {
+        return
+        [
+            new AgentToolFunction
+            {
+                Name = "SearchArticles",
+                Description = "Search stored public safety news articles using full-text, semantic, or hybrid search, optionally filtered by source type. Returns up to five articles with source URLs and bounded text excerpts, not exact database statistics.",
+                Handler = (Func<string, SearchMode, ArticleType?, Task<ArticleSearchResponse>>)SearchArticlesAsync,
+            },
+        ];
     }
 }

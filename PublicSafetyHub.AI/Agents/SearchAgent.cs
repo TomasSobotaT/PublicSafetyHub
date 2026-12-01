@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using OpenAI;
 using OpenAI.Responses;
 using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.AI.Helpers;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Core.Configurations;
 
@@ -12,8 +13,6 @@ namespace PublicSafetyHub.AI.Agents;
 public class SearchAgent(
     OpenAIClient openAiClient,
     IOpenAiOptions openAiOptions,
-    IDocumentSearchTool documentSearchTool,
-    IArticleSearchTool articleSearchTool,
     ILoggerFactory loggerFactory)
     : ISearchAgent
 {
@@ -33,8 +32,15 @@ public class SearchAgent(
 
     private const string Description = "Researches public safety information using available search tools and summarizes findings with source references.";
 
-    public AIAgent CreateAgent()
+    public AIAgent CreateAgent(IEnumerable<IAgentTool> tools, bool allowWebSearch)
     {
+        var agentTools = AgentToolHelper.CreateTools(tools);
+
+        if (allowWebSearch)
+        {
+            agentTools.Add(new HostedWebSearchTool());
+        }
+
         // TODO: Remove the pragma warning disable once the OpenAI SDK is updated to support the new agent creation method.
 #pragma warning disable OPENAI001
         return openAiClient.GetResponsesClient().AsAIAgent(
@@ -42,12 +48,7 @@ public class SearchAgent(
             instructions: Instructions,
             name: nameof(SearchAgent),
             description: Description,
-            tools:
-            [
-                AIFunctionFactory.Create(documentSearchTool.SearchDocumentsAsync, name: "SearchDocuments", description: "Search indexed documentation using full-text, semantic, or hybrid search. Returns up to five documents with source URLs and bounded text excerpts. Does not search articles or the internet."),
-                AIFunctionFactory.Create(articleSearchTool.SearchArticlesAsync, name: "SearchArticles", description: "Search stored public safety news articles using full-text, semantic, or hybrid search, optionally filtered by source type. Returns up to five articles with source URLs and bounded text excerpts, not exact database statistics."),
-                new HostedWebSearchTool(),
-            ],
+            tools: agentTools,
             loggerFactory: loggerFactory);
     }
 #pragma warning restore OPENAI001

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using FluentValidation;
 using PublicSafetyHub.AI.AIModels.Email;
+using PublicSafetyHub.AI.AIModels.Tools;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.Results;
@@ -63,5 +64,19 @@ public class EmailTool(
                 _ => ResultHelper.Unavailable("The email was not accepted by the SMTP server."),
             },
         };
+    }
+
+    public IReadOnlyList<AgentToolFunction> GetFunctions()
+    {
+        return
+        [
+            new AgentToolFunction
+            {
+                Name = "SendEmail",
+                Description = "Send a user-approved plain-text email to one recipient. Subject: at most 200 characters. Body: at most 5000 characters. Requires authentication and application approval. Never retry an Unknown outcome automatically.",
+                Handler = (Func<string, string, string, Task<SendEmailResponse>>)SendEmailAsync,
+                RequiresApproval = true,
+            },
+        ];
     }
 }

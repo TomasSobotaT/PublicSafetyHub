@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using PublicSafetyHub.AI.AIModels.DocumentSearch;
+using PublicSafetyHub.AI.AIModels.Tools;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Core.Enums;
@@ -37,5 +38,18 @@ public class DocumentSearchTool(IDocumentService documentService) : IDocumentSea
                 }),
             ],
         };
+    }
+
+    public IReadOnlyList<AgentToolFunction> GetFunctions()
+    {
+        return
+        [
+            new AgentToolFunction
+            {
+                Name = "SearchDocuments",
+                Description = "Search indexed documentation using full-text, semantic, or hybrid search. Returns up to five documents with source URLs and bounded text excerpts. Does not search articles or the internet.",
+                Handler = (Func<string, SearchMode, Task<DocumentSearchResponse>>)SearchDocumentsAsync,
+            },
+        ];
     }
 }
