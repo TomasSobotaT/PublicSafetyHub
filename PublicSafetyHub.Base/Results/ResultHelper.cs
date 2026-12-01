@@ -12,4 +12,6 @@ public static class ResultHelper
 
     public static ApplicationError Unavailable(string message) => new(ErrorType.Unavailable, message);
 
+    public static ApplicationError Conflict(string message) => new(ErrorType.Conflict, message);
+
 }

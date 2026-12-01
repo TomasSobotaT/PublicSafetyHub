@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using FluentValidation;
 using MailKit.Net.Imap;
 using MailKit.Net.Smtp;
@@ -67,6 +68,14 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
             services.TryAddScoped<IChatMessageService, ChatMessageService>();
+            // Jeden aktivní běh na chat v rámci jedné instance API; limiter automaticky uklízí neaktivní oddíly.
+            services.TryAddSingleton<PartitionedRateLimiter<Guid>>(_ => PartitionedRateLimiter.Create<Guid, Guid>(
+                conversationId => RateLimitPartition.GetConcurrencyLimiter(conversationId, _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1,
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                })));
             services.TryAddScoped<IDocumentService, DocumentService>();
             services.TryAddScoped<ILogService, LogService>();
             services.TryAddScoped<IUserService, UserService>();
@@ -93,6 +102,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IArticleRepository, ArticleRepository>();
             services.TryAddScoped<IChatConversationRepository, ChatConversationRepository>();
             services.TryAddScoped<IChatMessageRepository, ChatMessageRepository>();
+            services.TryAddScoped<IChatAgentSessionRepository, ChatAgentSessionRepository>();
             services.TryAddScoped<IDocumentSearchRepository, DocumentSearchRepository>();
             services.TryAddScoped<ILogRepository, LogRepository>();
             services.TryAddScoped<IArmyArticlesRepository, ArmyArticlesRepository>();
