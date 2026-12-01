@@ -1,0 +1,29 @@
+using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
+using OpenAI;
+using OpenAI.Responses;
+using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.AI.Helpers;
+using PublicSafetyHub.AI.Tools.Interfaces;
+
+namespace PublicSafetyHub.AI.Agents;
+
+public class Agent(OpenAIClient openAiClient, IAgentOptions agentOptions, string model, ILoggerFactory loggerFactory) : IAgent
+{
+    public AIAgent CreateAgent(IEnumerable<IAgentTool> tools, bool allowWebSearch = false)
+    {
+        var agentTools = AgentToolHelper.CreateTools(tools, allowWebSearch);
+
+        // The installed OpenAI SDK marks the Responses client as experimental.
+#pragma warning disable OPENAI001
+        return openAiClient.GetResponsesClient().AsAIAgent(
+            model: model,
+            instructions: agentOptions.Instructions,
+            name: agentOptions.Name,
+            description: agentOptions.Description,
+            tools: agentTools,
+            loggerFactory: loggerFactory);
+#pragma warning restore OPENAI001
+    }
+}

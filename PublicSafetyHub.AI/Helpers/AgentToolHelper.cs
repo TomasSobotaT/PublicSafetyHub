@@ -5,7 +5,7 @@ namespace PublicSafetyHub.AI.Helpers;
 
 internal static class AgentToolHelper
 {
-    public static List<AITool> CreateTools(IEnumerable<IAgentTool> tools)
+    public static List<AITool> CreateTools(IEnumerable<IAgentTool> tools, bool allowWebSearch = false)
     {
         ArgumentNullException.ThrowIfNull(tools);
 
@@ -27,6 +27,11 @@ internal static class AgentToolHelper
 
                 agentTools.Add(function);
             }
+        }
+
+        if (allowWebSearch)
+        {
+            agentTools.Add(new HostedWebSearchTool());
         }
 
         return agentTools;

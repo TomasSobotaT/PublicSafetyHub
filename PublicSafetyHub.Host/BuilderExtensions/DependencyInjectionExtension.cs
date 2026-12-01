@@ -2,8 +2,6 @@ using FluentValidation;
 using MailKit.Net.Imap;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using PublicSafetyHub.AI.Agents;
-using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Jobs;
 using PublicSafetyHub.Application.Services;
@@ -33,7 +31,7 @@ public static class DependencyInjectionExtension
         {
             services.RegisterConfigurations(configuration);
             services.RegisterServices();
-            services.AddAI();
+            services.RegisterTools();
             services.RegisterRepositories();
             services.RegisterValidators();
             services.RegisterMappings();
@@ -78,14 +76,11 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<ITokenService, TokenService>();
         }
 
-        public IServiceCollection AddAI()
+        public IServiceCollection RegisterTools()
         {
             services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
             services.TryAddScoped<IArticleSearchTool, ArticleSearchTool>();
             services.TryAddScoped<IEmailTool, EmailTool>();
-
-            services.TryAddScoped<ISearchAgent, SearchAgent>();
-            services.TryAddScoped<IInternalAgent, InternalAgent>();
 
             return services;
         }

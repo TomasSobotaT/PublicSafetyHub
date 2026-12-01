@@ -10,6 +10,7 @@ builder.Services.AddOpenApiRegistration();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddDependencyInjectionRegistration(builder.Configuration);
 builder.Services.AddHttpClientRegistration();
+builder.Services.AddAgents();
 builder.Services.AddAuthRegistration();
 builder.Services.AddAiRegistration();
 builder.Services.AddOpenSearchRegistration();

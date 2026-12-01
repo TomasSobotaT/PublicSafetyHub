@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.AI.Constants;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Application.UserContext;
@@ -12,7 +14,7 @@ namespace PublicSafetyHub.Application.Services;
 
 public class ChatService(
     IChatOptions chatOptions,
-    ISearchAgent searchAgent,
+    [FromKeyedServices(AgentNames.SearchAgent)] IAgent searchAgent,
     IArticleSearchTool articleSearchTool,
     IDocumentSearchTool documentSearchTool,
     IUserContext userContext) : IChatService
@@ -45,8 +47,8 @@ public class ChatService(
     private async Task<ApplicationResult<ChatResponse>> GenerateResponseAsync(string question)
     {
         var allowWebSearch = userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin);
-        var agent = searchAgent.CreateAgent([articleSearchTool, documentSearchTool], allowWebSearch);
-        var response = await agent.RunAsync(question);
+        var mainAgent = searchAgent.CreateAgent([articleSearchTool, documentSearchTool], allowWebSearch);
+        var response = await mainAgent.RunAsync(question);
 
         return new ChatResponse
         {
