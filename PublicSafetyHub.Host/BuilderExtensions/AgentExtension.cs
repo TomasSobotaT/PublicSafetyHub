@@ -3,7 +3,6 @@ using PublicSafetyHub.AI.Agents;
 using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.AI.Constants;
 using PublicSafetyHub.Core.Configurations;
-using PublicSafetyHub.Host.Configurations;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 

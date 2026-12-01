@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using OpenAI;
 using OpenAI.Responses;
 using PublicSafetyHub.AI.Agents.Interfaces;
+using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.AI.Helpers;
 using PublicSafetyHub.AI.Tools;
 using PublicSafetyHub.AI.Tools.Interfaces;
@@ -14,7 +15,7 @@ public class Agent(OpenAIClient openAiClient, IAgentOptions agentOptions, string
 {
     public AIAgent CreateAgent(IEnumerable<IAgentTool> tools, bool allowWebSearch = false)
     {
-        var agentTools = AgentToolHelper.CreateTools(tools, allowWebSearch);
+        var agentTools = AgentToolBuilder.CreateTools(tools, allowWebSearch);
 
         // The installed OpenAI SDK marks the Responses client as experimental.
 #pragma warning disable OPENAI001

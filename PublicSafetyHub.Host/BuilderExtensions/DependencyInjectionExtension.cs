@@ -80,6 +80,7 @@ public static class DependencyInjectionExtension
         {
             services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
             services.TryAddScoped<IArticleSearchTool, ArticleSearchTool>();
+            services.TryAddScoped<IArticleStatisticsTool, ArticleStatisticsTool>();
             services.TryAddScoped<IEmailTool, EmailTool>();
 
             return services;

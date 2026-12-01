@@ -1,6 +1,4 @@
-using PublicSafetyHub.AI.Agents.Interfaces;
-
-namespace PublicSafetyHub.Host.Configurations;
+namespace PublicSafetyHub.Core.Configurations;
 
 public class AgentOptions : IAgentOptions
 {

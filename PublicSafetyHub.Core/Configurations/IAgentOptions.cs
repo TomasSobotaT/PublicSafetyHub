@@ -1,4 +1,4 @@
-namespace PublicSafetyHub.AI.Agents.Interfaces;
+namespace PublicSafetyHub.Core.Configurations;
 
 public interface IAgentOptions
 {

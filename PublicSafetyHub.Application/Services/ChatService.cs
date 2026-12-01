@@ -17,6 +17,7 @@ public class ChatService(
     [FromKeyedServices(AgentNames.InternalAgent)] IAgent internalAgent,
     IChatOptions chatOptions,
     IArticleSearchTool articleSearchTool,
+    IArticleStatisticsTool articleStatisticsTool,
     IDocumentSearchTool documentSearchTool,
     IEmailTool emailTool,
     IUserContext userContext)
@@ -51,7 +52,7 @@ public class ChatService(
     {
         var allowWebSearch = userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin);
         var mainAgentTools = new List<IAgentTool> { articleSearchTool, documentSearchTool };
-        var internalAgentTool = internalAgent.CreateAgentAsTool([emailTool], allowWebSearch: false);
+        var internalAgentTool = internalAgent.CreateAgentAsTool([emailTool, articleStatisticsTool], allowWebSearch: false);
 
         if (userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin))
         {

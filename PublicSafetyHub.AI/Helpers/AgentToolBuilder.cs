@@ -3,7 +3,7 @@ using PublicSafetyHub.AI.Tools.Interfaces;
 
 namespace PublicSafetyHub.AI.Helpers;
 
-internal static class AgentToolHelper
+public static class AgentToolBuilder
 {
     public static List<AITool> CreateTools(IEnumerable<IAgentTool> tools, bool allowWebSearch = false)
     {
