@@ -27,10 +27,15 @@ public class EmailTool(
         {
             return new SendEmailResponse { Error = ResultHelper.Unauthorized("Sign in to send email.") };
         }
-        // todo, is in roles
-        if (!userContext.HasApiAccess())
+
+        if (!userContext.IsAuthenticated())
         {
             return new SendEmailResponse { Error = ResultHelper.Forbidden("Valid API access is required to send email.") };
+        }
+
+        if (!userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin))
+        {
+            return new SendEmailResponse { Error = ResultHelper.Forbidden("The PowerUser or Admin role is required to send email.") };
         }
 
         var request = new SendEmailRequest { To = to, Subject = subject, Body = body };

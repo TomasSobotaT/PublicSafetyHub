@@ -7,6 +7,11 @@ public class HttpUserContext(IHttpContextAccessor httpContextAccessor) : IHttpUs
 {
     protected HttpContext HttpContext => httpContextAccessor.HttpContext;
 
+    public bool IsAuthenticated()
+    {
+        return HttpContext?.User.Identity?.IsAuthenticated == true;
+    }
+
     public int? GetUserId()
     {
         var subject = HttpContext?.User.FindFirstValue("sub");

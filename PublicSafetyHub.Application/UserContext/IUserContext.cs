@@ -2,12 +2,13 @@ using System.Security.Claims;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.UserContext;
+using PublicSafetyHub.Core.Enums;
 
 namespace PublicSafetyHub.Application.UserContext;
 
 public interface IUserContext : IHttpUserContext
 {
-    bool HasApiAccess();
+    bool IsInAnyRole(params UserRole[] roles);
 
     string GetSessionId();
 

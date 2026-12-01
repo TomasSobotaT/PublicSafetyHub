@@ -6,14 +6,16 @@ using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.UserContext;
+using PublicSafetyHub.Core.Enums;
 
 namespace PublicSafetyHub.Application.UserContext;
 
 public class UserContext(IHttpContextAccessor httpContextAccessor) : HttpUserContext(httpContextAccessor), IUserContext
 {
-    public bool HasApiAccess()
+    public bool IsInAnyRole(params UserRole[] roles)
     {
-        return HttpContext?.User.Identity?.IsAuthenticated == true && HttpContext.User.HasScope(AuthConstants.ApiScope);
+        var principal = HttpContext?.User;
+        return principal?.Identity?.IsAuthenticated == true && roles is not null && roles.Any(role => principal.IsInRole(role.ToString()));
     }
 
     public string GetSessionId()
