@@ -13,11 +13,14 @@ using PublicSafetyHub.Models.Chat;
 namespace PublicSafetyHub.Application.Services;
 
 public class ChatService(
-    IChatOptions chatOptions,
     [FromKeyedServices(AgentNames.SearchAgent)] IAgent searchAgent,
+    [FromKeyedServices(AgentNames.InternalAgent)] IAgent internalAgent,
+    IChatOptions chatOptions,
     IArticleSearchTool articleSearchTool,
     IDocumentSearchTool documentSearchTool,
-    IUserContext userContext) : IChatService
+    IEmailTool emailTool,
+    IUserContext userContext)
+    : IChatService
 {
     public async Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest)
     {
@@ -34,7 +37,7 @@ public class ChatService(
             question = TextHelper.TruncatePreservingSurrogatePairs(question, chatOptions.MaxQueryLength);
         }
 
-        var result = await GenerateResponseAsync(question);
+        var result = await GenerateAgentResponseAsync(question);
 
         if (result.IsSuccess)
         {
@@ -44,10 +47,18 @@ public class ChatService(
         return result;
     }
 
-    private async Task<ApplicationResult<ChatResponse>> GenerateResponseAsync(string question)
+    private async Task<ApplicationResult<ChatResponse>> GenerateAgentResponseAsync(string question)
     {
         var allowWebSearch = userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin);
-        var mainAgent = searchAgent.CreateAgent([articleSearchTool, documentSearchTool], allowWebSearch);
+        var mainAgentTools = new List<IAgentTool> { articleSearchTool, documentSearchTool };
+        var internalAgentTool = internalAgent.CreateAgentAsTool([emailTool], allowWebSearch: false);
+
+        if (userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin))
+        {
+            mainAgentTools.Add(internalAgentTool);
+        }
+
+        var mainAgent = searchAgent.CreateAgent(mainAgentTools, allowWebSearch);
         var response = await mainAgent.RunAsync(question);
 
         return new ChatResponse

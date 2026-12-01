@@ -5,6 +5,7 @@ using OpenAI;
 using OpenAI.Responses;
 using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.AI.Helpers;
+using PublicSafetyHub.AI.Tools;
 using PublicSafetyHub.AI.Tools.Interfaces;
 
 namespace PublicSafetyHub.AI.Agents;
@@ -25,5 +26,11 @@ public class Agent(OpenAIClient openAiClient, IAgentOptions agentOptions, string
             tools: agentTools,
             loggerFactory: loggerFactory);
 #pragma warning restore OPENAI001
+    }
+
+    public IAgentTool CreateAgentAsTool(IEnumerable<IAgentTool> tools, bool allowWebSearch = false)
+    {
+        var agent = CreateAgent(tools, allowWebSearch);
+        return new AgentTool(agent);
     }
 }
