@@ -12,6 +12,12 @@ public class PublicSafetyHubDbContext(DbContextOptions<PublicSafetyHubDbContext>
 
     public DbSet<LogEntity> Logs { get; set; }
 
+    public DbSet<ChatConversationEntity> ChatConversations { get; set; }
+
+    public DbSet<ChatMessageEntity> ChatMessages { get; set; }
+
+    public DbSet<ChatAgentSessionEntity> ChatAgentSessions { get; set; }
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);

@@ -17,6 +17,12 @@ public interface IPublicSafetyHubDbContext
 
     DbSet<LogEntity> Logs { get; }
 
+    DbSet<ChatConversationEntity> ChatConversations { get; }
+
+    DbSet<ChatMessageEntity> ChatMessages { get; }
+
+    DbSet<ChatAgentSessionEntity> ChatAgentSessions { get; }
+
     DbSet<TEntity> Set<TEntity>() where TEntity : class;
 
     int SaveChanges();
