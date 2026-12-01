@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AutoMapper;
 using PublicSafetyHub.Base.Filtering;
 using PublicSafetyHub.Core.Entities;
@@ -6,6 +7,7 @@ using PublicSafetyHub.Models.Articles;
 using PublicSafetyHub.Models.Logging;
 using PublicSafetyHub.Models.Users;
 using PublicSafetyHub.Models.Documents;
+using PublicSafetyHub.Models.Chat;
 using PublicSafetyHub.Integration.IntegrationModels;
 
 namespace PublicSafetyHub.Application.Automapper;
@@ -18,6 +20,7 @@ public class AutomapperProfile : Profile
         MapUser(this);
         MapLog(this);
         MapDocument(this);
+        MapChatMessage(this);
         CreateMap(typeof(PagedResult<>), typeof(PagedResult<>));
     }
 
@@ -47,5 +50,23 @@ public class AutomapperProfile : Profile
         profile.CreateMap<Document, SearchDocument>()
             .ForMember(destination => destination.Embedding, options => options.Ignore())
             .ReverseMap();
+    }
+
+    private static void MapChatMessage(IProfileExpression profile)
+    {
+        profile.CreateMap<ChatMessageFilter, ChatMessageSpecification>()
+            .ForMember(destination => destination.ConversationId, options => options.Ignore())
+            .ForMember(destination => destination.UserId, options => options.Ignore())
+            .ForMember(destination => destination.AnonymousOwnerId, options => options.Ignore());
+
+        profile.CreateMap<ChatMessageEntity, ChatMessage>()
+            .ForMember(destination => destination.Sources, options => options.MapFrom(source => DeserializeChatSources(source.SourcesJson)));
+    }
+
+    private static IReadOnlyList<ChatSource> DeserializeChatSources(string sourcesJson)
+    {
+        return string.IsNullOrWhiteSpace(sourcesJson)
+            ? []
+            : JsonSerializer.Deserialize<List<ChatSource>>(sourcesJson, JsonSerializerOptions.Web) ?? [];
     }
 }

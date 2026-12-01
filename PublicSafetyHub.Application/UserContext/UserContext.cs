@@ -12,6 +12,12 @@ namespace PublicSafetyHub.Application.UserContext;
 
 public class UserContext(IHttpContextAccessor httpContextAccessor) : HttpUserContext(httpContextAccessor), IUserContext
 {
+    public Guid? GetAnonymousUserId()
+    {
+        // TODO Reading the verified anonymous identity will be added with the cookie integration.
+        return null;
+    }
+
     public bool IsInAnyRole(params UserRole[] roles)
     {
         var principal = HttpContext?.User;

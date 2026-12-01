@@ -10,6 +10,8 @@ public interface IUserContext : IHttpUserContext
 {
     bool IsInAnyRole(params UserRole[] roles);
 
+    Guid? GetAnonymousUserId();
+
     string GetSessionId();
 
     OpenIddictRequest GetTokenRequest();
