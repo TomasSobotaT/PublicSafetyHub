@@ -32,6 +32,6 @@ public class Agent(OpenAIClient openAiClient, IAgentOptions agentOptions, string
     public IAgentTool CreateAgentAsTool(IEnumerable<IAgentTool> tools, bool allowWebSearch = false)
     {
         var agent = CreateAgent(tools, allowWebSearch);
-        return new AgentTool(agent);
+        return new AgentToolAdapter(agent);
     }
 }

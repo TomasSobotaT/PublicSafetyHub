@@ -1,4 +1,4 @@
-namespace PublicSafetyHub.AI.Constants;
+namespace PublicSafetyHub.Core.Constants;
 
 public static class AgentNames
 {

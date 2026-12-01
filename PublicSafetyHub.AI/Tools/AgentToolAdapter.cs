@@ -6,7 +6,7 @@ using PublicSafetyHub.AI.Tools.Interfaces;
 
 namespace PublicSafetyHub.AI.Tools;
 
-public sealed class AgentTool(AIAgent agent) : IAgentTool
+public sealed class AgentToolAdapter(AIAgent agent) : IAgentTool
 {
     public IReadOnlyList<AgentToolFunction> GetFunctions()
     {

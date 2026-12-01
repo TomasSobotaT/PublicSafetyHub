@@ -1,8 +1,8 @@
 using OpenAI;
 using PublicSafetyHub.AI.Agents;
 using PublicSafetyHub.AI.Agents.Interfaces;
-using PublicSafetyHub.AI.Constants;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Constants;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -12,7 +12,7 @@ public static class AgentExtension
     {
         public IServiceCollection AddAgents()
         {
-            string[] agentNames = [AgentNames.SearchAgent, AgentNames.InternalAgent];
+            var agentNames = new[] { AgentNames.SearchAgent, AgentNames.InternalAgent };
 
             foreach (var agentName in agentNames)
             {
@@ -34,3 +34,4 @@ public static class AgentExtension
         }
     }
 }
+/*  */
