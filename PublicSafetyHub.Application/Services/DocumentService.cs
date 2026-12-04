@@ -47,17 +47,12 @@ public class DocumentService(
 
         var embedding = await embeddingService.GenerateAsync(embeddingInput);
 
-        if (embedding.All(value => value == 0))
-        {
-            return ResultHelper.Unavailable("Document embedding generation returned an unusable vector.");
-        }
-
         var searchDocument = mapper.Map<SearchDocument>(document);
         searchDocument.Embedding = embedding;
 
         if (searchDocument.Id == Guid.Empty)
         {
-            searchDocument.Id = Guid.CreateVersion7();
+            searchDocument.Id = Guid.NewGuid();
         }
 
         await documentRepository.IndexAsync(searchDocument);

@@ -111,17 +111,26 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
     {
         var existsResponse = await openSearchClient.Indices.ExistsAsync(openSearchOptions.DocumentsIndex);
 
-        if (!existsResponse.IsValid)
+        if (!existsResponse.IsValid && existsResponse.ApiCall?.HttpStatusCode != 404)
         {
-            throw new InvalidOperationException("OpenSearch document index could not be checked.");
+            throw new InvalidOperationException(
+                "OpenSearch document index could not be checked. " +
+                $"Status code: {existsResponse.ApiCall?.HttpStatusCode}. " +
+                $"Details: {existsResponse.DebugInformation}",
+                existsResponse.OriginalException);
         }
 
         if (existsResponse.Exists)
         {
-            await EnsureEmbeddingMappingAsync();
+            await EnsureDocumentIndexEmbeddingAsync();
             return;
         }
 
+        await CreateIndexAndEnsureDocumentIndexEmbeddingAsyncAsync();
+    }
+
+    private async Task CreateIndexAndEnsureDocumentIndexEmbeddingAsyncAsync()
+    {
         var response = await openSearchClient.Indices.CreateAsync(openSearchOptions.DocumentsIndex, request => request
             .Map<SearchDocument>(mapping => mapping
                 .Dynamic(DynamicMapping.Strict)
@@ -144,11 +153,11 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
 
         if (!response.IsValid)
         {
-            await EnsureEmbeddingMappingAsync();
+            await EnsureDocumentIndexEmbeddingAsync();
         }
     }
 
-    private async Task EnsureEmbeddingMappingAsync()
+    private async Task EnsureDocumentIndexEmbeddingAsync()
     {
         var response = await openSearchClient.Indices.PutMappingAsync<SearchDocument>(mapping => mapping
             .Index(openSearchOptions.DocumentsIndex)
