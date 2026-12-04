@@ -15,7 +15,7 @@ public static class LoggingExtension
     {
         public void AddPostgreSqlLogging()
         {
-            builder.Services.AddConfiguration<IPostgreSqlLoggingOptions, PostgreSqlLoggingOptions>(builder.Configuration, validateConfiguration: postgreSqlLoggingOptions =>
+            builder.Services.AddConfiguration<IPostgreSqlLoggingOptions, PostgreSqlLoggingOptions>(builder.Configuration, validate: false, validateConfiguration: postgreSqlLoggingOptions =>
             {
                 ArgumentException.ThrowIfNullOrWhiteSpace(postgreSqlLoggingOptions.ConnectionStringName);
                 ArgumentOutOfRangeException.ThrowIfLessThan(postgreSqlLoggingOptions.RetentionDays, 1);

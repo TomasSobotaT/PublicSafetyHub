@@ -42,16 +42,16 @@ public static class DependencyInjectionExtension
 
         private void RegisterConfigurations(IConfiguration configuration)
         {
-            services.AddConfiguration<IArmyArticleImportOptions, ArmyArticleImportOptions>(configuration);
-            services.AddConfiguration<IPoliceArticleImportOptions, PoliceArticleImportOptions>(configuration);
-            services.AddConfiguration<IFirefightersArticleImportOptions, FirefightersArticleImportOptions>(configuration);
-            services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration);
-            services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
-            services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
-            services.AddConfiguration<IEmailOptions, EmailOptions>(configuration);
-            services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
-            services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
-            services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
+            services.AddConfiguration<IArmyArticleImportOptions, ArmyArticleImportOptions>(configuration, validate: false);
+            services.AddConfiguration<IPoliceArticleImportOptions, PoliceArticleImportOptions>(configuration, validate: false);
+            services.AddConfiguration<IFirefightersArticleImportOptions, FirefightersArticleImportOptions>(configuration, validate: false);
+            services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration, validate: false);
+            services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration, validate: false);
+            services.AddConfiguration<IChatOptions, ChatOptions>(configuration, validate: false);
+            services.AddConfiguration<IEmailOptions, EmailOptions>(configuration, validate: false);
+            services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration, validate: false);
+            services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration, validate: false);
+            services.AddConfiguration<IAuthOptions, AuthOptions>(configuration, validate: false);
         }
 
         private void AddUserContext()
