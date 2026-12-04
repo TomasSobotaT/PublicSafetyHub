@@ -8,7 +8,7 @@ public static class DatabaseServiceCollectionExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddDatabase(IConfiguration configuration)
+        public void AddDatabase(IConfiguration configuration)
         {
             var connectionString = configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection using user secrets or environment variables.");
 
@@ -27,8 +27,6 @@ public static class DatabaseServiceCollectionExtension
                 options.DisableEntityCaching();
                 options.UseEntityFrameworkCore().UseDbContext<PublicSafetyHubDbContext>();
             });
-
-            return services;
         }
     }
 }

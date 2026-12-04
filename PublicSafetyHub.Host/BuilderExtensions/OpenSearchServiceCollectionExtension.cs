@@ -8,7 +8,7 @@ public static class OpenSearchServiceCollectionExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddOpenSearchRegistration()
+        public void AddOpenSearchRegistration()
         {
             services.TryAddSingleton<IOpenSearchClient>(provider =>
             {
@@ -23,8 +23,6 @@ public static class OpenSearchServiceCollectionExtension
 
                 return new OpenSearchClient(settings);
             });
-
-            return services;
         }
     }
 }

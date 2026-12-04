@@ -10,7 +10,7 @@ public static class AgentExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddAgents()
+        public void AddAgents()
         {
             var agentNames = new[] { AgentNames.SearchAgent, AgentNames.InternalAgent };
 
@@ -29,8 +29,6 @@ public static class AgentExtension
                         provider.GetRequiredService<ILoggerFactory>());
                 });
             }
-
-            return services;
         }
     }
 }

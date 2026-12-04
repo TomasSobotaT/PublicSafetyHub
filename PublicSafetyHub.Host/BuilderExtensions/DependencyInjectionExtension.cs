@@ -28,17 +28,16 @@ public static class DependencyInjectionExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddDependencyInjectionRegistration(IConfiguration configuration)
+        public void AddDependencyInjectionRegistration(IConfiguration configuration)
         {
             services.RegisterConfigurations(configuration);
+            services.AddUserContext();
             services.RegisterServices();
             services.RegisterTools();
             services.RegisterRepositories();
             services.RegisterValidators();
             services.RegisterMappings();
             services.RegisterHostedServices();
-
-            return services;
         }
 
         private void RegisterConfigurations(IConfiguration configuration)
@@ -55,11 +54,15 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
         }
 
-        private void RegisterServices()
+        private void AddUserContext()
         {
             services.AddHttpContextAccessor();
             services.TryAddScoped<IUserContext, UserContext>();
             services.TryAddScoped<IHttpUserContext>(provider => provider.GetRequiredService<IUserContext>());
+        }
+
+        private void RegisterServices()
+        {
             services.TryAddSingleton<PartitionedRateLimiter<Guid>>(_ => PartitionedRateLimiter.Create<Guid, Guid>(
                 conversationId => RateLimitPartition.GetConcurrencyLimiter(conversationId, _ => new ConcurrencyLimiterOptions
                 {
@@ -85,14 +88,12 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<ITokenService, TokenService>();
         }
 
-        public IServiceCollection RegisterTools()
+        public void RegisterTools()
         {
             services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
             services.TryAddScoped<IArticleSearchTool, ArticleSearchTool>();
             services.TryAddScoped<IArticleStatisticsTool, ArticleStatisticsTool>();
             services.TryAddScoped<IEmailTool, EmailTool>();
-
-            return services;
         }
 
         private void RegisterRepositories()

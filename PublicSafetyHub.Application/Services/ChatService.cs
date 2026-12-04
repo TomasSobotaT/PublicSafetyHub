@@ -2,6 +2,9 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.AI;
+using PublicSafetyHub.AI.AIModels.ArticleSearch;
+using PublicSafetyHub.AI.AIModels.DocumentSearch;
 using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
@@ -15,6 +18,7 @@ using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Models.Chat;
+using ChatResponse = PublicSafetyHub.Models.Chat.ChatResponse;
 
 namespace PublicSafetyHub.Application.Services;
 
@@ -87,9 +91,10 @@ public class ChatService(
             return ResultHelper.Unavailable("The agent did not return an answer.");
         }
 
+        var sources = GetChatSources(response);
         var sessionState = await mainAgent.SerializeSessionAsync(session);
 
-        return await SaveChatMessagesAndAgentSessionAsync(conversationResult.Value, storedSession, isNewConversation, sessionState.GetRawText(), question, response.Text, lastSequence, isQuestionTruncated);
+        return await SaveChatMessagesAndAgentSessionAsync(conversationResult.Value, storedSession, isNewConversation, sessionState.GetRawText(), question, response.Text, sources, lastSequence, isQuestionTruncated);
     }
 
     private AIAgent CreateMainAgent()
@@ -154,6 +159,107 @@ public class ChatService(
         return await agent.DeserializeSessionAsync(serializedSession);
     }
 
+    private static IReadOnlyList<ChatSource> GetChatSources(AgentResponse response)
+    {
+        var sources = new List<ChatSource>();
+        var sourceUrls = new HashSet<string>(StringComparer.Ordinal);
+        var toolNameCallIdDictionary = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        var responseContents = response.Messages
+            .SelectMany(message => message.Contents)
+            .ToList();
+
+        foreach (var functionCallcontent in responseContents.OfType<FunctionCallContent>())
+        {
+            toolNameCallIdDictionary.TryAdd(functionCallcontent.CallId, functionCallcontent.Name);
+        }
+
+        foreach (var content in responseContents)
+        {
+            if (content.Annotations is not null)
+            {
+                foreach (var citation in content.Annotations.OfType<CitationAnnotation>())
+                {
+                    AddChatSource(sources, sourceUrls, citation.Title, citation.Url?.ToString());
+                }
+            }
+
+            if (content is not FunctionResultContent functionResult || functionResult.Exception is not null)
+            {
+                continue;
+            }
+
+            if (functionResult.Result is not JsonElement sourceResult || sourceResult.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            if (toolNameCallIdDictionary.TryGetValue(functionResult.CallId, out var toolName))
+            {
+                AddSearchChatSources(sources, sourceUrls, toolName, sourceResult);
+            }
+        }
+
+        return sources;
+    }
+
+    private static void AddSearchChatSources(List<ChatSource> sources, HashSet<string> sourceUrls, string toolName, JsonElement result)
+    {
+        switch (toolName)
+        {
+            case "SearchArticles":
+                var articleSearch = result.Deserialize<ArticleSearchResponse>(AIJsonUtilities.DefaultOptions);
+
+                // Nástroj může vrátit aplikační chybu bez výjimky; ani z takového výsledku zdroje nepřebíráme.
+                if (articleSearch?.Error is null && articleSearch?.Articles is not null)
+                {
+                    foreach (var article in articleSearch.Articles)
+                    {
+                        AddChatSource(sources, sourceUrls, article.Title, article.Url);
+                    }
+                }
+
+                break;
+
+            case "SearchDocuments":
+                var documentSearch = result.Deserialize<DocumentSearchResponse>(AIJsonUtilities.DefaultOptions);
+
+                if (documentSearch?.Error is null && documentSearch?.Documents is not null)
+                {
+                    foreach (var document in documentSearch.Documents)
+                    {
+                        AddChatSource(sources, sourceUrls, document.Title, document.Url);
+                    }
+                }
+
+                break;
+        }
+    }
+
+    private static void AddChatSource(List<ChatSource> sources, HashSet<string> sourceUrls, string title, string url)
+    {
+        if (!TryGetHttpOrHttpsSourceUri(url, out var sourceUri))
+        {
+            return;
+        }
+
+        if (!sourceUrls.Add(sourceUri.AbsoluteUri))
+        {
+            return;
+        }
+
+        sources.Add(new ChatSource
+        {
+            Title = string.IsNullOrWhiteSpace(title) ? sourceUri.Host : title.Trim(),
+            Url = url.Trim(),
+        });
+    }
+
+    private static bool TryGetHttpOrHttpsSourceUri(string url, out Uri sourceUri)
+    {
+        return Uri.TryCreate(url?.Trim(), UriKind.Absolute, out sourceUri) && (sourceUri.Scheme == Uri.UriSchemeHttp || sourceUri.Scheme == Uri.UriSchemeHttps);
+    }
+
     private async Task<ChatResponse> SaveChatMessagesAndAgentSessionAsync(
         ChatConversationEntity conversation,
         ChatAgentSessionEntity storedSession,
@@ -161,6 +267,7 @@ public class ChatService(
         string stateJson,
         string question,
         string answer,
+        IReadOnlyList<ChatSource> sources,
         long lastSequence,
         bool isQuestionTruncated)
     {
@@ -175,6 +282,8 @@ public class ChatService(
 
         var questionMessage = CreateMessage(conversation.Id, checked(lastSequence + 1), ChatMessageRole.User, question);
         var answerMessage = CreateMessage(conversation.Id, checked(lastSequence + 2), ChatMessageRole.Assistant, answer);
+
+        answerMessage.SourcesJson = sources.Count == 0 ? null : JsonSerializer.Serialize(sources, JsonSerializerOptions.Web);
 
         await chatMessageRepository.AddAsync(questionMessage);
         await chatMessageRepository.AddAsync(answerMessage);
@@ -205,6 +314,7 @@ public class ChatService(
             AnswerMessageId = answerMessage.Id,
             AnswerSequence = answerMessage.Sequence,
             Answer = answer,
+            Sources = sources,
             IsQuestionTruncated = isQuestionTruncated,
         };
     }

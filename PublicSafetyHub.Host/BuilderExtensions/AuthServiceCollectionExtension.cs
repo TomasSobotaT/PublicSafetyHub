@@ -19,7 +19,7 @@ public static class AuthServiceCollectionExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddAuthRegistration()
+        public void AddAuthRegistration()
         {
             services.AddIdentityCore<UserEntity>(options =>
             {
@@ -146,8 +146,6 @@ public static class AuthServiceCollectionExtension
                     }, options: null, contentType: "application/problem+json");
                 };
             });
-
-            return services;
         }
     }
 }

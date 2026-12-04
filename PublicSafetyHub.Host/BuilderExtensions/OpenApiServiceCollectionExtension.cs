@@ -28,7 +28,7 @@ public static class OpenApiServiceCollectionExtension
 
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddOpenApiRegistration()
+        public void AddOpenApiRegistration()
         {
             services.AddApiVersioning(options =>
             {
@@ -79,8 +79,6 @@ public static class OpenApiServiceCollectionExtension
                     return Task.CompletedTask;
                 });
             });
-
-            return services;
         }
     }
 }

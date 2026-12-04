@@ -9,7 +9,7 @@ public static class HttpClientExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddHttpClientRegistration()
+        public void AddHttpClientRegistration()
         {
             services.AddHttpClient<IFirefightersArticlesClient, FirefightersArticlesClient>(httpClient =>
             {
@@ -38,8 +38,6 @@ public static class HttpClientExtension
                 var openAiOptions = provider.GetRequiredService<IOpenAiOptions>();
                 return new OpenAIClient(openAiOptions.ApiKey);
             });
-
-            return services;
         }
     }
 }

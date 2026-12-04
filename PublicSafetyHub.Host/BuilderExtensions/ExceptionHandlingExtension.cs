@@ -6,12 +6,10 @@ public static class ExceptionHandlingExtension
 {
     extension(IServiceCollection services)
     {
-        public IServiceCollection AddGlobalExceptionHandling()
+        public void AddGlobalExceptionHandling()
         {
             services.AddProblemDetails();
             services.AddExceptionHandler<GlobalExceptionHandler>();
-
-            return services;
         }
     }
 }
