@@ -60,6 +60,13 @@ public static class DependencyInjectionExtension
             services.AddHttpContextAccessor();
             services.TryAddScoped<IUserContext, UserContext>();
             services.TryAddScoped<IHttpUserContext>(provider => provider.GetRequiredService<IUserContext>());
+            services.TryAddSingleton<PartitionedRateLimiter<Guid>>(_ => PartitionedRateLimiter.Create<Guid, Guid>(
+                conversationId => RateLimitPartition.GetConcurrencyLimiter(conversationId, _ => new ConcurrencyLimiterOptions
+                {
+                    PermitLimit = 1,
+                    QueueLimit = 0,
+                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                })));
 
             services.TryAddScoped<ISmtpClient, SmtpClient>();
             services.TryAddScoped<IImapClient, ImapClient>();
@@ -68,14 +75,6 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
             services.TryAddScoped<IChatMessageService, ChatMessageService>();
-            // Jeden aktivní běh na chat v rámci jedné instance API; limiter automaticky uklízí neaktivní oddíly.
-            services.TryAddSingleton<PartitionedRateLimiter<Guid>>(_ => PartitionedRateLimiter.Create<Guid, Guid>(
-                conversationId => RateLimitPartition.GetConcurrencyLimiter(conversationId, _ => new ConcurrencyLimiterOptions
-                {
-                    PermitLimit = 1,
-                    QueueLimit = 0,
-                    QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                })));
             services.TryAddScoped<IDocumentService, DocumentService>();
             services.TryAddScoped<ILogService, LogService>();
             services.TryAddScoped<IUserService, UserService>();

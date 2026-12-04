@@ -20,11 +20,6 @@ public static class AgentToolBuilder
                     name: definition.Name,
                     description: definition.Description);
 
-                if (definition.RequiresApproval)
-                {
-                    function = new ApprovalRequiredAIFunction(function);
-                }
-
                 agentTools.Add(function);
             }
         }

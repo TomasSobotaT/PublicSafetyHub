@@ -7,6 +7,4 @@ public class AgentToolFunction
     public string Description { get; init; }
 
     public Delegate Handler { get; init; }
-
-    public bool RequiresApproval { get; init; }
 }

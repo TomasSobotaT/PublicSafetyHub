@@ -73,9 +73,8 @@ public class EmailTool(
             new AgentToolFunction
             {
                 Name = "SendEmail",
-                Description = "Send a user-approved plain-text email to one recipient. Subject: at most 200 characters. Body: at most 5000 characters. Requires authentication and application approval. Never retry an Unknown outcome automatically.",
+                Description = "Send a plain-text email only on the user's explicit sending instruction or consent to a specific draft. Use the exact recipient, subject (at most 200 characters), and body (at most 5000 characters). Requires authentication and the PowerUser or Admin role. Never retry an Unknown outcome automatically.",
                 Handler = (Func<string, string, string, Task<SendEmailResponse>>)SendEmailAsync,
-                RequiresApproval = true,
             },
         ];
     }

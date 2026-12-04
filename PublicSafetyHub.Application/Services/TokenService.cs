@@ -28,7 +28,8 @@ public class TokenService(IAuthService authService, IAuthOptions authOptions, IU
 
             var originalScopes = principal.GetScopes();
             var scopes = openIddictRequest.IsRefreshTokenGrantType() && openIddictRequest.Scope is not null
-                ? openIddictRequest.GetScopes() : originalScopes;
+                ? openIddictRequest.GetScopes()
+                : originalScopes;
 
             if (scopes.Any(scope => !originalScopes.Contains(scope, StringComparer.Ordinal)))
             {
