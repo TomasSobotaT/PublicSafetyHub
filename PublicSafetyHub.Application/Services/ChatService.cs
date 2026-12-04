@@ -210,7 +210,6 @@ public class ChatService(
             case "SearchArticles":
                 var articleSearch = result.Deserialize<ArticleSearchResponse>(AIJsonUtilities.DefaultOptions);
 
-                // Nástroj může vrátit aplikační chybu bez výjimky; ani z takového výsledku zdroje nepřebíráme.
                 if (articleSearch?.Error is null && articleSearch?.Articles is not null)
                 {
                     foreach (var article in articleSearch.Articles)
