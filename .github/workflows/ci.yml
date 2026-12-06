@@ -32,60 +32,6 @@ jobs:
       - name: Test
         run: dotnet test PublicSafetyHub.slnx --configuration Release --no-build
 
-  verify-production-database:
-    name: Verify production database connection
-    needs: build-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    environment: production
-
-    steps:
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-
-      - name: Check database connection
-        shell: pwsh
-        env:
-          MIGRATIONS_CONNECTION_STRING: ${{ secrets.MIGRATIONS_CONNECTION_STRING }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:MIGRATIONS_CONNECTION_STRING)) {
-            throw 'MIGRATIONS_CONNECTION_STRING is missing.'
-          }name: PublicSafetyHub CI
-
-on:
-  pull_request:
-    branches: [master]
-  push:
-    branches: [master]
-
-permissions:
-  contents: read
-
-jobs:
-  build-and-test:
-    name: Build and test
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Restore
-        run: dotnet restore PublicSafetyHub.slnx
-
-      - name: Build
-        run: dotnet build PublicSafetyHub.slnx --configuration Release --no-restore
-
-      - name: Test
-        run: dotnet test PublicSafetyHub.slnx --configuration Release --no-build
-
   migrate-production-database:
     name: Apply production database migrations
     needs: build-and-test
@@ -109,6 +55,7 @@ jobs:
         run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.0
 
       - name: Apply pending EF Core migrations
+        shell: bash
         env:
           ConnectionStrings__DefaultConnection: ${{ secrets.MIGRATIONS_CONNECTION_STRING }}
           ASPNETCORE_ENVIRONMENT: Production
@@ -123,33 +70,3 @@ jobs:
             --configuration Release \
             --project PublicSafetyHub.Data \
             --startup-project PublicSafetyHub.Host
-
-          $connection = [System.Data.Common.DbConnectionStringBuilder]::new()
-          $connection.ConnectionString = $env:MIGRATIONS_CONNECTION_STRING
-
-          $env:PGHOST = if ($connection.ContainsKey('Server')) {
-            $connection['Server']
-          } else {
-            $connection['Host']
-          }
-
-          $env:PGPORT = if ($connection.ContainsKey('Port')) {
-            $connection['Port']
-          } else {
-            '5432'
-          }
-
-          $env:PGDATABASE = $connection['Database']
-
-          $env:PGUSER = if ($connection.ContainsKey('User Id')) {
-            $connection['User Id']
-          } else {
-            $connection['Username']
-          }
-
-          $env:PGPASSWORD = $connection['Password']
-          $env:PGSSLMODE = 'require'
-          $env:PGCONNECT_TIMEOUT = '15'
-
-          psql --no-psqlrc --no-password --set=ON_ERROR_STOP=1 --command='SELECT 1;'
-          exit $LASTEXITCODE
