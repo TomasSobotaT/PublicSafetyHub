@@ -52,7 +52,77 @@ jobs:
         run: |
           if ([string]::IsNullOrWhiteSpace($env:MIGRATIONS_CONNECTION_STRING)) {
             throw 'MIGRATIONS_CONNECTION_STRING is missing.'
-          }
+          }name: PublicSafetyHub CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore PublicSafetyHub.slnx
+
+      - name: Build
+        run: dotnet build PublicSafetyHub.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test PublicSafetyHub.slnx --configuration Release --no-build
+
+  migrate-production-database:
+    name: Apply production database migrations
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: publicsafetyhub-production-database
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install EF Core tools
+        run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.0
+
+      - name: Apply pending EF Core migrations
+        env:
+          ConnectionStrings__DefaultConnection: ${{ secrets.MIGRATIONS_CONNECTION_STRING }}
+          ASPNETCORE_ENVIRONMENT: Production
+          DOTNET_ENVIRONMENT: Production
+        run: |
+          if [ -z "$ConnectionStrings__DefaultConnection" ]; then
+            echo "::error::MIGRATIONS_CONNECTION_STRING is missing."
+            exit 1
+          fi
+
+          "$RUNNER_TEMP/ef-tools/dotnet-ef" database update \
+            --configuration Release \
+            --project PublicSafetyHub.Data \
+            --startup-project PublicSafetyHub.Host
 
           $connection = [System.Data.Common.DbConnectionStringBuilder]::new()
           $connection.ConnectionString = $env:MIGRATIONS_CONNECTION_STRING
