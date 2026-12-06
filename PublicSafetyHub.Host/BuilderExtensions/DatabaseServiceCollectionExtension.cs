@@ -8,7 +8,7 @@ public static class DatabaseServiceCollectionExtension
 {
     extension(IServiceCollection services)
     {
-        public void AddDatabase(IConfiguration configuration)
+        public void AddDatabase(IConfiguration configuration, IHostEnvironment environment)
         {
             var connectionString = configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Set ConnectionStrings:DefaultConnection using user secrets or environment variables.");
 
@@ -27,6 +27,26 @@ public static class DatabaseServiceCollectionExtension
                 options.DisableEntityCaching();
                 options.UseEntityFrameworkCore().UseDbContext<PublicSafetyHubDbContext>();
             });
+
+            if (environment.IsDevelopment())
+            {
+                services.AddHostedService<DatabaseMigrationInitializer>();
+            }
+        }
+    }
+
+    private sealed class DatabaseMigrationInitializer(IServiceScopeFactory scopeFactory) : IHostedService
+    {
+        public async Task StartAsync(CancellationToken cancellationToken)
+        {
+            await using var migrationScope = scopeFactory.CreateAsyncScope();
+            var dbContext = migrationScope.ServiceProvider.GetRequiredService<PublicSafetyHubDbContext>();
+            await dbContext.Database.MigrateAsync();
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
         }
     }
 }
