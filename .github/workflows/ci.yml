@@ -32,54 +32,41 @@ jobs:
       - name: Test
         run: dotnet test PublicSafetyHub.slnx --configuration Release --no-build
 
-  verify-production-database:
-    name: Verify production database connection
+  migrate-production-database:
+    name: Apply production database migrations
     needs: build-and-test
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
+    concurrency:
+      group: publicsafetyhub-production-database
+      cancel-in-progress: false
 
     steps:
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
+      - name: Checkout
+        uses: actions/checkout@v7
 
-      - name: Check database connection
-        shell: pwsh
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install EF Core tools
+        run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.0
+
+      - name: Apply pending EF Core migrations
+        shell: bash
         env:
-          MIGRATIONS_CONNECTION_STRING: ${{ secrets.MIGRATIONS_CONNECTION_STRING }}
+          ConnectionStrings__DefaultConnection: ${{ secrets.MIGRATIONS_CONNECTION_STRING }}
+          ASPNETCORE_ENVIRONMENT: Production
+          DOTNET_ENVIRONMENT: Production
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:MIGRATIONS_CONNECTION_STRING)) {
-            throw 'MIGRATIONS_CONNECTION_STRING is missing.'
-          }
+          if [ -z "$ConnectionStrings__DefaultConnection" ]; then
+            echo "::error::MIGRATIONS_CONNECTION_STRING is missing."
+            exit 1
+          fi
 
-          $connection = [System.Data.Common.DbConnectionStringBuilder]::new()
-          $connection.ConnectionString = $env:MIGRATIONS_CONNECTION_STRING
-
-          $env:PGHOST = if ($connection.ContainsKey('Server')) {
-            $connection['Server']
-          } else {
-            $connection['Host']
-          }
-
-          $env:PGPORT = if ($connection.ContainsKey('Port')) {
-            $connection['Port']
-          } else {
-            '5432'
-          }
-
-          $env:PGDATABASE = $connection['Database']
-
-          $env:PGUSER = if ($connection.ContainsKey('User Id')) {
-            $connection['User Id']
-          } else {
-            $connection['Username']
-          }
-
-          $env:PGPASSWORD = $connection['Password']
-          $env:PGSSLMODE = 'require'
-          $env:PGCONNECT_TIMEOUT = '15'
-
-          psql --no-psqlrc --no-password --set=ON_ERROR_STOP=1 --command='SELECT 1;'
-          exit $LASTEXITCODE
+          "$RUNNER_TEMP/ef-tools/dotnet-ef" database update \
+            --configuration Release \
+            --project PublicSafetyHub.Data \
+            --startup-project PublicSafetyHub.Host
