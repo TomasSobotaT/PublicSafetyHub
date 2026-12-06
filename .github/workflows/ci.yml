@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: publicsafetyhub-ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-and-test:
     name: Build and test
@@ -38,9 +42,6 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
-    concurrency:
-      group: publicsafetyhub-production-database
-      cancel-in-progress: false
 
     steps:
       - name: Checkout
@@ -53,10 +54,10 @@ jobs:
 
       - name: Install EF Core tools
         run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.0
-      
+
       - name: Restore projects for migrations
         run: dotnet restore PublicSafetyHub.slnx
-        
+
       - name: Apply pending EF Core migrations
         shell: bash
         env:
@@ -73,3 +74,30 @@ jobs:
             --configuration Release \
             --project PublicSafetyHub.Data \
             --startup-project PublicSafetyHub.Host
+
+  deploy-production:
+    name: Deploy API to MonsterASP.NET
+    needs: migrate-production-database
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: windows-latest
+    environment: production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish API
+        run: dotnet publish PublicSafetyHub.Host/PublicSafetyHub.Host.csproj --configuration Release --output ./publish --self-contained false
+
+      - name: Deploy via Web Deploy
+        uses: rasmusbuchholdt/simply-web-deploy@2.1.0
+        with:
+          website-name: ${{ vars.WEBDEPLOY_SITE }}
+          server-computer-name: https://${{ vars.WEBDEPLOY_SERVER }}:8172
+          server-username: ${{ secrets.WEBDEPLOY_USERNAME }}
+          server-password: ${{ secrets.WEBDEPLOY_PASSWORD }}
