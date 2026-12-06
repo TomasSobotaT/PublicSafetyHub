@@ -1,0 +1,33 @@
+name: PublicSafetyHub CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore PublicSafetyHub.slnx
+
+      - name: Build
+        run: dotnet build PublicSafetyHub.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test PublicSafetyHub.slnx --configuration Release --no-build
