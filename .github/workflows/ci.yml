@@ -97,7 +97,7 @@ jobs:
       - name: Deploy via Web Deploy
         uses: rasmusbuchholdt/simply-web-deploy@2.1.0
         with:
-          website-name: ${{ vars.WEBDEPLOY_SITE }}
-          server-computer-name: https://${{ vars.WEBDEPLOY_SERVER }}:8172
+          website-name: ${{ secrets.WEBDEPLOY_SITE }}
+          server-computer-name: https://${{ secrets.WEBDEPLOY_SERVER }}:8172
           server-username: ${{ secrets.WEBDEPLOY_USERNAME }}
           server-password: ${{ secrets.WEBDEPLOY_PASSWORD }}
