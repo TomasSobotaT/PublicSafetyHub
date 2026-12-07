@@ -1,4 +1,5 @@
 using FluentValidation;
+using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Models.Logging;
 
 namespace PublicSafetyHub.Application.Validators;
@@ -7,7 +8,9 @@ public class LogFilterValidator : AbstractValidator<LogFilter>
 {
     public LogFilterValidator()
     {
-        RuleForEach(filter => filter.Levels).IsInEnum();
+        RuleForEach(filter => filter.Levels)
+            .NotEmpty()
+            .IsEnumName(typeof(LogSeverity), caseSensitive: false);
         RuleFor(filter => filter.DateFrom).Must(value => !value.HasValue || value.Value.Kind == DateTimeKind.Utc)
             .WithMessage("DateFrom must be a UTC timestamp with a Z suffix.");
         RuleFor(filter => filter.DateTo).Must(value => !value.HasValue || value.Value.Kind == DateTimeKind.Utc)

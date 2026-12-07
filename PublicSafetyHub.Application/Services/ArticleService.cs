@@ -19,6 +19,7 @@ public class ArticleService(
     IArticleRepository articleRepository,
     IMapper mapper,
     IValidator<PaginationRequest> paginationRequestValidator,
+    IValidator<ArticleFilter> articleFilterValidator,
     IEmbeddingService embeddingService,
     IOpenAiOptions openAiOptions) : IArticleService
 {
@@ -41,6 +42,16 @@ public class ArticleService(
         if (!validationResult.IsValid)
         {
             return ResultHelper.Validation(validationResult.Errors[0].ErrorMessage);
+        }
+
+        if (filteredRequest.Filter is not null)
+        {
+            var filterValidation = await articleFilterValidator.ValidateAsync(filteredRequest.Filter);
+
+            if (!filterValidation.IsValid)
+            {
+                return ResultHelper.Validation(filterValidation.Errors[0].ErrorMessage);
+            }
         }
 
         var specification = filteredRequest.Filter is null ? new ArticleSpecification() : mapper.Map<ArticleSpecification>(filteredRequest.Filter);

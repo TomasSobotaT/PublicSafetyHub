@@ -37,8 +37,8 @@ public class ArticleSearchTool(IArticleService articleService) : IArticleSearchT
             Filter = new ArticleFilter
             {
                 SearchValue = searchText.Trim(),
-                SearchMode = searchMode,
-                Type = articleType,
+                SearchMode = searchMode.ToString(),
+                Type = articleType?.ToString(),
             },
         };
 
@@ -60,7 +60,7 @@ public class ArticleSearchTool(IArticleService articleService) : IArticleSearchT
                     Url = article.OriginUrl,
                     Text = TextHelper.TruncatePreservingSurrogatePairs(article.Content, MaxTextLength),
                     IsTextTruncated = article.Content?.Length > MaxTextLength,
-                    Type = article.Type,
+                    Type = Enum.Parse<ArticleType>(article.Type),
                     PublishedAt = article.PublishedAt,
                 }),
             ],

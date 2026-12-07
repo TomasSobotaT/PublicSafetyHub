@@ -1,5 +1,3 @@
-using PublicSafetyHub.Core.Enums;
-
 namespace PublicSafetyHub.Models.Logging;
 
 public class LogFilter
@@ -8,7 +6,7 @@ public class LogFilter
 
     public DateTime? DateTo { get; set; }
 
-    public LogSeverity[] Levels { get; set; }
+    public string[] Levels { get; set; }
 
     public string Category { get; set; }
 

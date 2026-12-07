@@ -42,7 +42,7 @@ public static class EmailConfigurationHelper
             throw new InvalidOperationException("EmailOptions:Smtp:FromAddress must be a single valid email address.");
         }
 
-        if (string.IsNullOrWhiteSpace(smtpOptions.Username) != string.IsNullOrEmpty(smtpOptions.Password))
+        if (string.IsNullOrWhiteSpace(smtpOptions.Username) != string.IsNullOrWhiteSpace(smtpOptions.Password))
         {
             throw new InvalidOperationException("Configure both EmailOptions:Smtp:Username and EmailOptions:Smtp:Password, or neither for an unauthenticated relay.");
         }

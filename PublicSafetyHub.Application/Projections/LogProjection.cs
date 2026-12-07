@@ -10,7 +10,7 @@ public static class LogProjection
     {
         Id = log.Id,
         Timestamp = log.Timestamp,
-        Level = log.Level,
+        Level = log.Level.ToString(),
         Category = log.Category,
         Message = log.Message,
         TraceId = log.TraceId,

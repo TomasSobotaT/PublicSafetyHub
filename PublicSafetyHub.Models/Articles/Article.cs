@@ -1,5 +1,3 @@
-using PublicSafetyHub.Core.Enums;
-
 namespace PublicSafetyHub.Models.Articles;
 
 public class Article
@@ -12,7 +10,7 @@ public class Article
 
     public string OriginUrl { get; set; }
 
-    public ArticleType Type { get; set; }
+    public string Type { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

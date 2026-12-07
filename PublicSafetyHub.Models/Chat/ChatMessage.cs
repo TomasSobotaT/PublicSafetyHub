@@ -1,5 +1,3 @@
-using PublicSafetyHub.Core.Enums;
-
 namespace PublicSafetyHub.Models.Chat;
 
 public class ChatMessage
@@ -10,7 +8,7 @@ public class ChatMessage
 
     public long Sequence { get; set; }
 
-    public ChatMessageRole Role { get; set; }
+    public string Role { get; set; }
 
     public string Content { get; set; }
 
