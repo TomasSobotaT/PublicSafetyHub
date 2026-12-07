@@ -1,4 +1,12 @@
-<main>
-    <h1>PublicSafetyHub</h1>
-    <p>Blazor WebAssembly je spuštěný.</p>
-</main>
+<Router AppAssembly="@typeof(App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <main>
+            <h1>Stránka nenalezena</h1>
+            <a href="/">Na úvod</a>
+        </main>
+    </NotFound>
+</Router>
