@@ -4,20 +4,16 @@
     <h1>Ověření routování</h1>
     <p>Toto je technická stránka pro ověření navigace. Nevolá API.</p>
     <p>Obnovení této adresy má znovu načíst aplikaci a zobrazit stejnou stránku.</p>
-    @* @onclick propojí kliknutí s metodou v C#; ta zde běží v prohlížeči, nikoli v Hostu. *@
     <button type="button" class="btn btn-primary" @onclick="IncrementCount">Zvýšit počítadlo</button>
     <p role="status">Počet kliknutí: @clickCount</p>
     <p><a href="/">Na úvod</a></p>
 </main>
 
 @code {
-    // Stav vlastní tato komponenta. Po obnovení stránky se počítadlo vytvoří znovu od nuly.
     private int clickCount;
 
     private void IncrementCount()
     {
-        // Na následující řádek umístěte breakpoint pro ověření WASM debuggeru.
-        // Po dokončení obsluhy události Blazor sám překreslí změněný počet v HTML.
         clickCount++;
     }
 }
