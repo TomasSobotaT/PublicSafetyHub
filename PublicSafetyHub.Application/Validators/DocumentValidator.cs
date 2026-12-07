@@ -13,7 +13,7 @@ public class DocumentValidator : AbstractValidator<Document>
             .Must(url => string.IsNullOrWhiteSpace(url) ||
                 Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
                 (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
-                !string.IsNullOrWhiteSpace(uri.Host) && string.IsNullOrEmpty(uri.UserInfo))
+                !string.IsNullOrWhiteSpace(uri.Host) && string.IsNullOrWhiteSpace(uri.UserInfo))
             .WithMessage("Url must be an absolute HTTP or HTTPS URL without credentials.");
     }
 }

@@ -1,5 +1,3 @@
-using PublicSafetyHub.Core.Enums;
-
 namespace PublicSafetyHub.Models.Logging;
 
 public class Log
@@ -8,7 +6,7 @@ public class Log
 
     public DateTime Timestamp { get; set; }
 
-    public LogSeverity Level { get; set; }
+    public string Level { get; set; }
 
     public string Category { get; set; }
 

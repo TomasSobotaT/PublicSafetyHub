@@ -28,6 +28,10 @@ public class AutomapperProfile : Profile
     {
         profile.CreateMap<ArticleEntity, Article>();
         profile.CreateMap<ArticleFilter, ArticleSpecification>()
+            .ForMember(destination => destination.Type,
+                options => options.PreCondition(source => !string.IsNullOrWhiteSpace(source.Type)))
+            .ForMember(destination => destination.SearchMode,
+                options => options.PreCondition(source => !string.IsNullOrWhiteSpace(source.SearchMode)))
             .ForMember(destination => destination.QueryEmbedding, options => options.Ignore());
     }
 

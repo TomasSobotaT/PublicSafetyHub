@@ -35,9 +35,9 @@ public class ArticleStatisticsTool(IArticleService articleService, IUserContext 
             PageSize = 1,
             Filter = new ArticleFilter
             {
-                Type = articleType,
+                Type = articleType?.ToString(),
                 SearchValue = normalizedSearchText,
-                SearchMode = SearchMode.FullText,
+                SearchMode = SearchMode.FullText.ToString(),
             },
         };
 
