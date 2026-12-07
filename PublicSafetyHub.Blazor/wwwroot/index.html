@@ -5,9 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PublicSafetyHub</title>
     <base href="/" />
+    <!-- Bootstrap poskytujeme lokálně z wwwroot, bez závislosti na externím CDN.
+         CSS načítáme už zde, aby loader fungoval i před spuštěním Blazoru. -->
+    <link rel="stylesheet" href="lib/bootstrap/bootstrap.min.css" />
 </head>
 <body>
-    <div id="app"><p role="status">Načítání aplikace…</p></div>
+    <div id="app">
+        <!-- Bootstrap utility vycentrují loader na výšku i šířku obrazovky.
+             Po spuštění Blazor nahradí celý obsah #app kořenovou komponentou App. -->
+        <div class="min-vh-100 d-flex flex-column align-items-center justify-content-center gap-3 px-3 text-center" role="status">
+            <!-- Animaci zajišťuje pouze CSS. Čtečkám postačí text pod spinnerem. -->
+            <div class="spinner-border text-primary" aria-hidden="true"></div>
+            <p class="mb-0">Načítání aplikace…</p>
+        </div>
+    </div>
 
     <script src="_framework/blazor.webassembly.js"></script>
 </body>
