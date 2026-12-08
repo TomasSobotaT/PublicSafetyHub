@@ -1,13 +1,11 @@
 @page "/overeni-routovani"
 
-<main>
-    <h1>Ověření routování</h1>
-    <p>Toto je technická stránka pro ověření navigace. Nevolá API.</p>
-    <p>Obnovení této adresy má znovu načíst aplikaci a zobrazit stejnou stránku.</p>
-    <button type="button" class="btn btn-primary" @onclick="IncrementCount">Zvýšit počítadlo</button>
-    <p role="status">Počet kliknutí: @clickCount</p>
-    <p><a href="/">Na úvod</a></p>
-</main>
+<h1>Ověření routování</h1>
+<p>Toto je technická stránka pro ověření navigace. Nevolá API.</p>
+<p>Obnovení této adresy má znovu načíst aplikaci a zobrazit stejnou stránku.</p>
+<button type="button" class="btn btn-primary" @onclick="IncrementCount">Zvýšit počítadlo</button>
+<p role="status">Počet kliknutí: @clickCount</p>
+<p><a href="/">Na úvod</a></p>
 
 @code {
     private int clickCount;
