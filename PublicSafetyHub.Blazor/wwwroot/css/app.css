@@ -1,0 +1,6 @@
+:root {
+    --color-text: #071534;
+    --color-accent: #0062b5;
+    --color-on-brand: #fff;
+    --header-gradient: linear-gradient(90deg, #019ce1 0%, #007fcb 25%, #0062b5 50%, #0045a2 75%, #00288c 100%);
+}
