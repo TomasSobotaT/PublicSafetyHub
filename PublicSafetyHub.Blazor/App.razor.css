@@ -1,0 +1,6 @@
+
+.not-found-image {
+    display: block;
+    inline-size: min(100%, 32rem);
+    block-size: auto;
+}
