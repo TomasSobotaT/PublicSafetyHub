@@ -5,5 +5,5 @@ namespace PublicSafetyHub.Blazor.Services.Interfaces;
 
 public interface IArticlesService
 {
-    Task<ApiPagedResult<Article>> GetArticlesAsync(int pageNumber, int pageSize);
+    Task<ApiPagedResult<Article>> GetArticlesAsync(int pageNumber, int pageSize, string articleType);
 }

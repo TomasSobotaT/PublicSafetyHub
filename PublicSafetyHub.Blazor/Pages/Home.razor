@@ -2,14 +2,13 @@
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Articles
 @using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Models
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
 @inject ILogger<Home> Logger
 
-<section class="articles-section" aria-labelledby="articles-heading">
-    <h1 id="articles-heading">Nejnovější články</h1>
-
+<section class="articles-section" aria-label="Nejnovější články">
     @if (isLoading && articles.Count == 0)
     {
         <LoadingIndicator Message="Načítám články…" />
@@ -48,15 +47,37 @@
 </section>
 
 @code {
-    private const int PageSize = 5;
+    private const int PageSize = 20;
     private readonly List<Article> articles = [];
     private readonly HashSet<int> loadedArticleIds = [];
     private int nextPageNumber = 1;
     private bool hasMoreArticles = true;
     private bool isLoading;
     private bool loadFailed;
+    private ArticleCategoryOptions currentCategory;
+    private int categoryRevision;
 
-    protected override Task OnInitializedAsync() => LoadNextPageAsync();
+    [SupplyParameterFromQuery(Name = ArticleCategoryOptions.QueryParameterName)]
+    private string CategorySlug { get; set; }
+
+    protected override Task OnParametersSetAsync()
+    {
+        var category = ArticleCategoryOptions.FromSlug(CategorySlug);
+        if (category == currentCategory)
+        {
+            return Task.CompletedTask;
+        }
+
+        currentCategory = category;
+        categoryRevision++;
+        articles.Clear();
+        loadedArticleIds.Clear();
+        nextPageNumber = 1;
+        hasMoreArticles = true;
+        isLoading = false;
+
+        return LoadNextPageAsync();
+    }
 
     private async Task LoadNextPageAsync()
     {
@@ -67,10 +88,16 @@
 
         isLoading = true;
         loadFailed = false;
+        var requestRevision = categoryRevision;
 
         try
         {
-            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize);
+            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize, currentCategory.ArticleType);
+
+            if (requestRevision != categoryRevision)
+            {
+                return;
+            }
 
             foreach (var article in page.Items)
             {
@@ -85,12 +112,18 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
-            loadFailed = true;
+            if (requestRevision == categoryRevision)
+            {
+                Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
+                loadFailed = true;
+            }
         }
         finally
         {
-            isLoading = false;
+            if (requestRevision == categoryRevision)
+            {
+                isLoading = false;
+            }
         }
     }
 }
