@@ -4,49 +4,93 @@
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
-@using PublicSafetyHub.Models.Blazor
 @inject IArticlesService ArticlesService
 @inject ILogger<Home> Logger
 
 <section class="articles-section" aria-labelledby="articles-heading">
     <h1 id="articles-heading">Nejnovější články</h1>
 
-    @if (loadFailed)
-    {
-        <p role="alert">Články se nepodařilo načíst. Zkus obnovit stránku.</p>
-    }
-    else if (page is null)
+    @if (isLoading && articles.Count == 0)
     {
         <LoadingIndicator Message="Načítám články…" />
     }
-    else if (page.Items.Count == 0)
+    else if (!loadFailed && articles.Count == 0)
     {
         <p>Zatím tu nejsou žádné články.</p>
     }
-    else
+
+    @foreach (var article in articles)
     {
-        @foreach (var article in page.Items)
-        {
-            <ArticleCard @key="article.Id" Article="@article" />
-        }
+        <ArticleCard @key="article.Id" Article="@article" />
+    }
+
+    @if (loadFailed || (articles.Count > 0 && hasMoreArticles))
+    {
+        <div class="mt-4 text-center">
+            @if (loadFailed)
+            {
+                <p role="alert">@(articles.Count == 0 ? "Články se nepodařilo načíst." : "Další články se nepodařilo načíst.")</p>
+            }
+
+            <button type="button" class="btn btn-outline-primary px-4 py-2"
+                    @onclick="LoadNextPageAsync" disabled="@isLoading">
+                @(loadFailed ? "Zkusit znovu" : "Načíst další")
+            </button>
+
+            @if (isLoading)
+            {
+                <div class="d-flex justify-content-center mt-2">
+                    <LoadingIndicator Message="Načítám další články…" />
+                </div>
+            }
+        </div>
     }
 </section>
 
 @code {
-    private const int PageSize = 20;
-    private ApiPagedResult<Article> page;
+    private const int PageSize = 5;
+    private readonly List<Article> articles = [];
+    private readonly HashSet<int> loadedArticleIds = [];
+    private int nextPageNumber = 1;
+    private bool hasMoreArticles = true;
+    private bool isLoading;
     private bool loadFailed;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadNextPageAsync();
+
+    private async Task LoadNextPageAsync()
     {
+        if (isLoading || !hasMoreArticles)
+        {
+            return;
+        }
+
+        isLoading = true;
+        loadFailed = false;
+
         try
         {
-            page = await ArticlesService.GetArticlesAsync(pageNumber: 1, pageSize: PageSize);
+            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize);
+
+            foreach (var article in page.Items)
+            {
+                if (loadedArticleIds.Add(article.Id))
+                {
+                    articles.Add(article);
+                }
+            }
+
+            hasMoreArticles = page.Items.Count > 0 && (long)page.PageNumber * page.PageSize < page.TotalCount;
+            nextPageNumber++;
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            Logger.LogWarning(exception, "Nepodařilo se načíst první stránku článků.");
+            Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
             loadFailed = true;
+        }
+        finally
+        {
+            isLoading = false;
         }
     }
 }
