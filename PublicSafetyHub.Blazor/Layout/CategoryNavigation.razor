@@ -1,0 +1,21 @@
+<nav class="category-navigation" aria-label="Kategorie článků">
+    <ul class="category-list">
+        @foreach (var category in Categories)
+        {
+            var isSelected = selectedCategory == category;
+
+            <li>
+                <button class="category-button" type="button"
+                        aria-pressed="@(isSelected ? "true" : "false")"
+                        @onclick="() => selectedCategory = category">
+                    @category
+                </button>
+            </li>
+        }
+    </ul>
+</nav>
+
+@code {
+    private static readonly string[] Categories = ["Vše", "Policie", "Hasiči", "Armáda"];
+    private string selectedCategory = Categories[0];
+}
