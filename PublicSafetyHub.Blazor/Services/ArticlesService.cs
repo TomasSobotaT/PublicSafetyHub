@@ -8,7 +8,7 @@ namespace PublicSafetyHub.Blazor.Services;
 
 public sealed class ArticlesService(HttpClient httpClient) : IArticlesService
 {
-    public async Task<ApiPagedResult<Article>> GetArticlesAsync(int pageNumber, int pageSize, string articleType, string searchText)
+    public async Task<ApiPagedResult<Article>> GetArticlesAsync(int pageNumber, int pageSize, string articleType, string searchText, string searchMode)
     {
         var url = FormattableString.Invariant($"api/v1/articles?PageNumber={pageNumber}&PageSize={pageSize}");
 
@@ -19,7 +19,7 @@ public sealed class ArticlesService(HttpClient httpClient) : IArticlesService
 
         if (!string.IsNullOrWhiteSpace(searchText))
         {
-            url += $"&Filter.SearchValue={Uri.EscapeDataString(searchText)}&Filter.SearchMode=FullText";
+            url += $"&Filter.SearchValue={Uri.EscapeDataString(searchText)}&Filter.SearchMode={Uri.EscapeDataString(searchMode)}";
         }
 
         var page = await httpClient.GetFromJsonAsync<ApiPagedResult<Article>>(url);
