@@ -1,0 +1,103 @@
+@using System.Globalization
+@using PublicSafetyHub.Models.Articles
+
+<article class="article-card">
+    <div class="article-meta">
+        <span class="article-category">@CategoryLabel</span>
+        @if (Article.PublishedAt is DateTime publishedAt)
+        {
+            <time datetime="@publishedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                @publishedAt.ToString("d. M. yyyy", CultureInfo.InvariantCulture)
+            </time>
+        }
+    </div>
+
+    <div class="article-body">
+        <h2 class="article-title">
+            @if (sourceUrl is not null)
+            {
+                <a href="@sourceUrl" target="_blank" rel="noopener noreferrer">
+                    @Article.Title<span class="visually-hidden"> (externí zdroj, otevře se v nové kartě nebo okně)</span>
+                </a>
+            }
+            else
+            {
+                @Article.Title
+            }
+        </h2>
+
+        @if (!string.IsNullOrWhiteSpace(articleContent))
+        {
+            <p class="article-content" id="@contentId">@(isExpanded ? articleContent : articlePreview)</p>
+        }
+
+        @if (hasPreview || sourceUrl is null)
+        {
+            <div class="article-actions">
+                @if (hasPreview)
+                {
+                    <button class="btn btn-link p-0" type="button" aria-controls="@contentId"
+                            aria-expanded="@(isExpanded ? "true" : "false")"
+                            @onclick="() => isExpanded = !isExpanded">
+                        @(isExpanded ? "Méně" : "Více")
+                    </button>
+                }
+
+                @if (sourceUrl is null)
+                {
+                    <a href="@sourceUrl" target="_blank" rel="noopener noreferrer">
+                        Na zdroj <span aria-hidden="true">↗</span><span class="visually-hidden"> (otevře se v nové kartě nebo okně)</span>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</article>
+
+@code {
+    private const int PreviewLength = 220;
+    private readonly string contentId = $"article-content-{Guid.NewGuid():N}";
+    private int? displayedArticleId;
+    private bool isExpanded;
+    private bool hasPreview;
+    private string articleContent;
+    private string articlePreview;
+    private string sourceUrl;
+
+    [Parameter, EditorRequired]
+    public Article Article { get; set; }
+
+    private string CategoryLabel => Article.Type switch
+    {
+        "Police" => "Policie",
+        "Firefighters" => "Hasiči",
+        "Army" => "Armáda",
+        _ => "Článek"
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (displayedArticleId != Article.Id)
+        {
+            isExpanded = false;
+            displayedArticleId = Article.Id;
+        }
+
+        articleContent = Article.Content?.Trim() ?? string.Empty;
+        hasPreview = articleContent.Length > PreviewLength;
+        articlePreview = articleContent;
+
+        if (hasPreview)
+        {
+            var length = char.IsHighSurrogate(articlePreview[PreviewLength - 1]) ? PreviewLength - 1 : PreviewLength;
+            articlePreview = articleContent[..length].TrimEnd() + "…";
+        }
+
+        sourceUrl = null;
+        if (Uri.TryCreate(Article.OriginUrl, UriKind.Absolute, out var uri) &&
+            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+        {
+            sourceUrl = uri.AbsoluteUri;
+        }
+    }
+}
