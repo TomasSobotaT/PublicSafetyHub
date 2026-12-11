@@ -1,0 +1,102 @@
+.account-toggle {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border: 1px solid #ffffff59;
+    border-radius: .375rem;
+    background: transparent;
+    color: var(--color-on-brand);
+}
+
+.account-toggle:hover,
+.account-menu:has(.account-panel:popover-open) .account-toggle {
+    border-color: #b6dcf8;
+    background: #ffffff19;
+}
+
+.account-toggle:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}
+
+.account-icon {
+    position: relative;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+}
+
+.account-icon::before,
+.account-icon::after {
+    position: absolute;
+    border: 2px solid currentColor;
+    content: "";
+}
+
+.account-icon::before {
+    inset-block-start: 0;
+    inset-inline-start: .375rem;
+    inline-size: .5rem;
+    block-size: .5rem;
+    border-radius: 50%;
+}
+
+.account-icon::after {
+    inset-inline: .0625rem;
+    inset-block-end: 0;
+    block-size: .625rem;
+    border-block-end: 0;
+    border-radius: .625rem .625rem 0 0;
+}
+
+.account-panel {
+    inline-size: min(15rem, calc(100vw - 2rem));
+    padding: 0;
+    border: 1px solid #d5d5df;
+    border-radius: .375rem;
+    background: #fff;
+    color: var(--color-text);
+    box-shadow: 0 .5rem 1.5rem #07153426;
+}
+
+@supports (position-area: block-end span-inline-start) {
+    .account-panel {
+        inset: auto;
+        position-area: block-end span-inline-start;
+        justify-self: end;
+        margin: .5rem 0 0;
+    }
+}
+
+@media (max-width: 730px) {
+    .account-panel {
+        inline-size: calc(100% - 2.5rem);
+    }
+
+    @supports (position-area: block-end span-all) {
+        .account-panel {
+            position-area: block-end span-all;
+            justify-self: center;
+        }
+    }
+}
+
+.account-action {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: .5rem 1rem;
+    border: 0;
+    border-block-end: 1px solid #d5d5df;
+    background: transparent;
+    color: #536076;
+    font-weight: 600;
+    text-align: start;
+}
+
+.account-note {
+    margin: 0;
+    padding: .75rem 1rem;
+    color: #536076;
+    font-size: .875rem;
+}
