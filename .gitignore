@@ -368,6 +368,7 @@ FodyWeavers.xsd
 
 # Markdown documentation
 *.md
+!/Statni-slozky-design.md
 !/docs/authentication.md
 !/docs/logging.md
 !/docs/opensearch.md

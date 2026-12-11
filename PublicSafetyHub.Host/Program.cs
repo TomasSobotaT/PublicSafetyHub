@@ -18,13 +18,22 @@ builder.Services.AddOpenSearchRegistration();
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseWebAssemblyDebugging();
+}
+
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseMiddleware<AuthorizationLoginMiddleware>();
-app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseOpenApi();
 app.MapControllers();
+app.MapBlazor();
 
 await app.RunAsync();
