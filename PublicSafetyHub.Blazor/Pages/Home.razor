@@ -2,7 +2,7 @@
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Articles
 @using PublicSafetyHub.Blazor.Components.Common
-@using PublicSafetyHub.Blazor.Models
+@using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
@@ -54,28 +54,34 @@
     private bool hasMoreArticles = true;
     private bool isLoading;
     private bool loadFailed;
-    private ArticleCategoryOptions currentCategory;
+    private ArticleCategoryHelper currentCategory;
     private string currentSearchText = string.Empty;
+    private string currentSearchMode = ArticleListUrlHelper.FullText;
     private int filterRevision;
 
-    [SupplyParameterFromQuery(Name = ArticleCategoryOptions.QueryParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
     private string CategorySlug { get; set; }
 
-    [SupplyParameterFromQuery(Name = ArticleListUrl.SearchParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
     private string SearchQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
+    private string SearchModeQuery { get; set; }
 
     protected override Task OnParametersSetAsync()
     {
-        var category = ArticleCategoryOptions.GetCategoryFromSlug(CategorySlug);
+        var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
         var searchText = SearchQuery?.Trim() ?? string.Empty;
+        var searchMode = searchText.Length == 0 ? ArticleListUrlHelper.FullText : ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
 
-        if (category == currentCategory && searchText == currentSearchText)
+        if (category == currentCategory && searchText == currentSearchText && searchMode == currentSearchMode)
         {
             return Task.CompletedTask;
         }
 
         currentCategory = category;
         currentSearchText = searchText;
+        currentSearchMode = searchMode;
         filterRevision++;
         articles.Clear();
         loadedArticleIds.Clear();
@@ -99,7 +105,7 @@
 
         try
         {
-            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize, currentCategory.ArticleType, currentSearchText);
+            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize, currentCategory.ArticleType, currentSearchText, currentSearchMode);
 
             if (requestRevision != filterRevision)
             {

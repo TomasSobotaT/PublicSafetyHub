@@ -1,11 +1,13 @@
-@using PublicSafetyHub.Blazor.Models
+@using PublicSafetyHub.Blazor.Helpers
 
 <nav class="category-navigation" aria-label="Kategorie článků">
     <ul class="category-list">
-        @foreach (var categoryOption in ArticleCategoryOptions.Options)
+        @foreach (var categoryOption in ArticleCategoryHelper.Options)
         {
+            var url = ArticleListUrlHelper.BuildUrl(categoryOption, SearchQuery, SearchModeQuery);
+
             <li>
-                <a class="category-link" href="@ArticleListUrl.Build(categoryOption, SearchQuery)"
+                <a class="category-link" href="@url"
                    aria-current="@(SelectedCategory == categoryOption ? "page" : null)">@categoryOption.Label</a>
             </li>
         }
@@ -13,11 +15,14 @@
 </nav>
 
 @code {
-    [SupplyParameterFromQuery(Name = ArticleCategoryOptions.QueryParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
     private string CategorySlug { get; set; }
 
-    [SupplyParameterFromQuery(Name = ArticleListUrl.SearchParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
     private string SearchQuery { get; set; }
 
-    private ArticleCategoryOptions SelectedCategory => ArticleCategoryOptions.GetCategoryFromSlug(CategorySlug);
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
+    private string SearchModeQuery { get; set; }
+
+    private ArticleCategoryHelper SelectedCategory => ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
 }

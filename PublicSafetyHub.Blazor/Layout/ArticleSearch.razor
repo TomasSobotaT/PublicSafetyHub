@@ -1,32 +1,74 @@
-@using PublicSafetyHub.Blazor.Models
+@using PublicSafetyHub.Blazor.Helpers
 @inject NavigationManager navigationManager
 
 <form class="article-search" role="search" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
-    <input class="form-control" type="search" aria-label="Hledat v článcích" placeholder="Hledat v článcích…"
-           @bind="searchText" @bind:event="oninput" />
-    <button class="btn article-search-submit" type="submit" aria-label="Spustit hledání">
-        <span class="search-icon" aria-hidden="true"></span>
-    </button>
+    <div class="article-search-field">
+        <input class="form-control" type="search" aria-label="Hledat v článcích" placeholder="Hledat v článcích…"
+               @bind="searchText" @bind:event="oninput" />
+        <button class="btn article-search-submit" type="submit" aria-label="Spustit hledání">
+            <span class="search-icon" aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <fieldset class="article-search-modes">
+        <legend class="visually-hidden">Režim hledání</legend>
+        <label title="@FullTextDescription">
+            <input type="checkbox" aria-describedby="fulltext-description" @bind="useFullText" />
+            Fulltext
+        </label>
+        <label title="@SemanticDescription">
+            <input type="checkbox" aria-describedby="semantic-description" @bind="useSemantic" />
+            Sémantické
+        </label>
+        <span id="fulltext-description" class="visually-hidden">@FullTextDescription</span>
+        <span id="semantic-description" class="visually-hidden">@SemanticDescription</span>
+    </fieldset>
+
 </form>
 
 @code {
-    [SupplyParameterFromQuery(Name = ArticleCategoryOptions.QueryParameterName)]
+    private const string FullTextDescription = "Hledá zadaná slova v titulku a textu článku.";
+    private const string SemanticDescription = "Hledá podle významu. Může najít článek, který používá jiná slova.";
+
+    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
     private string CategorySlug { get; set; }
 
-    [SupplyParameterFromQuery(Name = ArticleListUrl.SearchParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
     private string SearchQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
+    private string SearchModeQuery { get; set; }
+
     private string searchText;
+    private bool useFullText;
+    private bool useSemantic;
 
     protected override void OnParametersSet()
     {
         searchText = SearchQuery ?? string.Empty;
+        var mode = ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
+
+        useFullText = mode is ArticleListUrlHelper.FullText or ArticleListUrlHelper.Hybrid;
+        useSemantic = mode is ArticleListUrlHelper.Semantic or ArticleListUrlHelper.Hybrid;
     }
 
     private void SubmitSearch()
     {
+        if (!useFullText && !useSemantic)
+        {
+            useFullText = true;
+        }
+
+        var searchMode = (useFullText, useSemantic) switch
+        {
+            (true, true) => ArticleListUrlHelper.Hybrid,
+            (false, true) => ArticleListUrlHelper.Semantic,
+            _ => ArticleListUrlHelper.FullText
+        };
+
         searchText = searchText.Trim();
-        var category = ArticleCategoryOptions.GetCategoryFromSlug(CategorySlug);
-        navigationManager.NavigateTo(ArticleListUrl.Build(category, searchText));
+        var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
+        var url = ArticleListUrlHelper.BuildUrl(category, searchText, searchMode);
+        navigationManager.NavigateTo(url);
     }
 }

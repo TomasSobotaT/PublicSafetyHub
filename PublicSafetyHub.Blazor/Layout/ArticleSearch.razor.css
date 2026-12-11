@@ -73,12 +73,6 @@
     accent-color: #00288c;
 }
 
-.article-search-error {
-    grid-column: 1 / -1;
-    margin: 0;
-    font-weight: 600;
-}
-
 @media (max-width: 730px) {
     .article-search {
         grid-template-columns: minmax(0, 1fr);
