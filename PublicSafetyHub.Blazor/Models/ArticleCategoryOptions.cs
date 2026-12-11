@@ -12,7 +12,7 @@ internal sealed record ArticleCategoryOptions(string Label, string Slug, string 
         new("Armáda", "armada", "Army")
     ];
 
-    public static ArticleCategoryOptions FromSlug(string slug) => Options.FirstOrDefault(category => string.Equals(category.Slug, slug, StringComparison.OrdinalIgnoreCase)) ?? Options[0];
+    public static ArticleCategoryOptions GetCategoryFromSlug(string slug) => Options.FirstOrDefault(category => string.Equals(category.Slug, slug, StringComparison.OrdinalIgnoreCase)) ?? Options[0];
 
     public string Href => Slug is null ? "/" : $"/?{QueryParameterName}={Slug}";
 }

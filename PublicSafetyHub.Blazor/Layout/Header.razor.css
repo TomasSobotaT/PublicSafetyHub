@@ -2,6 +2,7 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
+    gap: .75rem 1rem;
     min-block-size: 4rem;
     padding-block: .875rem;
     padding-inline: clamp(1.25rem, 2vw, 2rem);
@@ -36,4 +37,16 @@
     outline: 3px solid currentColor;
     outline-offset: 5px;
     border-radius: 2px;
+}
+
+.header-search {
+    flex: 0 1 24rem;
+    min-inline-size: 0;
+    margin-inline-start: auto;
+}
+
+@media (max-width: 730px) {
+    .header-search {
+        flex-basis: 100%;
+    }
 }

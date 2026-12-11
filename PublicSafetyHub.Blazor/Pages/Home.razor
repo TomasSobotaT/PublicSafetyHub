@@ -15,7 +15,7 @@
     }
     else if (!loadFailed && articles.Count == 0)
     {
-        <p>Zatím tu nejsou žádné články.</p>
+        <p>@(currentSearchText.Length == 0 ? "Zatím tu nejsou žádné články." : "Žádné články neodpovídají hledání.")</p>
     }
 
     @foreach (var article in articles)
@@ -55,21 +55,28 @@
     private bool isLoading;
     private bool loadFailed;
     private ArticleCategoryOptions currentCategory;
-    private int categoryRevision;
+    private string currentSearchText = string.Empty;
+    private int filterRevision;
 
     [SupplyParameterFromQuery(Name = ArticleCategoryOptions.QueryParameterName)]
     private string CategorySlug { get; set; }
 
+    [SupplyParameterFromQuery(Name = ArticleListUrl.SearchParameterName)]
+    private string SearchQuery { get; set; }
+
     protected override Task OnParametersSetAsync()
     {
-        var category = ArticleCategoryOptions.FromSlug(CategorySlug);
-        if (category == currentCategory)
+        var category = ArticleCategoryOptions.GetCategoryFromSlug(CategorySlug);
+        var searchText = SearchQuery?.Trim() ?? string.Empty;
+
+        if (category == currentCategory && searchText == currentSearchText)
         {
             return Task.CompletedTask;
         }
 
         currentCategory = category;
-        categoryRevision++;
+        currentSearchText = searchText;
+        filterRevision++;
         articles.Clear();
         loadedArticleIds.Clear();
         nextPageNumber = 1;
@@ -88,13 +95,13 @@
 
         isLoading = true;
         loadFailed = false;
-        var requestRevision = categoryRevision;
+        var requestRevision = filterRevision;
 
         try
         {
-            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize, currentCategory.ArticleType);
+            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize, currentCategory.ArticleType, currentSearchText);
 
-            if (requestRevision != categoryRevision)
+            if (requestRevision != filterRevision)
             {
                 return;
             }
@@ -112,7 +119,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            if (requestRevision == categoryRevision)
+            if (requestRevision == filterRevision)
             {
                 Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
                 loadFailed = true;
@@ -120,7 +127,7 @@
         }
         finally
         {
-            if (requestRevision == categoryRevision)
+            if (requestRevision == filterRevision)
             {
                 isLoading = false;
             }

@@ -5,7 +5,7 @@
         @foreach (var categoryOption in ArticleCategoryOptions.Options)
         {
             <li>
-                <a class="category-link" href="@categoryOption.Href"
+                <a class="category-link" href="@ArticleListUrl.Build(categoryOption, SearchQuery)"
                    aria-current="@(SelectedCategory == categoryOption ? "page" : null)">@categoryOption.Label</a>
             </li>
         }
@@ -16,5 +16,8 @@
     [SupplyParameterFromQuery(Name = ArticleCategoryOptions.QueryParameterName)]
     private string CategorySlug { get; set; }
 
-    private ArticleCategoryOptions SelectedCategory => ArticleCategoryOptions.FromSlug(CategorySlug);
+    [SupplyParameterFromQuery(Name = ArticleListUrl.SearchParameterName)]
+    private string SearchQuery { get; set; }
+
+    private ArticleCategoryOptions SelectedCategory => ArticleCategoryOptions.GetCategoryFromSlug(CategorySlug);
 }

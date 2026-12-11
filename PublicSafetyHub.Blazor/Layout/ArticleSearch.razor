@@ -1,0 +1,32 @@
+@using PublicSafetyHub.Blazor.Models
+@inject NavigationManager navigationManager
+
+<form class="article-search" role="search" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
+    <input class="form-control" type="search" aria-label="Hledat v článcích" placeholder="Hledat v článcích…"
+           @bind="searchText" @bind:event="oninput" />
+    <button class="btn article-search-submit" type="submit" aria-label="Spustit hledání">
+        <span class="search-icon" aria-hidden="true"></span>
+    </button>
+</form>
+
+@code {
+    [SupplyParameterFromQuery(Name = ArticleCategoryOptions.QueryParameterName)]
+    private string CategorySlug { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrl.SearchParameterName)]
+    private string SearchQuery { get; set; }
+
+    private string searchText;
+
+    protected override void OnParametersSet()
+    {
+        searchText = SearchQuery ?? string.Empty;
+    }
+
+    private void SubmitSearch()
+    {
+        searchText = searchText.Trim();
+        var category = ArticleCategoryOptions.GetCategoryFromSlug(CategorySlug);
+        navigationManager.NavigateTo(ArticleListUrl.Build(category, searchText));
+    }
+}
