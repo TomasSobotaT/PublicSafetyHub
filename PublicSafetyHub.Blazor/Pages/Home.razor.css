@@ -1,0 +1,13 @@
+.articles-section {
+    max-inline-size: 70rem;
+    margin-inline: auto;
+    padding-block: 1.75rem;
+    inline-size: calc(100% - 2.5rem);
+    color: var(--color-text);
+}
+
+.articles-section h1 {
+    margin-block-end: 1rem;
+    font-size: clamp(1.5rem, 1.25rem + .6vw, 2rem);
+    font-weight: 700;
+}

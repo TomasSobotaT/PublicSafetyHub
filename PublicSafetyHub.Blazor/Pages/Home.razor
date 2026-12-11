@@ -1,5 +1,52 @@
 @page "/"
+@using System.Text.Json
+@using PublicSafetyHub.Blazor.Components.Articles
+@using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@using PublicSafetyHub.Models.Articles
+@using PublicSafetyHub.Models.Blazor
+@inject IArticlesService ArticlesService
+@inject ILogger<Home> Logger
 
-<h1>PublicSafetyHub</h1>
-<p>Blazor WebAssembly je spuštěný.</p>
-<a href="overeni-routovani">Ověřit frontendové routování</a>
+<section class="articles-section" aria-labelledby="articles-heading">
+    <h1 id="articles-heading">Nejnovější články</h1>
+
+    @if (loadFailed)
+    {
+        <p role="alert">Články se nepodařilo načíst. Zkus obnovit stránku.</p>
+    }
+    else if (page is null)
+    {
+        <LoadingIndicator Message="Načítám články…" />
+    }
+    else if (page.Items.Count == 0)
+    {
+        <p>Zatím tu nejsou žádné články.</p>
+    }
+    else
+    {
+        @foreach (var article in page.Items)
+        {
+            <ArticleCard @key="article.Id" Article="@article" />
+        }
+    }
+</section>
+
+@code {
+    private const int PageSize = 20;
+    private ApiPagedResult<Article> page;
+    private bool loadFailed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            page = await ArticlesService.GetArticlesAsync(pageNumber: 1, pageSize: PageSize);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            Logger.LogWarning(exception, "Nepodařilo se načíst první stránku článků.");
+            loadFailed = true;
+        }
+    }
+}
