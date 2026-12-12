@@ -1,14 +1,21 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Repositories;
 
 namespace PublicSafetyHub.Application.Services;
 
-public class WebSessionService(IWebSessionRepository webSessionRepository, IUnitOfWork unitOfWork) : IWebSessionService
+public class WebSessionService(
+    IOpenIddictAuthorizationManager authorizationManager,
+    IWebSessionRepository webSessionRepository,
+    IOpenIddictTokenManager tokenManager,
+    IUnitOfWork unitOfWork)
+    : IWebSessionService
 {
     private WebSessionEntity refreshingSessionEntity;
 
@@ -17,11 +24,10 @@ public class WebSessionService(IWebSessionRepository webSessionRepository, IUnit
     public async Task<string> CreateWebSessionAsync(string protectedRefreshToken, string authorizationId, DateTimeOffset expiresAt)
     {
         var sessionId = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-        var sessionIdHash = HashSessionId(sessionId);
 
         await webSessionRepository.AddAsync(new WebSessionEntity
         {
-            SessionIdHash = sessionIdHash,
+            SessionIdHash = GetHashSessionId(sessionId),
             ProtectedRefreshToken = protectedRefreshToken,
             AuthorizationId = authorizationId,
             ExpiresAt = expiresAt.UtcDateTime
@@ -40,7 +46,9 @@ public class WebSessionService(IWebSessionRepository webSessionRepository, IUnit
         }
 
         await unitOfWork.BeginTransactionAsync();
-        var webSessionEntity = await webSessionRepository.GetBySessionIdHashForUpdateAsync(HashSessionId(sessionId));
+
+        var sessionIdHash = GetHashSessionId(sessionId);
+        var webSessionEntity = await webSessionRepository.GetBySessionIdHashForUpdateAsync(sessionIdHash);
 
         if (!CanRefreshWebSession(webSessionEntity))
         {
@@ -49,6 +57,7 @@ public class WebSessionService(IWebSessionRepository webSessionRepository, IUnit
         }
 
         refreshingSessionEntity = webSessionEntity;
+
         return webSessionEntity.ProtectedRefreshToken;
     }
 
@@ -79,12 +88,47 @@ public class WebSessionService(IWebSessionRepository webSessionRepository, IUnit
         refreshingSessionEntity = null;
     }
 
+    public async Task<ApplicationResult<NoValueResult>> LogoutWebSessionAsync(string sessionId)
+    {
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            return NoValueResult.Value;
+        }
+
+        await unitOfWork.BeginTransactionAsync();
+
+        var sessionIdHash = GetHashSessionId(sessionId);
+        var webSessionEntity = await webSessionRepository.GetBySessionIdHashForUpdateAsync(sessionIdHash);
+
+        if (webSessionEntity is null)
+        {
+            await unitOfWork.RollbackTransactionAsync();
+            return NoValueResult.Value;
+        }
+
+        var authorizationId = webSessionEntity.AuthorizationId;
+        var authorization = await authorizationManager.FindByIdAsync(authorizationId);
+
+        if (authorization is not null && !await authorizationManager.TryRevokeAsync(authorization))
+        {
+            await unitOfWork.RollbackTransactionAsync();
+            return ResultHelper.Conflict("The session has changed. Please retry signing out.");
+        }
+
+        await tokenManager.RevokeByAuthorizationIdAsync(authorizationId);
+
+        webSessionRepository.Delete(webSessionEntity);
+        await unitOfWork.CommitTransactionAsync();
+
+        return NoValueResult.Value;
+    }
+
     private static bool CanRefreshWebSession(WebSessionEntity webSession)
     {
         return webSession is not null && webSession.ExpiresAt > DateTime.UtcNow && !string.IsNullOrWhiteSpace(webSession.ProtectedRefreshToken);
     }
 
-    private static string HashSessionId(string sessionId)
+    private static string GetHashSessionId(string sessionId)
     {
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sessionId)));
     }

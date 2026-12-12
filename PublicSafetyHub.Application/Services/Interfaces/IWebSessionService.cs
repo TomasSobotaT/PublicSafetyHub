@@ -1,3 +1,5 @@
+using PublicSafetyHub.Base.Results;
+
 namespace PublicSafetyHub.Application.Services.Interfaces;
 
 public interface IWebSessionService
@@ -11,4 +13,6 @@ public interface IWebSessionService
     Task<bool> CompleteRefreshWebSessionAsync(string protectedRefreshToken, string authorizationId, DateTimeOffset expiresAt);
 
     Task CancelRefreshWebSessionAsync();
+
+    Task<ApplicationResult<NoValueResult>> LogoutWebSessionAsync(string sessionId);
 }

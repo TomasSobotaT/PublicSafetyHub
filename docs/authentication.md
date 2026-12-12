@@ -76,6 +76,8 @@ Chráněné API má jedinou politiku `ApiAccess` s explicitním validačním sch
 
 `POST /api/v1/auth/logout` pod platným access tokenem odvolá autorizaci i všechny tokeny dané relace. `DELETE /api/v1/auth/delete-user` odvolá všechny relace a tokeny uživatele a změní security stamp. API nadále kontroluje záznamy tokenů i autorizací, takže platná JWT signatura po revokaci nestačí.
 
+`POST /api/v1/auth/web/logout` používá cookie webové relace a vyžaduje stejný HTTPS origin jako přihlášení. Po odvolání autorizace a jejích tokenů vrací HTTP 200 s prázdným tělem a smaže cookie. Stejně skončí opakované odhlášení bez platné relace. Při souběžné změně autorizace, která znemožní odvolání, vrátí HTTP 409 a prohlížeč může odhlášení zopakovat se stejnou cookie.
+
 ## Role v budoucím Blazor WASM
 
 Web žádá `openid roles public-safety-hub-api` a pro obnovu také `offline_access`. Při uděleném `roles` obsahuje ID token všechny role jako hodnoty claimu `role`; více hodnot se může serializovat jako `"role": ["Editor", "Admin"]`. Access token zachovává původní kontrakt rolí i bez scope `roles`.

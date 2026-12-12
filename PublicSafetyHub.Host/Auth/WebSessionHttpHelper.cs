@@ -23,13 +23,24 @@ internal static class WebSessionHttpHelper
 
     public static void AppendSessionCookie(HttpResponse response, string sessionId, DateTimeOffset expiresAt)
     {
-        response.Cookies.Append(CookieName, sessionId, new CookieOptions
+        var options = CreateSessionCookieOptions();
+        options.Expires = expiresAt;
+        response.Cookies.Append(CookieName, sessionId, options);
+    }
+
+    public static void DeleteSessionCookie(HttpResponse response)
+    {
+        response.Cookies.Delete(CookieName, CreateSessionCookieOptions());
+    }
+
+    private static CookieOptions CreateSessionCookieOptions()
+    {
+        return new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Path = "/api/v1/auth/web",
-            Expires = expiresAt
-        });
+            Path = "/api/v1/auth/web"
+        };
     }
 }

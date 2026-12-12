@@ -21,7 +21,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [EnableRateLimiting("Auth")]
 [ProducesResponseType(StatusCodes.Status200OK)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions) : ControllerBase
+public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions, IWebSessionService webSessionService) : ControllerBase
 {
     [AllowAnonymous]
     [ApiVersionNeutral]
@@ -91,6 +91,16 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         return result.ToActionResult();
     }
 
+    [AllowAnonymous]
+    [HttpPost("web/logout")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> LogoutWebSessionAsync()
+    {
+        var result = await LogoutWebSessionFromCookieAsync();
+        return result.ToActionResult();
+    }
+
     [HttpDelete("delete-user")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -99,6 +109,24 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     {
         var result = await authService.DeleteUserAsync(deleteUserRequest);
         return result.ToActionResult();
+    }
+
+    private async Task<ApplicationResult<NoValueResult>> LogoutWebSessionFromCookieAsync()
+    {
+        if (!WebSessionHttpHelper.HasTrustedOrigin(Request, authOptions.Issuer))
+        {
+            return ResultHelper.Forbidden("Invalid request origin.");
+        }
+
+        var sessionId = Request.Cookies[WebSessionHttpHelper.CookieName];
+        var result = await webSessionService.LogoutWebSessionAsync(sessionId);
+
+        if (result.IsSuccess)
+        {
+            WebSessionHttpHelper.DeleteSessionCookie(Response);
+        }
+
+        return result;
     }
 
     private bool HasValidTokenRequestOrigin()
