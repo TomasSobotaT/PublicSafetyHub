@@ -1,6 +1,41 @@
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+
 <header class="site-header">
     <a class="site-brand" href="/">
         <img class="site-logo" src="images/system/logo.png" alt="" width="1952" height="806" />
         <span>Státní složky</span>
     </a>
+
+    <div class="site-account">
+        <AuthorizeView>
+            <Authorized>
+                <span class="site-account-name">@context.User.Identity?.Name</span>
+                <button type="button" class="site-account-button" @onclick="LogoutAsync" disabled="@isLoggingOut">Odhlásit</button>
+            </Authorized>
+            <NotAuthorized>
+                <a class="site-account-button" href="prihlaseni">Přihlásit</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
 </header>
+
+@code {
+    private bool isLoggingOut;
+
+    private async Task LogoutAsync()
+    {
+        isLoggingOut = true;
+
+        try
+        {
+            await AuthService.LogoutAsync();
+            NavigationManager.NavigateTo("/");
+        }
+        finally
+        {
+            isLoggingOut = false;
+        }
+    }
+}

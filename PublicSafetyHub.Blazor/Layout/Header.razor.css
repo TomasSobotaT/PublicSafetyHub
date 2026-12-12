@@ -37,3 +37,28 @@
     outline-offset: 5px;
     border-radius: 2px;
 }
+
+.site-account {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-inline-start: auto;
+}
+
+.site-account-name {
+    overflow-wrap: anywhere;
+}
+
+.site-account-button {
+    padding: .375rem .875rem;
+    border: 1px solid currentColor;
+    border-radius: .375rem;
+    color: inherit;
+    background: transparent;
+    text-decoration: none;
+}
+
+.site-account-button:hover {
+    text-decoration: none;
+    background: rgba(255, 255, 255, .15);
+}

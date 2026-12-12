@@ -1,0 +1,129 @@
+@page "/prihlaseni"
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using PublicSafetyHub.Blazor.Auth
+@using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject IAuthService AuthService
+@inject NavigationManager NavigationManager
+@inject ILogger<Login> Logger
+
+<section class="auth-section" aria-labelledby="auth-heading">
+    <h1 id="auth-heading">@(isRegistration ? "Registrace" : "Přihlášení")</h1>
+
+    <div class="btn-group mb-3" role="group" aria-label="Volba akce">
+        <button type="button" class="btn @(isRegistration ? "btn-outline-primary" : "btn-primary")"
+                aria-pressed="@(isRegistration ? "false" : "true")" @onclick="() => isRegistration = false">Přihlášení</button>
+        <button type="button" class="btn @(isRegistration ? "btn-primary" : "btn-outline-primary")"
+                aria-pressed="@(isRegistration ? "true" : "false")" @onclick="() => isRegistration = true">Registrace</button>
+    </div>
+
+    @if (transactionId is null && !loadFailed)
+    {
+        <LoadingIndicator Message="Připravuji přihlášení…" />
+    }
+    else
+    {
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <p class="alert alert-danger" role="alert">@errorMessage</p>
+        }
+
+        <form @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+            <div class="mb-3">
+                <label class="form-label" for="auth-email">E-mail</label>
+                <input id="auth-email" class="form-control" type="email" autocomplete="username" required @bind="email" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="auth-password">Heslo</label>
+                <input id="auth-password" class="form-control" type="password" required
+                       autocomplete="@(isRegistration ? "new-password" : "current-password")" @bind="password" />
+            </div>
+            @if (isRegistration)
+            {
+                <div class="mb-3">
+                    <label class="form-label" for="auth-confirm-password">Potvrzení hesla</label>
+                    <input id="auth-confirm-password" class="form-control" type="password" autocomplete="new-password" required @bind="confirmPassword" />
+                    <div class="form-text">Alespoň 12 znaků, velké a malé písmeno, číslice a speciální znak.</div>
+                </div>
+            }
+            <button type="submit" class="btn btn-primary" disabled="@(isSubmitting || transactionId is null)">
+                @(isRegistration ? "Zaregistrovat" : "Přihlásit")
+            </button>
+        </form>
+    }
+</section>
+
+@code {
+    private string transactionId;
+    private string email;
+    private string password;
+    private string confirmPassword;
+    private string errorMessage;
+    private bool isRegistration;
+    private bool isSubmitting;
+    private bool loadFailed;
+
+    protected override Task OnInitializedAsync() => PrepareTransactionAsync();
+
+    private async Task PrepareTransactionAsync()
+    {
+        transactionId = null;
+        loadFailed = false;
+
+        try
+        {
+            transactionId = await AuthService.StartAuthorizationAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException)
+        {
+            Logger.LogWarning(exception, "Nepodařilo se připravit autorizační transakci.");
+            loadFailed = true;
+            errorMessage = "Přihlášení teď není dostupné. Zkuste to prosím později.";
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (isSubmitting || transactionId is null)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        errorMessage = null;
+
+        try
+        {
+            var intent = isRegistration ? AuthClientConstants.RegisterIntent : AuthClientConstants.LoginIntent;
+            var result = await AuthService.SubmitAsync(transactionId, intent, email, password, confirmPassword);
+
+            if (result.Succeeded)
+            {
+                NavigationManager.NavigateTo("/");
+                return;
+            }
+
+            errorMessage = result.ErrorMessage;
+        }
+        catch (Exception exception) when (exception is JSException or HttpRequestException or JsonException or FormatException)
+        {
+            Logger.LogWarning(exception, "Odeslání přihlašovacích údajů se nezdařilo.");
+            errorMessage = "Přihlášení se nezdařilo. Zkuste to prosím znovu.";
+        }
+        finally
+        {
+            password = null;
+            confirmPassword = null;
+            isSubmitting = false;
+        }
+
+        var failure = errorMessage;
+        await PrepareTransactionAsync();
+
+        if (!loadFailed)
+        {
+            errorMessage = failure;
+        }
+    }
+}

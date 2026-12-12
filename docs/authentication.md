@@ -109,3 +109,15 @@ The ApiAccess policy and Admin role protect these endpoints:
 - DELETE /api/v1/admin/users/{id}: soft deletes an account.
 
 Mutations return HTTP 200 on success, 404 for a missing/deleted user and 400 for invalid input. An administrator cannot block or delete their own account through these endpoints. Blocking or deleting updates the security stamp and revokes all authorizations and tokens within one UnitOfWork transaction. Unblocking does not reactivate revoked sessions.
+
+## Blazor WASM klient
+
+Blazor (`PublicSafetyHub.Blazor`) implementuje Authorization Code Flow s PKCE bez externí OIDC knihovny:
+
+- Stránka `/prihlaseni` vygeneruje `code_verifier`, `state` a `nonce`, zavolá GET `/connect/authorize` (klient `public-safety-hub`, callback `{origin}/authentication/login-callback`, scopes `openid roles offline_access public-safety-hub-api`) a získá `transactionId`.
+- Přihlášení i registrace (`intent=login`/`register`) se odesílají jako same-origin `fetch` POST (`wwwroot/js/auth.js`), takže prohlížeč přidá hlavičku `Origin`. Přesměrování na callback se následuje a z výsledné URL se po kontrole `state` přečte kód; chybová ProblemDetails se zobrazí uživateli a pro další pokus se vytvoří nová transakce.
+- Kód se vymění na `/api/v1/auth/token`, ověří se `nonce` v ID tokenu a relace (access, refresh a ID token, e-mail) se uloží do `localStorage`. Access token se před vypršením obnoví refresh tokenem.
+- `AppAuthenticationStateProvider` sestavuje identitu z ID tokenu; každá role se rozbalí do samostatného role claimu. `BearerTokenHandler` přidává `Authorization: Bearer` jen k požadavkům na vlastní origin.
+- Odhlášení volá `POST /api/v1/auth/Logout` a smaže lokální relaci.
+
+V `appsettings.Development.json` je webový klient zapnutý s callbackem `https://localhost:7102/authentication/login-callback`. V produkci nastavte callback podle veřejného originu.

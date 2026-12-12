@@ -14,5 +14,6 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <ProjectReference Include="..\PublicSafetyHub.Application\PublicSafetyHub.Application.csproj" />
+    <ProjectReference Include="..\PublicSafetyHub.Blazor\PublicSafetyHub.Blazor.csproj" />
   </ItemGroup>
 </Project>
