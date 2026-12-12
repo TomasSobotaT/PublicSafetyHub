@@ -2,21 +2,20 @@
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Articles
 @using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
 @inject ILogger<Home> Logger
 
-<section class="articles-section" aria-labelledby="articles-heading">
-    <h1 id="articles-heading">Nejnovější články</h1>
-
+<section class="articles-section" aria-label="Nejnovější články">
     @if (isLoading && articles.Count == 0)
     {
         <LoadingIndicator Message="Načítám články…" />
     }
     else if (!loadFailed && articles.Count == 0)
     {
-        <p>Zatím tu nejsou žádné články.</p>
+        <p>@(currentSearchText.Length == 0 ? "Zatím tu nejsou žádné články." : "Žádné články neodpovídají hledání.")</p>
     }
 
     @foreach (var article in articles)
@@ -48,15 +47,50 @@
 </section>
 
 @code {
-    private const int PageSize = 5;
+    private const int PageSize = 20;
     private readonly List<Article> articles = [];
     private readonly HashSet<int> loadedArticleIds = [];
     private int nextPageNumber = 1;
     private bool hasMoreArticles = true;
     private bool isLoading;
     private bool loadFailed;
+    private ArticleCategoryHelper currentCategory;
+    private string currentSearchText = string.Empty;
+    private string currentSearchMode = ArticleListUrlHelper.FullText;
+    private int filterRevision;
 
-    protected override Task OnInitializedAsync() => LoadNextPageAsync();
+    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
+    private string CategorySlug { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
+    private string SearchQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
+    private string SearchModeQuery { get; set; }
+
+    protected override Task OnParametersSetAsync()
+    {
+        var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
+        var searchText = SearchQuery?.Trim() ?? string.Empty;
+        var searchMode = searchText.Length == 0 ? ArticleListUrlHelper.FullText : ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
+
+        if (category == currentCategory && searchText == currentSearchText && searchMode == currentSearchMode)
+        {
+            return Task.CompletedTask;
+        }
+
+        currentCategory = category;
+        currentSearchText = searchText;
+        currentSearchMode = searchMode;
+        filterRevision++;
+        articles.Clear();
+        loadedArticleIds.Clear();
+        nextPageNumber = 1;
+        hasMoreArticles = true;
+        isLoading = false;
+
+        return LoadNextPageAsync();
+    }
 
     private async Task LoadNextPageAsync()
     {
@@ -67,10 +101,16 @@
 
         isLoading = true;
         loadFailed = false;
+        var requestRevision = filterRevision;
 
         try
         {
-            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize);
+            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize, currentCategory.ArticleType, currentSearchText, currentSearchMode);
+
+            if (requestRevision != filterRevision)
+            {
+                return;
+            }
 
             foreach (var article in page.Items)
             {
@@ -85,12 +125,18 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
-            loadFailed = true;
+            if (requestRevision == filterRevision)
+            {
+                Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
+                loadFailed = true;
+            }
         }
         finally
         {
-            isLoading = false;
+            if (requestRevision == filterRevision)
+            {
+                isLoading = false;
+            }
         }
     }
 }

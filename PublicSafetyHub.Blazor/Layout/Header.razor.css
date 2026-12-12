@@ -1,7 +1,8 @@
 .site-header {
-    display: flex;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) auto;
     align-items: center;
-    flex-wrap: wrap;
+    gap: .75rem 1rem;
     min-block-size: 4rem;
     padding-block: .875rem;
     padding-inline: clamp(1.25rem, 2vw, 2rem);
@@ -36,4 +37,28 @@
     outline: 3px solid currentColor;
     outline-offset: 5px;
     border-radius: 2px;
+}
+
+.header-search {
+    inline-size: min(100%, 39rem);
+    min-inline-size: 0;
+    justify-self: end;
+}
+
+@media (max-width: 730px) {
+    .site-header {
+        grid-template-columns: minmax(0, 1fr) auto;
+        reading-flow: grid-rows;
+    }
+
+    .header-search {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        inline-size: 100%;
+    }
+
+    .header-account {
+        grid-column: 2;
+        grid-row: 1;
+    }
 }

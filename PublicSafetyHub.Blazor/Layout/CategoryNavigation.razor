@@ -1,21 +1,28 @@
+@using PublicSafetyHub.Blazor.Helpers
+
 <nav class="category-navigation" aria-label="Kategorie článků">
     <ul class="category-list">
-        @foreach (var category in Categories)
+        @foreach (var categoryOption in ArticleCategoryHelper.Options)
         {
-            var isSelected = selectedCategory == category;
+            var url = ArticleListUrlHelper.BuildUrl(categoryOption, SearchQuery, SearchModeQuery);
 
             <li>
-                <button class="category-button" type="button"
-                        aria-pressed="@(isSelected ? "true" : "false")"
-                        @onclick="() => selectedCategory = category">
-                    @category
-                </button>
+                <a class="category-link" href="@url"
+                   aria-current="@(SelectedCategory == categoryOption ? "page" : null)">@categoryOption.Label</a>
             </li>
         }
     </ul>
 </nav>
 
 @code {
-    private static readonly string[] Categories = ["Vše", "Policie", "Hasiči", "Armáda"];
-    private string selectedCategory = Categories[0];
+    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
+    private string CategorySlug { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
+    private string SearchQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
+    private string SearchModeQuery { get; set; }
+
+    private ArticleCategoryHelper SelectedCategory => ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
 }

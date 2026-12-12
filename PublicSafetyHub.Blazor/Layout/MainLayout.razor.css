@@ -1,3 +1,9 @@
+.site-layout {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    min-block-size: 100dvh;
+}
+
 .site-top {
     position: sticky;
     inset-block-start: 0;

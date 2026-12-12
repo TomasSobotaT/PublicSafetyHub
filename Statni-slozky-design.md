@@ -16,7 +16,7 @@ První implementační krok vytváří společný layout. Hledání, filtrován�
 ## Chování
 
 - **Při scrollování** zůstává modrá lišta i řádek kategorií nahoře. Stejná hlavička a patička se používají na přehledu, v rubrikách, ve výsledcích i na detailu.
-- **Vyhledávání** spouští lupa nebo Enter. Checkboxy měří 13 × 13 px. Kliknout lze na celý popisek, který má na mobilu výšku 44 px. Výchozí režim je **Fulltext**. **Sémantické** hledání lze zapnout samostatně nebo společně s fulltextem pro hybridní výsledky. Pokud uživatel odškrtne oba režimy, při odeslání se zobrazí výzva k výběru alespoň jednoho. Výsledky zachovají dotaz i zvolené režimy.
+- **Vyhledávání** spouští lupa nebo Enter. Checkboxy měří 13 × 13 px. Kliknout lze na celý popisek, který má na mobilu výšku 44 px. Výchozí režim je **Fulltext**. **Sémantické** hledání lze zapnout samostatně nebo společně s fulltextem pro hybridní výsledky. Pokud uživatel odškrtne oba režimy, při odeslání se zaškrtne a použije Fulltext. Výsledky zachovají dotaz i zvolené režimy.
 - **Účet** otevírá volně překrytý bílý panel pod ikonou člověka u pravého okraje lišty. Otevřený stav označuje světle modrá linka. Odhlášený uživatel vidí **Přihlásit se** a **Registrovat se**. Přihlášený vidí své zobrazované jméno a **Odhlásit se**. Menu jde zavřít klávesou Escape nebo kliknutím mimo.
 - **Články** jsou textové. Na přehledu vede nadpis na detail s titulkem, rubrikou, datem a textem článku. Ukázkové titulky a texty v náhledech slouží jen k předvedení rozložení.
 

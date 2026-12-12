@@ -8,7 +8,20 @@ public class TokenOperationTransformer(IAuthOptions authOptions) : IOpenApiOpera
 {
     public Task TransformAsync(OpenApiOperation operation, OpenApiOperationTransformerContext context, CancellationToken _)
     {
-        if (context.Description.HttpMethod != "POST" || context.Description.RelativePath?.EndsWith("/auth/token", StringComparison.OrdinalIgnoreCase) != true)
+        if (context.Description.HttpMethod != "POST")
+        {
+            return Task.CompletedTask;
+        }
+
+        var path = context.Description.RelativePath;
+
+        if (path?.EndsWith("/auth/web/refresh", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            DescribeWebSessionRefresh(operation);
+            return Task.CompletedTask;
+        }
+
+        if (path?.EndsWith("/auth/token", StringComparison.OrdinalIgnoreCase) != true)
         {
             return Task.CompletedTask;
         }
@@ -41,5 +54,26 @@ public class TokenOperationTransformer(IAuthOptions authOptions) : IOpenApiOpera
         };
 
         return Task.CompletedTask;
+    }
+
+    private static void DescribeWebSessionRefresh(OpenApiOperation operation)
+    {
+        operation.Summary = "Refresh a web session using its cookie";
+        operation.RequestBody = new OpenApiRequestBody
+        {
+            Description = "Send an empty form. The refresh token stays on the server.",
+            Required = true,
+            Content = new Dictionary<string, OpenApiMediaType>
+            {
+                ["application/x-www-form-urlencoded"] = new OpenApiMediaType
+                {
+                    Schema = new OpenApiSchema
+                    {
+                        Type = JsonSchemaType.Object,
+                        AdditionalPropertiesAllowed = false
+                    }
+                }
+            }
+        };
     }
 }

@@ -6,12 +6,34 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace PublicSafetyHub.Application.Services;
 
-public class TokenService(IAuthService authService, IAuthOptions authOptions, IUserContext httpUserContext) : ITokenService
+public class TokenService(IAuthService authService, IAuthOptions authOptions, IUserContext httpUserContext, IWebSessionService webSessionService) : ITokenService
 {
     public async Task<TokenExchangeResult> ExchangeAsync()
     {
         var openIddictRequest = httpUserContext.GetTokenRequest();
 
+        if (openIddictRequest.ClientId == AuthConstants.WebClientId && !openIddictRequest.IsAuthorizationCodeGrantType())
+        {
+            return TokenExchangeResult.Failure(Errors.UnsupportedGrantType, "Use the web session to renew access.");
+        }
+
+        return await ExchangeTokensAsync(openIddictRequest);
+    }
+
+    public async Task<TokenExchangeResult> RefreshWebSessionAsync()
+    {
+        var openIddictRequest = httpUserContext.GetTokenRequest();
+
+        if (!IsWebSessionRefresh(openIddictRequest))
+        {
+            return TokenExchangeResult.Failure(Errors.InvalidGrant, "Invalid or expired web session.");
+        }
+
+        return await ExchangeTokensAsync(openIddictRequest);
+    }
+
+    private async Task<TokenExchangeResult> ExchangeTokensAsync(OpenIddictRequest openIddictRequest)
+    {
         if (openIddictRequest.ClientId is null || !authOptions.Clients.Any(client => client.Enabled && string.Equals(client.ClientId, openIddictRequest.ClientId, StringComparison.Ordinal)))
         {
             return TokenExchangeResult.Failure(Errors.InvalidClient, "Invalid client.");
@@ -52,4 +74,8 @@ public class TokenService(IAuthService authService, IAuthOptions authOptions, IU
         return TokenExchangeResult.Failure(Errors.UnsupportedGrantType, "The grant type is not supported.");
     }
 
+    private bool IsWebSessionRefresh(OpenIddictRequest request)
+    {
+        return webSessionService.HasPendingRefresh && request.ClientId == AuthConstants.WebClientId && request.IsRefreshTokenGrantType();
+    }
 }

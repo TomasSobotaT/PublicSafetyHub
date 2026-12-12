@@ -1,9 +1,13 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
 using PublicSafetyHub.Host.Extensions;
@@ -17,7 +21,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [EnableRateLimiting("Auth")]
 [ProducesResponseType(StatusCodes.Status200OK)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-public class AuthController(IAuthService authService, ITokenService tokenService) : ControllerBase
+public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions, IWebSessionService webSessionService) : ControllerBase
 {
     [AllowAnonymous]
     [ApiVersionNeutral]
@@ -47,7 +51,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     }
 
     [AllowAnonymous]
-    [HttpPost("Token")]
+    [HttpPost("token")]
     [Consumes("application/x-www-form-urlencoded")]
     [Produces("application/json")]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
@@ -55,11 +59,29 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> TokenAsync()
     {
+        if (!HasValidTokenRequestOrigin())
+        {
+            return TokenExchangeResult.Failure(OpenIddictConstants.Errors.InvalidRequest, "Invalid request origin.").ToOpenIddictActionResult();
+        }
+
         var result = await tokenService.ExchangeAsync();
         return result.ToOpenIddictActionResult();
     }
 
-    [HttpPost("Logout")]
+    [AllowAnonymous]
+    [HttpPost("web/refresh")]
+    [Consumes("application/x-www-form-urlencoded")]
+    [Produces("application/json")]
+    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RefreshWebSessionAsync()
+    {
+        var result = await tokenService.RefreshWebSessionAsync();
+        return result.ToOpenIddictActionResult();
+    }
+
+    [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -69,7 +91,17 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         return result.ToActionResult();
     }
 
-    [HttpDelete("DeleteUser")]
+    [AllowAnonymous]
+    [HttpPost("web/logout")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> LogoutWebSessionAsync()
+    {
+        var result = await LogoutWebSessionFromCookieAsync();
+        return result.ToActionResult();
+    }
+
+    [HttpDelete("delete-user")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -79,4 +111,33 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         return result.ToActionResult();
     }
 
+    private async Task<ApplicationResult<NoValueResult>> LogoutWebSessionFromCookieAsync()
+    {
+        if (!WebSessionHttpHelper.HasTrustedOrigin(Request, authOptions.Issuer))
+        {
+            return ResultHelper.Forbidden("Invalid request origin.");
+        }
+
+        var sessionId = Request.Cookies[WebSessionHttpHelper.CookieName];
+        var result = await webSessionService.LogoutWebSessionAsync(sessionId);
+
+        if (result.IsSuccess)
+        {
+            WebSessionHttpHelper.DeleteSessionCookie(Response);
+        }
+
+        return result;
+    }
+
+    private bool HasValidTokenRequestOrigin()
+    {
+        var request = HttpContext.GetOpenIddictServerRequest();
+
+        if (request?.ClientId != AuthConstants.WebClientId)
+        {
+            return true;
+        }
+
+        return WebSessionHttpHelper.HasTrustedOrigin(Request, authOptions.Issuer);
+    }
 }

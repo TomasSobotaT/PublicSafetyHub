@@ -75,6 +75,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IImapClient, ImapClient>();
 
             services.TryAddScoped<IAuthService, AuthService>();
+            services.TryAddScoped<IWebSessionService, WebSessionService>();
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
             services.TryAddScoped<IChatMessageService, ChatMessageService>();
@@ -103,6 +104,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IChatConversationRepository, ChatConversationRepository>();
             services.TryAddScoped<IChatMessageRepository, ChatMessageRepository>();
             services.TryAddScoped<IChatAgentSessionRepository, ChatAgentSessionRepository>();
+            services.TryAddScoped<IWebSessionRepository, WebSessionRepository>();
             services.TryAddScoped<IDocumentSearchRepository, DocumentSearchRepository>();
             services.TryAddScoped<ILogRepository, LogRepository>();
             services.TryAddScoped<IArmyArticlesRepository, ArmyArticlesRepository>();
