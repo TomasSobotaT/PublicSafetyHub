@@ -103,6 +103,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IChatConversationRepository, ChatConversationRepository>();
             services.TryAddScoped<IChatMessageRepository, ChatMessageRepository>();
             services.TryAddScoped<IChatAgentSessionRepository, ChatAgentSessionRepository>();
+            services.TryAddScoped<IWebSessionRepository, WebSessionRepository>();
             services.TryAddScoped<IDocumentSearchRepository, DocumentSearchRepository>();
             services.TryAddScoped<ILogRepository, LogRepository>();
             services.TryAddScoped<IArmyArticlesRepository, ArmyArticlesRepository>();

@@ -18,6 +18,8 @@ public class PublicSafetyHubDbContext(DbContextOptions<PublicSafetyHubDbContext>
 
     public DbSet<ChatAgentSessionEntity> ChatAgentSessions { get; set; }
 
+    public DbSet<WebSessionEntity> WebSessions { get; set; }
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
