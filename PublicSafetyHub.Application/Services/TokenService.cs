@@ -12,6 +12,11 @@ public class TokenService(IAuthService authService, IAuthOptions authOptions, IU
     {
         var openIddictRequest = httpUserContext.GetTokenRequest();
 
+        if (IsUnsupportedWebGrant(openIddictRequest))
+        {
+            return TokenExchangeResult.Failure(Errors.UnsupportedGrantType, "Use the web session to renew access.");
+        }
+
         if (openIddictRequest.ClientId is null || !authOptions.Clients.Any(client => client.Enabled && string.Equals(client.ClientId, openIddictRequest.ClientId, StringComparison.Ordinal)))
         {
             return TokenExchangeResult.Failure(Errors.InvalidClient, "Invalid client.");
@@ -52,4 +57,8 @@ public class TokenService(IAuthService authService, IAuthOptions authOptions, IU
         return TokenExchangeResult.Failure(Errors.UnsupportedGrantType, "The grant type is not supported.");
     }
 
+    private static bool IsUnsupportedWebGrant(OpenIddictRequest request)
+    {
+        return request.ClientId == AuthConstants.WebClientId && !request.IsAuthorizationCodeGrantType();
+    }
 }

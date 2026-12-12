@@ -59,6 +59,12 @@ public class AuthService(
             return AuthorizationFlowResult.Failure(Errors.InvalidScope, "The API scope is required and all requested scopes must be allowed for this client.");
         }
 
+
+        if (request.ClientId == AuthConstants.WebClientId && !request.HasScope(Scopes.OfflineAccess))
+        {
+            return AuthorizationFlowResult.Failure(Errors.InvalidScope, "The web OAuth client requires the offline_access scope for session renewal.");
+        }
+
         return request.HasPromptValue(PromptValues.None)
             ? AuthorizationFlowResult.Failure(Errors.LoginRequired, "Interactive authentication is required.")
             : null;

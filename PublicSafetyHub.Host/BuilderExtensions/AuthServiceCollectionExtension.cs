@@ -10,6 +10,7 @@ using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Context;
 using PublicSafetyHub.Host.Middlewares;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Application.Services.Interfaces;
 
@@ -21,6 +22,8 @@ public static class AuthServiceCollectionExtension
     {
         public void AddAuthRegistration()
         {
+            services.AddDataProtection();
+
             services.AddIdentityCore<UserEntity>(options =>
             {
                 options.User.RequireUniqueEmail = true;
@@ -58,9 +61,9 @@ public static class AuthServiceCollectionExtension
                         serverOptions.CodeChallengeMethods.Add(OpenIddictConstants.CodeChallengeMethods.Sha256);
                     });
                     options.SetRefreshTokenReuseLeeway(TimeSpan.Zero);
-                    options.RegisterScopes(AuthConstants.ApiScope, OpenIddictConstants.Scopes.OpenId,
-                        OpenIddictConstants.Scopes.Roles, OpenIddictConstants.Scopes.OfflineAccess);
+                    options.RegisterScopes(AuthConstants.ApiScope, OpenIddictConstants.Scopes.OpenId, OpenIddictConstants.Scopes.Roles, OpenIddictConstants.Scopes.OfflineAccess);
                     options.DisableAccessTokenEncryption();
+                    options.AddEventHandler(WebSessionHandler.Descriptor);
                     options.UseAspNetCore().EnableAuthorizationEndpointPassthrough().EnableTokenEndpointPassthrough();
                 })
                 .AddValidation(options =>
@@ -110,8 +113,7 @@ public static class AuthServiceCollectionExtension
                     }
 
                     serverOptions.SigningCredentials.Add(new SigningCredentials(signingKey, SecurityAlgorithms.RsaSha256));
-                    serverOptions.EncryptionCredentials.Add(new EncryptingCredentials(new SymmetricSecurityKey(encryptionKeyBytes),
-                        SecurityAlgorithms.Aes256KW, SecurityAlgorithms.Aes256CbcHmacSha512));
+                    serverOptions.EncryptionCredentials.Add(new EncryptingCredentials(new SymmetricSecurityKey(encryptionKeyBytes), SecurityAlgorithms.Aes256KW, SecurityAlgorithms.Aes256CbcHmacSha512));
                     serverOptions.Issuer = new Uri(authOptions.Issuer);
                     serverOptions.AccessTokenLifetime = TimeSpan.FromMinutes(authOptions.AccessTokenMinutes);
                     serverOptions.RefreshTokenLifetime = TimeSpan.FromDays(authOptions.RefreshTokenDays);
@@ -134,11 +136,13 @@ public static class AuthServiceCollectionExtension
                 options.OnRejected = async (context, _) =>
                 {
                     context.HttpContext.Response.Headers.CacheControl = "no-store";
+
                     if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
                     {
                         context.HttpContext.Response.Headers.RetryAfter = Math.Ceiling(retryAfter.TotalSeconds)
                             .ToString(System.Globalization.CultureInfo.InvariantCulture);
                     }
+
                     await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
                     {
                         Status = StatusCodes.Status429TooManyRequests,

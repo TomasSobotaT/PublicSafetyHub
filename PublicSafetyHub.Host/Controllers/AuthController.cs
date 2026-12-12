@@ -1,8 +1,11 @@
 using Asp.Versioning;
+using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
@@ -17,7 +20,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [EnableRateLimiting("Auth")]
 [ProducesResponseType(StatusCodes.Status200OK)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-public class AuthController(IAuthService authService, ITokenService tokenService) : ControllerBase
+public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions) : ControllerBase
 {
     [AllowAnonymous]
     [ApiVersionNeutral]
@@ -55,6 +58,11 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> TokenAsync()
     {
+        if (!HasValidTokenRequestOrigin())
+        {
+            return TokenExchangeResult.Failure(OpenIddictConstants.Errors.InvalidRequest, "Invalid request origin.").ToOpenIddictActionResult();
+        }
+
         var result = await tokenService.ExchangeAsync();
         return result.ToOpenIddictActionResult();
     }
@@ -79,4 +87,19 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         return result.ToActionResult();
     }
 
+    private bool HasValidTokenRequestOrigin()
+    {
+        var request = HttpContext.GetOpenIddictServerRequest();
+
+        if (request?.ClientId != AuthConstants.WebClientId)
+        {
+            return true;
+        }
+
+        var issuerOrigin = new Uri(authOptions.Issuer).GetLeftPart(UriPartial.Authority);
+        var requestOrigin = $"{Request.Scheme}://{Request.Host}";
+        var browserOrigin = Request.Headers.Origin;
+
+        return Request.IsHttps && requestOrigin == issuerOrigin && browserOrigin.Count == 1 && browserOrigin[0] == issuerOrigin;
+    }
 }
