@@ -127,12 +127,16 @@
         {
             if (requestRevision == filterRevision)
             {
-            Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
-            loadFailed = true;
+                Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
+                loadFailed = true;
+            }
         }
         finally
         {
-            isLoading = false;
+            if (requestRevision == filterRevision)
+            {
+                isLoading = false;
+            }
         }
     }
 }
