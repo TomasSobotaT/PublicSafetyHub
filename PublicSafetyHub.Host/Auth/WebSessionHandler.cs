@@ -2,13 +2,15 @@ using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.DataProtection;
 using OpenIddict.Abstractions;
 using OpenIddict.Server;
+using OpenIddict.Server.AspNetCore;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using static OpenIddict.Server.OpenIddictServerEvents;
 
 namespace PublicSafetyHub.Host.Auth;
 
-public sealed class WebSessionHandler(IDataProtectionProvider dataProtectionProvider, IWebSessionService webSessionService) : IOpenIddictServerHandler<ProcessSignInContext>
+public sealed class WebSessionHandler(IDataProtectionProvider dataProtectionProvider, IWebSessionService webSessionService)
+    : IOpenIddictServerHandler<ProcessSignInContext>, IOpenIddictServerHandler<ApplyTokenResponseContext>
 {
     public static OpenIddictServerHandlerDescriptor Descriptor { get; } =
         OpenIddictServerHandlerDescriptor.CreateBuilder<ProcessSignInContext>()
@@ -16,13 +18,20 @@ public sealed class WebSessionHandler(IDataProtectionProvider dataProtectionProv
             .SetOrder(OpenIddictServerHandlers.AttachSignInParameters.Descriptor.Order + 500)
             .Build();
 
+    public static OpenIddictServerHandlerDescriptor ResponseDescriptor { get; } =
+        OpenIddictServerHandlerDescriptor.CreateBuilder<ApplyTokenResponseContext>()
+            .UseScopedHandler<WebSessionHandler>()
+            .SetOrder(OpenIddictServerAspNetCoreHandlers.ProcessJsonResponse<ApplyTokenResponseContext>.Descriptor.Order - 500)
+            .Build();
+
     public async ValueTask HandleAsync(ProcessSignInContext context)
     {
-        if (!IsWebAuthorizationCodeExchange(context))
+        if (!IsWebTokenExchange(context))
         {
             return;
         }
 
+        var isRefresh = context.Request.IsRefreshTokenGrantType();
         var refreshToken = context.Response.RefreshToken;
         context.Response.RefreshToken = null;
 
@@ -32,27 +41,43 @@ public sealed class WebSessionHandler(IDataProtectionProvider dataProtectionProv
 
         if (httpContext is null || !HasWebSessionData(refreshToken, authorizationId, expiresAt))
         {
-            context.Reject(OpenIddictConstants.Errors.InvalidGrant, "The web session could not be created.");
+            var message = isRefresh ? "Invalid or expired web session." : "The web session could not be created.";
+            context.Reject(OpenIddictConstants.Errors.InvalidGrant, message);
             return;
         }
 
-        var protector = dataProtectionProvider.CreateProtector("PublicSafetyHub.WebSession.RefreshToken");
+        var protector = dataProtectionProvider.CreateProtector(WebSessionHttpHelper.TokenProtectionPurpose);
         var protectedRefreshToken = protector.Protect(refreshToken);
-        var sessionId = await webSessionService.CreateAsync(protectedRefreshToken, authorizationId, expiresAt.Value);
+        var sessionId = isRefresh
+            ? await RenewSessionAsync(httpContext.Request, protectedRefreshToken, authorizationId, expiresAt.Value)
+            : await webSessionService.CreateWebSessionAsync(protectedRefreshToken, authorizationId, expiresAt.Value);
 
-        httpContext.Response.Cookies.Append("__Secure-PublicSafetyHub-WebSession", sessionId, new CookieOptions
+        if (sessionId is null)
         {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Path = "/api/v1/auth/web",
-            Expires = expiresAt.Value
-        });
+            context.Reject(OpenIddictConstants.Errors.InvalidGrant, "Invalid or expired web session.");
+            return;
+        }
+
+        WebSessionHttpHelper.AppendSessionCookie(httpContext.Response, sessionId, expiresAt.Value);
     }
 
-    private static bool IsWebAuthorizationCodeExchange(ProcessSignInContext context)
+    public ValueTask HandleAsync(ApplyTokenResponseContext context)
     {
-        return context.EndpointType == OpenIddictServerEndpointType.Token && context.Request.ClientId == AuthConstants.WebClientId && context.Request.IsAuthorizationCodeGrantType();
+        return new ValueTask(webSessionService.CancelRefreshWebSessionAsync());
+    }
+
+    private async Task<string> RenewSessionAsync(HttpRequest request, string protectedRefreshToken, string authorizationId, DateTimeOffset expiresAt)
+    {
+        var sessionId = request.Cookies[WebSessionHttpHelper.CookieName];
+        var refreshCompleted = await webSessionService.CompleteRefreshWebSessionAsync(protectedRefreshToken, authorizationId, expiresAt);
+        return refreshCompleted ? sessionId : null;
+    }
+
+    private bool IsWebTokenExchange(ProcessSignInContext context)
+    {
+        return context.EndpointType == OpenIddictServerEndpointType.Token &&
+            context.Request.ClientId == AuthConstants.WebClientId &&
+            (context.Request.IsAuthorizationCodeGrantType() || (context.Request.IsRefreshTokenGrantType() && webSessionService.HasPendingRefresh));
     }
 
     private static bool HasWebSessionData(string refreshToken, string authorizationId, DateTimeOffset? expiresAt)

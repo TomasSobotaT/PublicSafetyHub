@@ -74,7 +74,7 @@ Refresh token se vydává při udělení `offline_access`. Obnova posílá pouze
 
 Chráněné API má jedinou politiku `ApiAccess` s explicitním validačním schématem OpenIddict, audience a scope `public-safety-hub-api`. Token se získává jen z `Authorization: Bearer ...`; cookie, query ani body ho nenahradí. Veřejné články a registrace zůstávají anonymní. Access token patří do API, ID token identifikuje uživatele klientovi a refresh token patří pouze na token endpoint.
 
-API `Logout` pod platným access tokenem odvolá authorization i všechny tokeny dané relace. `DeleteUser` odvolá všechny relace/tokeny uživatele a změní stamp. API nadále kontroluje token i authorization entries, takže platná JWT signatura po revokaci nestačí.
+`POST /api/v1/auth/logout` pod platným access tokenem odvolá autorizaci i všechny tokeny dané relace. `DELETE /api/v1/auth/delete-user` odvolá všechny relace a tokeny uživatele a změní security stamp. API nadále kontroluje záznamy tokenů i autorizací, takže platná JWT signatura po revokaci nestačí.
 
 ## Role v budoucím Blazor WASM
 

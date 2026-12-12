@@ -51,7 +51,7 @@ public static class AuthServiceCollectionExtension
             services.AddOpenIddict()
                 .AddServer(options =>
                 {
-                    options.SetTokenEndpointUris("/api/v1/auth/token", "/api/v1.0/auth/token");
+                    options.SetTokenEndpointUris("/api/v1/auth/token", "/api/v1.0/auth/token", WebSessionHttpHelper.RefreshPath, WebSessionHttpHelper.VersionedRefreshPath);
                     options.SetAuthorizationEndpointUris("/connect/authorize");
                     options.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow();
                     options.RequireProofKeyForCodeExchange();
@@ -64,6 +64,8 @@ public static class AuthServiceCollectionExtension
                     options.RegisterScopes(AuthConstants.ApiScope, OpenIddictConstants.Scopes.OpenId, OpenIddictConstants.Scopes.Roles, OpenIddictConstants.Scopes.OfflineAccess);
                     options.DisableAccessTokenEncryption();
                     options.AddEventHandler(WebSessionHandler.Descriptor);
+                    options.AddEventHandler(WebSessionHandler.ResponseDescriptor);
+                    options.AddEventHandler(WebSessionRefreshRequestHandler.Descriptor);
                     options.UseAspNetCore().EnableAuthorizationEndpointPassthrough().EnableTokenEndpointPassthrough();
                 })
                 .AddValidation(options =>

@@ -5,5 +5,5 @@ namespace PublicSafetyHub.Core.Repositories;
 
 public interface IWebSessionRepository : IBaseRepository<WebSessionEntity, Guid>
 {
-    Task<WebSessionEntity> GetBySessionIdHashAsync(string sessionIdHash);
+    Task<WebSessionEntity> GetBySessionIdHashForUpdateAsync(string sessionIdHash);
 }

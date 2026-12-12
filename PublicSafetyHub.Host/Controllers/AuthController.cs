@@ -7,6 +7,7 @@ using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
 using PublicSafetyHub.Host.Extensions;
@@ -50,7 +51,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     }
 
     [AllowAnonymous]
-    [HttpPost("Token")]
+    [HttpPost("token")]
     [Consumes("application/x-www-form-urlencoded")]
     [Produces("application/json")]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
@@ -67,7 +68,20 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         return result.ToOpenIddictActionResult();
     }
 
-    [HttpPost("Logout")]
+    [AllowAnonymous]
+    [HttpPost("web/refresh")]
+    [Consumes("application/x-www-form-urlencoded")]
+    [Produces("application/json")]
+    [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RefreshWebSessionAsync()
+    {
+        var result = await tokenService.RefreshWebSessionAsync();
+        return result.ToOpenIddictActionResult();
+    }
+
+    [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -77,7 +91,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         return result.ToActionResult();
     }
 
-    [HttpDelete("DeleteUser")]
+    [HttpDelete("delete-user")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -96,10 +110,6 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             return true;
         }
 
-        var issuerOrigin = new Uri(authOptions.Issuer).GetLeftPart(UriPartial.Authority);
-        var requestOrigin = $"{Request.Scheme}://{Request.Host}";
-        var browserOrigin = Request.Headers.Origin;
-
-        return Request.IsHttps && requestOrigin == issuerOrigin && browserOrigin.Count == 1 && browserOrigin[0] == issuerOrigin;
+        return WebSessionHttpHelper.HasTrustedOrigin(Request, authOptions.Issuer);
     }
 }
