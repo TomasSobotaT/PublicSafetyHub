@@ -54,7 +54,7 @@
     padding: 0;
     border: 1px solid #d5d5df;
     border-radius: .375rem;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-text);
     box-shadow: 0 .5rem 1.5rem #07153426;
 }

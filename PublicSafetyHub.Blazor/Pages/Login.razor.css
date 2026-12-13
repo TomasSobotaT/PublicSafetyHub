@@ -5,7 +5,7 @@
     border: 1px solid #d5dce7;
     border-block-start: 3px solid var(--color-accent);
     border-radius: .5rem;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-text);
 }
 
@@ -28,6 +28,11 @@
 .login-form .form-control,
 .login-submit {
     min-block-size: 2.75rem;
+}
+
+.login-submit:disabled {
+    background: var(--color-accent);
+    color: var(--color-on-brand);
 }
 
 .login-form .form-control:focus {
@@ -57,9 +62,4 @@
     display: grid;
     min-block-size: 6rem;
     place-items: center;
-}
-
-.login-error {
-    margin-block: 0 1rem;
-    color: #902c2c;
 }

@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using Microsoft.JSInterop;
+using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 using PublicSafetyHub.Models.Auth.Responses;
 
@@ -46,7 +47,10 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         using var encodedParameters = new FormUrlEncodedContent(authorizationParameters);
         var query = await encodedParameters.ReadAsStringAsync();
         var authorizationUrl = $"{AuthorizationPath}?{query}";
-        var transaction = await httpClient.GetFromJsonAsync<AuthorizationTransactionResponse>(authorizationUrl);
+        using var response = await httpClient.GetAsync(authorizationUrl);
+        await response.EnsureApiSuccessAsync();
+
+        var transaction = await response.Content.ReadFromJsonAsync<AuthorizationTransactionResponse>();
 
         if (string.IsNullOrWhiteSpace(transaction?.TransactionId))
         {
@@ -64,6 +68,49 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         await jsRuntime.InvokeVoidAsync("sessionStorage.setItem", PendingAuthorizationStorageKey, pendingAuthorizationJson);
 
         return transaction;
+    }
+
+    public async Task<Uri> SubmitWebLoginAsync(string transactionId, string email, string password)
+    {
+        var loginParameters = new Dictionary<string, string>
+        {
+            ["transaction_id"] = transactionId,
+            ["intent"] = "login",
+            ["email"] = email,
+            ["password"] = password
+        };
+
+        using var formContent = new FormUrlEncodedContent(loginParameters);
+        var body = await formContent.ReadAsStringAsync();
+
+        var requestOptions = new
+        {
+            method = "POST",
+            headers = new Dictionary<string, string> { ["Content-Type"] = "application/x-www-form-urlencoded" },
+            body,
+            mode = "same-origin",
+            credentials = "same-origin",
+            cache = "no-store"
+        };
+
+        var authorizationUri = new Uri(httpClient.BaseAddress, AuthorizationPath);
+        await using var response = await jsRuntime.InvokeAsync<IJSObjectReference>("fetch", authorizationUri.AbsoluteUri, requestOptions);
+        var status = (HttpStatusCode)await jsRuntime.InvokeAsync<int>("Reflect.get", response, "status");
+
+        if ((int)status >= 400)
+        {
+            var errorBody = await response.InvokeAsync<string>("text");
+            throw ApiResponseException.FromBody(status, errorBody);
+        }
+
+        var responseUrl = await jsRuntime.InvokeAsync<string>("Reflect.get", response, "url");
+
+        if (TryGetWebLoginCallback(responseUrl, out var callback))
+        {
+            return callback;
+        }
+
+        throw new HttpRequestException("Host nevrátil očekávanou návratovou adresu přihlášení.");
     }
 
     public string GetCachedAccessToken()
@@ -96,7 +143,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         {
             using var request = CreateSessionRequest($"{WebAuthPath}logout");
             using var response = await httpClient.SendAsync(request);
-            response.EnsureSuccessStatusCode();
+            await response.EnsureApiSuccessAsync();
 
             accessToken = null;
             accessTokenExpiresAt = default;
@@ -111,6 +158,12 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     public void Dispose()
     {
         sessionLock.Dispose();
+    }
+
+    private bool TryGetWebLoginCallback(string responseUrl, out Uri callback)
+    {
+        var expectedCallback = new Uri(httpClient.BaseAddress, WebCallbackPath).AbsoluteUri;
+        return Uri.TryCreate(responseUrl, UriKind.Absolute, out callback) && callback.GetLeftPart(UriPartial.Path) == expectedCallback;
     }
 
     private static string CreateCodeChallenge(string codeVerifier)
@@ -140,7 +193,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
             }
         }
 
-        response.EnsureSuccessStatusCode();
+        await response.EnsureApiSuccessAsync();
 
         var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
 

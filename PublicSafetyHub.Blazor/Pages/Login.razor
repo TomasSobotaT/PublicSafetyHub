@@ -2,8 +2,11 @@
 @using System.Text.Json
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject IToastService ToastService
 @inject ILogger<Login> Logger
 
 <PageTitle>Přihlášení | Státní složky</PageTitle>
@@ -19,36 +22,55 @@
     }
     else if (transactionId is null)
     {
-        <p class="login-error" role="alert">Přihlášení se nepodařilo připravit.</p>
-        <button class="btn login-submit" type="button" @onclick="PrepareAuthorizationAsync">Zkusit znovu</button>
+        <button class="btn login-submit" type="button" @onclick="RetryAuthorizationAsync">Zkusit znovu</button>
     }
     else
     {
-        <form class="login-form" method="post" action="/connect/authorize">
-            <input type="hidden" name="transaction_id" value="@transactionId" />
-            <input type="hidden" name="intent" value="login" />
+        <form class="login-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
 
             <div>
                 <label class="form-label" for="login-email">E-mail</label>
-                <input class="form-control" id="login-email" name="email" type="email" autocomplete="username" required />
+                <input class="form-control" id="login-email" name="email" type="email" autocomplete="username"
+                       @bind="email" @bind:event="oninput" disabled="@isSubmitting" required />
             </div>
 
             <div>
                 <label class="form-label" for="login-password">Heslo</label>
-                <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password" required />
+                <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password"
+                       @bind="password" @bind:event="oninput" disabled="@isSubmitting" required />
             </div>
 
-            <button class="btn login-submit" type="submit">Přihlásit se</button>
+            <button class="btn login-submit" type="submit" disabled="@isSubmitting">
+                @if (isSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span class="visually-hidden">Přihlašuji…</span>
+                }
+                else
+                {
+                    <span>Přihlásit se</span>
+                }
+            </button>
         </form>
     }
 </section>
 
 @code {
     private bool isPreparing;
+    private bool isSubmitting;
+    private bool newTransaction;
     private string transactionId;
+    private string email;
+    private string password;
 
     protected override Task OnInitializedAsync()
     {
+        return PrepareAuthorizationAsync();
+    }
+
+    private Task RetryAuthorizationAsync()
+    {
+        ToastService.Dismiss();
         return PrepareAuthorizationAsync();
     }
 
@@ -67,13 +89,57 @@
             var transaction = await AuthService.PrepareWebAuthorizationAsync();
             transactionId = transaction.TransactionId;
         }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
+        }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
             Logger.LogWarning("Nepodařilo se připravit přihlášení ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Přihlášení se nepodařilo připravit.");
         }
         finally
         {
             isPreparing = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (isSubmitting || transactionId is null)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            if (newTransaction)
+            {
+                var transaction = await AuthService.PrepareWebAuthorizationAsync();
+                transactionId = transaction.TransactionId;
+            }
+
+            newTransaction = true;
+            var callback = await AuthService.SubmitWebLoginAsync(transactionId, email, password);
+
+            Navigation.NavigateTo(callback.AbsoluteUri);
+        }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se odeslat přihlášení ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Přihlášení se nepodařilo dokončit. Zkuste to znovu.");
+        }
+        finally
+        {
+            password = string.Empty;
+            isSubmitting = false;
         }
     }
 }

@@ -8,6 +8,8 @@ public interface IAuthService
 
     Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync();
 
+    Task<Uri> SubmitWebLoginAsync(string transactionId, string email, string password);
+
     string GetCachedAccessToken();
 
     Task<string> GetAccessTokenAsync();
