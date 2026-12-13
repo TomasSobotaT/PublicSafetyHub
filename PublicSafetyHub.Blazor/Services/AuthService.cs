@@ -1,19 +1,70 @@
+using System.Buffers.Text;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
+using Microsoft.JSInterop;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 using PublicSafetyHub.Models.Auth.Responses;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class AuthService(HttpClient httpClient) : IAuthService, IDisposable
+public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : IAuthService, IDisposable
 {
+    private const string AuthorizationPath = "connect/authorize";
+    private const string WebClientId = "public-safety-hub-web";
+    private const string WebScopes = "roles offline_access public-safety-hub-api";
+    private const string WebCallbackPath = "authentication/login-callback";
+    private const string PendingAuthorizationStorageKey = "PublicSafetyHub.PendingWebAuthorization";
     private const string WebAuthPath = "api/v1/auth/web/";
     private readonly SemaphoreSlim sessionLock = new(1, 1);
     private string accessToken;
     private DateTimeOffset accessTokenExpiresAt;
     public event Action AccessTokenChanged;
+
+    public async Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync()
+    {
+        var state = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var codeVerifier = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var codeChallenge = CreateCodeChallenge(codeVerifier);
+        var redirectUri = new Uri(httpClient.BaseAddress, WebCallbackPath).AbsoluteUri;
+
+        var authorizationParameters = new Dictionary<string, string>
+        {
+            ["client_id"] = WebClientId,
+            ["redirect_uri"] = redirectUri,
+            ["response_type"] = "code",
+            ["scope"] = WebScopes,
+            ["state"] = state,
+            ["code_challenge"] = codeChallenge,
+            ["code_challenge_method"] = "S256"
+        };
+
+        using var encodedParameters = new FormUrlEncodedContent(authorizationParameters);
+        var query = await encodedParameters.ReadAsStringAsync();
+        var authorizationUrl = $"{AuthorizationPath}?{query}";
+        var transaction = await httpClient.GetFromJsonAsync<AuthorizationTransactionResponse>(authorizationUrl);
+
+        if (string.IsNullOrWhiteSpace(transaction?.TransactionId))
+        {
+            throw new JsonException("Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.");
+        }
+
+        var pendingAuthorization = new JsonObject
+        {
+            ["state"] = state,
+            ["codeVerifier"] = codeVerifier,
+            ["redirectUri"] = redirectUri
+        };
+
+        var pendingAuthorizationJson = pendingAuthorization.ToJsonString();
+        await jsRuntime.InvokeVoidAsync("sessionStorage.setItem", PendingAuthorizationStorageKey, pendingAuthorizationJson);
+
+        return transaction;
+    }
 
     public string GetCachedAccessToken()
     {
@@ -60,6 +111,13 @@ public sealed class AuthService(HttpClient httpClient) : IAuthService, IDisposab
     public void Dispose()
     {
         sessionLock.Dispose();
+    }
+
+    private static string CreateCodeChallenge(string codeVerifier)
+    {
+        var verifierBytes = Encoding.ASCII.GetBytes(codeVerifier);
+        var verifierHash = SHA256.HashData(verifierBytes);
+        return Base64Url.EncodeToString(verifierHash);
     }
 
     private async Task<string> RefreshAccessTokenAsync()
