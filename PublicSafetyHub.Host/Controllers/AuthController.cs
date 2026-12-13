@@ -63,6 +63,18 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     }
 
     [AllowAnonymous]
+    [HttpPost("resend-confirmation")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [ResponseCache(NoStore = true)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResendEmailConfirmationAsync([FromBody] ResendEmailConfirmationRequest request)
+    {
+        var result = await authService.ResendEmailConfirmationAsync(request);
+        return result.ToActionResult();
+    }
+
+    [AllowAnonymous]
     [HttpPost("token")]
     [Consumes("application/x-www-form-urlencoded")]
     [Produces("application/json")]

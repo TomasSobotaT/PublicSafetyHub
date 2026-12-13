@@ -32,6 +32,12 @@ public static class ResultExtension
             };
 
             var problem = new ProblemDetails { Status = status, Title = error.Message };
+
+            if (error.Code is not null)
+            {
+                problem.Extensions["code"] = error.Code;
+            }
+
             var response = new ObjectResult(problem) { StatusCode = status };
             response.ContentTypes.Add("application/problem+json");
 

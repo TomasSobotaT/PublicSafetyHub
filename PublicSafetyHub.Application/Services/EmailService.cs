@@ -17,7 +17,8 @@ public class EmailService(
     UserManager<UserEntity> userManager,
     IAuthOptions authOptions,
     IEmailRepository emailRepository,
-    ILogger<EmailService> logger) : IEmailService
+    ILogger<EmailService> logger)
+    : IEmailService
 {
     public async Task<ApplicationResult<NoValueResult>> SendEmailConfirmationAsync(UserEntity user)
     {

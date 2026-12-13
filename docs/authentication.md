@@ -56,11 +56,13 @@ Při `intent=register` server vytvoří účet s `EmailConfirmed = false` a vrá
 
 Host registruje token providery Identity a obsluhuje `GET /api/v1/auth/confirm-email?userId=…&confirmationCode=…`. Parametr `confirmationCode` obsahuje token Identity zakódovaný jako Base64URL z jeho UTF-8 bajtů. Identity ověří účel, platnost a vazbu tokenu na účet. Host přesměruje na `/prihlaseni` s výsledným stavem pro toast.
 
-1. Po uložení nepotvrzeného účtu `EmailService` vytvoří časově omezený odkaz z `AuthOptions:Issuer` a předá zprávu existujícímu SMTP odesílání. Registrace vrátí úspěch po přijetí zprávy SMTP serverem. Při neúspěšném nebo nejasném odeslání vrátí HTTP 503 a účet zůstane uložený. Opětovné odeslání potvrzovacího e-mailu zatím chybí.
-2. Navazující krok vynutí potvrzený e-mail před vydáním autorizačního kódu při místním přihlášení.
+1. Po uložení nepotvrzeného účtu `EmailService` vytvoří časově omezený odkaz z `AuthOptions:Issuer` a předá zprávu existujícímu SMTP odesílání. Registrace vrátí úspěch po přijetí zprávy SMTP serverem. Při neúspěšném nebo nejasném odeslání vrátí HTTP 503 a účet zůstane uložený.
+2. Po ověření správného hesla vrátí místní přihlášení nepotvrzenému účtu HTTP 403 s kódem `email_confirmation_required`. Blazor v takovém případě nebo po návratu z neplatného potvrzovacího odkazu nabídne tlačítko pro nové odeslání. Autorizační kód vznikne až po potvrzení adresy a novém přihlášení.
 3. Po potvrzení adresy může uživatel zahájit nové přihlášení. Potvrzovací odkaz má vlastní token. Původní krátkodobá OAuth transakce byla spotřebována při odeslání registrace.
 
 Při validační chybě server vrátí `ProblemDetails`. Nový pokus vyžaduje novou transakci z GET. Kontrola obsazeného e-mailu zahrnuje i smazané účty. Registraci obsluhuje soukromá metoda `AuthService` v rozpracované autorizaci s `intent=register`.
+
+Anonymní `POST /api/v1/auth/resend-confirmation` přijímá JSON s polem `email`. `AuthService` během požadavku zavolá `EmailService` jen pro existující nepotvrzený, nesmazaný a neblokovaný účet, nejvýš jednou za pětiminutové okno na účet. U platného vstupu vrací prázdné HTTP 200 i při očekávaném selhání SMTP. Výsledek odeslání se zaznamená do logu. Požadavek s odesláním může trvat déle. Chybný vstup vrací HTTP 400 a překročení stávajícího limitu podle IP HTTP 429. Limit na účet je v paměti jedné instance Hostu a restartem se vynuluje.
 
 Samotné ověření hesla proběhne bez Identity cookie. Ochranu POSTu proti CSRF zajišťuje přesný `Origin` a náhodná serverová transakce s krátkou platností a atomickým spotřebováním. Odpovědi mají `no-store` a zákaz vložení do rámce. Cookie webové relace vzniká až při výměně kódu webovým klientem.
 

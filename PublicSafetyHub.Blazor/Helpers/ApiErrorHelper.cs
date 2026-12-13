@@ -9,6 +9,24 @@ public static class ApiErrorHelper
         return ReadMessage(responseBody) ?? "Došlo k chybě.";
     }
 
+    public static string GetCode(string responseBody)
+    {
+        if (string.IsNullOrWhiteSpace(responseBody) || !responseBody.TrimStart().StartsWith('{'))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(responseBody);
+            return ReadString(document.RootElement, "code");
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     private static string ReadMessage(string responseBody)
     {
         if (string.IsNullOrWhiteSpace(responseBody))

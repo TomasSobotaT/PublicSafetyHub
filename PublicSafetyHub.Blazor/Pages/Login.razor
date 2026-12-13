@@ -32,16 +32,16 @@
             <div>
                 <label class="form-label" for="login-email">E-mail</label>
                 <input class="form-control" id="login-email" name="email" type="email" autocomplete="username"
-                       @bind="email" @bind:event="oninput" disabled="@isSubmitting" required />
+                       @bind="email" @bind:event="oninput" disabled="@IsFormBusy" required />
             </div>
 
             <div>
                 <label class="form-label" for="login-password">Heslo</label>
                 <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password"
-                       @bind="password" @bind:event="oninput" disabled="@isSubmitting" required />
+                       @bind="password" @bind:event="oninput" disabled="@IsFormBusy" required />
             </div>
 
-            <button class="btn login-submit" type="submit" disabled="@isSubmitting">
+            <button class="btn login-submit" type="submit" disabled="@IsFormBusy">
                 @if (isSubmitting)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -52,6 +52,21 @@
                     <span>Přihlásit se</span>
                 }
             </button>
+            @if (emailConfirmationRequired || ConfirmationStatus == EmailConfirmationStatus.Invalid)
+            {
+                <button class="btn btn-outline-primary login-resend" type="button" disabled="@IsFormBusy"
+                        @onclick="ResendEmailConfirmationAsync">
+                    @if (isResendingConfirmation)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span class="visually-hidden">Odesílám žádost…</span>
+                    }
+                    else
+                    {
+                        <span>Poslat potvrzovací e-mail znovu</span>
+                    }
+                </button>
+            }
         </form>
     }
 </section>
@@ -60,12 +75,17 @@
     [SupplyParameterFromQuery(Name = EmailConfirmationStatus.QueryParameter)]
     private string ConfirmationStatus { get; set; }
 
+    private bool IsFormBusy => isSubmitting || isResendingConfirmation;
+
     private bool isPreparing;
     private bool isSubmitting;
+    private bool isResendingConfirmation;
+    private bool emailConfirmationRequired;
     private bool newTransaction;
     private string transactionId;
     private string email;
     private string password;
+
 
     protected override Task OnInitializedAsync()
     {
@@ -121,7 +141,7 @@
 
     private async Task SubmitAsync()
     {
-        if (isSubmitting || transactionId is null)
+        if (IsFormBusy || transactionId is null)
         {
             return;
         }
@@ -134,6 +154,7 @@
             if (newTransaction)
             {
                 await PrepareAuthorizationAsync();
+
                 if (transactionId is null)
                 {
                     return;
@@ -145,7 +166,9 @@
 
             if (result.Callback is null)
             {
-                ToastService.ShowError(result.ErrorMessage);
+                emailConfirmationRequired = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
+                var message = emailConfirmationRequired ? "Před přihlášením potvrďte svůj e-mail." : result.ErrorMessage;
+                ToastService.ShowError(message);
                 return;
             }
 
@@ -160,6 +183,40 @@
         {
             password = string.Empty;
             isSubmitting = false;
+        }
+    }
+
+    private async Task ResendEmailConfirmationAsync()
+    {
+        if (IsFormBusy)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            ToastService.ShowError("Zadejte e-mail, který jste použili při registraci.");
+            return;
+        }
+
+        isResendingConfirmation = true;
+        try
+        {
+            await AuthService.ResendEmailConfirmationAsync(email);
+            ToastService.ShowInfo("Pokud účet ještě čeká na potvrzení, zkontrolujte svou e-mailovou schránku.");
+        }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se vyžádat potvrzovací e-mail ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.");
+        }
+        finally
+        {
+            isResendingConfirmation = false;
         }
     }
 }

@@ -11,6 +11,8 @@ public interface IAuthService
 
     Task<WebLoginResult> SubmitWebLoginAsync(string transactionId, string email, string password);
 
+    Task ResendEmailConfirmationAsync(string email);
+
     Task<WebLoginCompletionResult> CompleteWebLoginAsync(string code, string state);
 
     string GetCachedAccessToken();

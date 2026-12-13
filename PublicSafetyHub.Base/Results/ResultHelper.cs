@@ -6,7 +6,7 @@ public static class ResultHelper
 
     public static ApplicationError Unauthorized(string message) => new(ErrorType.Unauthorized, message);
 
-    public static ApplicationError Forbidden(string message) => new(ErrorType.Forbidden, message);
+    public static ApplicationError Forbidden(string message, string code = null) => new(ErrorType.Forbidden, message, code);
 
     public static ApplicationError NotFound(string message) => new(ErrorType.NotFound, message);
 

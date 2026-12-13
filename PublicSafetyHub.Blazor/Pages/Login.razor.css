@@ -26,7 +26,8 @@
 }
 
 .login-form .form-control,
-.login-submit {
+.login-submit,
+.login-resend {
     min-block-size: 2.75rem;
 }
 

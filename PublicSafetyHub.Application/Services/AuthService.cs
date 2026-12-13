@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
@@ -13,6 +14,7 @@ using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Models.Auth.Requests;
+using PublicSafetyHub.Models.Auth.Responses;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace PublicSafetyHub.Application.Services;
@@ -30,14 +32,19 @@ public class AuthService(
     IValidator<DeleteUserRequest> deleteUserRequestValidator,
     IAuthOptions authOptions,
     IAuthTransactionService authTransactionService,
-    IEmailService emailService)
+    IEmailService emailService,
+    IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
+    PartitionedRateLimiter<int> emailConfirmationRateLimiter)
     : IAuthService
 {
     public ApplicationResult<AuthorizationFlowResult> PrepareAuthorization()
     {
         var request = httpUserContext.GetTokenRequest();
         var validation = ValidateAuthorizationRequest(request);
-        return validation is not null ? validation : CreateAuthorizationTransaction(request);
+
+        return validation is not null
+            ? validation
+            : CreateAuthorizationTransaction(request);
     }
 
     private AuthorizationFlowResult ValidateAuthorizationRequest(OpenIddictRequest request)
@@ -173,6 +180,33 @@ public class AuthService(
         return result.Succeeded ? NoValueResult.Value : ResultHelper.Validation(invalidLinkMessage);
     }
 
+    public async Task<ApplicationResult<NoValueResult>> ResendEmailConfirmationAsync(ResendEmailConfirmationRequest request)
+    {
+        var validation = await resendEmailConfirmationRequestValidator.ValidateAsync(request);
+
+        if (!validation.IsValid)
+        {
+            return ResultHelper.Validation(validation.Errors[0].ErrorMessage);
+        }
+
+        var normalizedEmail = userManager.NormalizeEmail(request.Email.Trim());
+        var user = await userRepository.GetUserByEmailAsync(normalizedEmail);
+
+        if (user is null || user.EmailConfirmed || user.IsDeleted || user.IsBlocked)
+        {
+            return NoValueResult.Value;
+        }
+
+        using var rateLimitLease = emailConfirmationRateLimiter.AttemptAcquire(user.Id);
+
+        if (rateLimitLease.IsAcquired)
+        {
+            await emailService.SendEmailConfirmationAsync(user);
+        }
+
+        return NoValueResult.Value;
+    }
+
     private static bool TryDecodeEmailConfirmationToken(string confirmationCode, out string confirmationToken)
     {
         confirmationToken = null;
@@ -214,6 +248,11 @@ public class AuthService(
         if (!result.Succeeded)
         {
             return ResultHelper.Unauthorized("Invalid credentials or session.");
+        }
+
+        if (!user.EmailConfirmed)
+        {
+            return ResultHelper.Forbidden("Confirm your email before signing in.", EmailConfirmationStatus.RequiredErrorCode);
         }
 
         var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");

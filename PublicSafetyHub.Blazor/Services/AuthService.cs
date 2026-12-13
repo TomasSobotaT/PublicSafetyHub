@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Blazor.Services.Interfaces;
+using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
 
 namespace PublicSafetyHub.Blazor.Services;
@@ -21,6 +22,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private const string WebCallbackPath = "authentication/login-callback";
     private const string PendingAuthorizationStorageKey = "PublicSafetyHub.PendingWebAuthorization";
     private const string TokenPath = "api/v1/auth/token";
+    private const string ResendConfirmationPath = "api/v1/auth/resend-confirmation";
     private const string WebAuthPath = "api/v1/auth/web/";
     private readonly SemaphoreSlim sessionLock = new(1, 1);
     private string accessToken;
@@ -95,7 +97,8 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         {
             var errorBody = await response.InvokeAsync<string>("text");
             var message = ApiErrorHelper.GetMessage(errorBody);
-            return new WebLoginResult(Callback: null, ErrorMessage: message);
+            var errorCode = ApiErrorHelper.GetCode(errorBody);
+            return new WebLoginResult(Callback: null, ErrorMessage: message, ErrorCode: errorCode);
         }
 
         var responseUrl = await jsRuntime.InvokeAsync<string>("Reflect.get", response, "url");
@@ -106,6 +109,13 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         }
 
         throw new HttpRequestException("Host nevrátil očekávanou návratovou adresu přihlášení.");
+    }
+
+    public async Task ResendEmailConfirmationAsync(string email)
+    {
+        var request = new ResendEmailConfirmationRequest { Email = email.Trim() };
+        using var response = await httpClient.PostAsJsonAsync(ResendConfirmationPath, request);
+        await response.EnsureApiSuccessAsync();
     }
 
     public async Task<WebLoginCompletionResult> CompleteWebLoginAsync(string code, string state)
