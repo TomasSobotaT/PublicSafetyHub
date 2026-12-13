@@ -15,7 +15,8 @@ public static class ApiResponseExtensions
 
             var responseBody = await response.Content.ReadAsStringAsync();
             var message = ApiErrorHelper.GetMessage(responseBody);
-            throw new ApiResponseException(response.StatusCode, message);
+            var code = ApiErrorHelper.GetCode(responseBody);
+            throw new ApiResponseException(response.StatusCode, message, code);
         }
     }
 }

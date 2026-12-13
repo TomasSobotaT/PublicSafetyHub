@@ -12,22 +12,22 @@
 
 <PageTitle>Přihlášení | Státní složky</PageTitle>
 
-<section class="login-panel" aria-labelledby="login-title">
+<section class="auth-panel" aria-labelledby="login-title">
     <h1 id="login-title">Přihlášení</h1>
 
     @if (isPreparing)
     {
-        <div class="login-loading">
+        <div class="auth-loading">
             <LoadingIndicator Message="Připravuji přihlášení…" ShowMessage="false" />
         </div>
     }
     else if (transactionId is null)
     {
-        <button class="btn login-submit" type="button" @onclick="RetryAuthorizationAsync">Zkusit znovu</button>
+        <button class="btn auth-submit" type="button" @onclick="RetryAuthorizationAsync">Zkusit znovu</button>
     }
     else
     {
-        <form class="login-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+        <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
 
             <div>
                 <label class="form-label" for="login-email">E-mail</label>
@@ -41,7 +41,7 @@
                        @bind="password" @bind:event="oninput" disabled="@IsFormBusy" required />
             </div>
 
-            <button class="btn login-submit" type="submit" disabled="@IsFormBusy">
+            <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">
                 @if (isSubmitting)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -54,7 +54,7 @@
             </button>
             @if (emailConfirmationRequired || ConfirmationStatus == EmailConfirmationStatus.Invalid)
             {
-                <button class="btn btn-outline-primary login-resend" type="button" disabled="@IsFormBusy"
+                <button class="btn btn-outline-primary auth-resend" type="button" disabled="@IsFormBusy"
                         @onclick="ResendEmailConfirmationAsync">
                     @if (isResendingConfirmation)
                     {

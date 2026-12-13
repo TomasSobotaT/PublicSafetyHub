@@ -10,6 +10,7 @@ using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Integration.Repositories.Interfaces;
+using PublicSafetyHub.Models.Auth.Responses;
 
 namespace PublicSafetyHub.Application.Services;
 
@@ -37,7 +38,7 @@ public class EmailService(
 
         logger.LogWarning("Confirmation email for user {UserId} could not be confirmed by SMTP. Status: {Status}.", user.Id, sendStatus);
 
-        return ResultHelper.Unavailable("Your account was created, but sending the confirmation email could not be verified.");
+        return ResultHelper.Unavailable("Your account was created, but sending the confirmation email could not be verified.", EmailConfirmationStatus.SendFailedErrorCode);
     }
 
     private async Task<string> CreateEmailConfirmationUrlAsync(UserEntity user)

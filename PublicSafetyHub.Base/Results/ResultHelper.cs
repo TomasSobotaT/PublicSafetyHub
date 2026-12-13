@@ -10,7 +10,7 @@ public static class ResultHelper
 
     public static ApplicationError NotFound(string message) => new(ErrorType.NotFound, message);
 
-    public static ApplicationError Unavailable(string message) => new(ErrorType.Unavailable, message);
+    public static ApplicationError Unavailable(string message, string code = null) => new(ErrorType.Unavailable, message, code);
 
     public static ApplicationError Conflict(string message) => new(ErrorType.Conflict, message);
 

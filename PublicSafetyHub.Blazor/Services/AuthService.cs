@@ -29,7 +29,12 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private DateTimeOffset accessTokenExpiresAt;
     public event Action AccessTokenChanged;
 
-    public async Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync()
+    public Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync()
+    {
+        return PrepareWebAuthorizationAsync(storePendingLogin: true);
+    }
+
+    private async Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync(bool storePendingLogin)
     {
         var state = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         var codeVerifier = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
@@ -60,8 +65,11 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
             throw new JsonException("Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.");
         }
 
-        var pendingAuthorization = new PendingWebAuthorization(state, codeVerifier, redirectUri);
-        await StorePendingAuthorizationAsync(pendingAuthorization);
+        if (storePendingLogin)
+        {
+            var pendingAuthorization = new PendingWebAuthorization(state, codeVerifier, redirectUri);
+            await StorePendingAuthorizationAsync(pendingAuthorization);
+        }
 
         return transaction;
     }
@@ -109,6 +117,26 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         }
 
         throw new HttpRequestException("Host nevrátil očekávanou návratovou adresu přihlášení.");
+    }
+
+    public async Task RegisterAsync(RegisterUserRequest request)
+    {
+        var transaction = await PrepareWebAuthorizationAsync(storePendingLogin: false);
+
+        var fields = new Dictionary<string, string>
+        {
+            ["transaction_id"] = transaction.TransactionId,
+            ["intent"] = "register",
+            ["email"] = request.Email,
+            ["password"] = request.Password,
+            ["confirm_password"] = request.ConfirmPassword
+        };
+
+        using var form = new FormUrlEncodedContent(fields);
+        using var submission = new HttpRequestMessage(HttpMethod.Post, AuthorizationPath) { Content = form };
+        submission.SetBrowserRequestOption("redirect", "error");
+        using var response = await httpClient.SendAsync(submission);
+        await response.EnsureApiSuccessAsync();
     }
 
     public async Task ResendEmailConfirmationAsync(string email)
@@ -222,7 +250,6 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     {
         var pendingAuthorizationJson = JsonSerializer.Serialize(pendingAuthorization, JsonSerializerOptions.Web);
 
-        // Zápis a spotřebování pokusu sdílejí zámek, aby nový pokus nezmizel při dokončování staršího.
         await sessionLock.WaitAsync();
         try
         {
@@ -245,6 +272,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private bool IsMatchingAuthorization(PendingWebAuthorization pendingAuthorization, string state)
     {
         var expectedCallback = GetWebCallbackUri();
+
         return pendingAuthorization is not null &&
             !string.IsNullOrWhiteSpace(state) &&
             string.Equals(pendingAuthorization.State, state, StringComparison.Ordinal) &&

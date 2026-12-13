@@ -8,7 +8,8 @@
     <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="Uživatelský účet" role="group">
         <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
                 @onclick="OpenLogin">Přihlásit se</button>
-        <button class="account-action" type="button" disabled>Registrovat se</button>
+        <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
+                @onclick="OpenRegistration">Registrovat se</button>
     </div>
 </div>
 
@@ -16,5 +17,10 @@
     private void OpenLogin()
     {
         Navigation.NavigateTo("prihlaseni");
+    }
+
+    private void OpenRegistration()
+    {
+        Navigation.NavigateTo("registrace");
     }
 }

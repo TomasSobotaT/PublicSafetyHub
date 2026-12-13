@@ -1,0 +1,162 @@
+@page "/registrace"
+@using System.Text.Json
+@using PublicSafetyHub.Blazor.Errors
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@using PublicSafetyHub.Models.Auth.Requests
+@using PublicSafetyHub.Models.Auth.Responses
+@inject IAuthService AuthService
+@inject IToastService ToastService
+@inject ILogger<Register> Logger
+
+<PageTitle>Registrace | Státní složky</PageTitle>
+
+<section class="auth-panel" aria-labelledby="register-title">
+    <h1 id="register-title">Registrace</h1>
+
+    @if (accountCreated)
+    {
+        <div class="auth-form">
+            @if (confirmationEmailFailed)
+            {
+                <p class="mb-0">Účet je vytvořený. Potvrzovací e-mail se možná nepodařilo odeslat. Pokud nedorazí, vyžádejte si nový.</p>
+                <button class="btn btn-outline-primary auth-resend" type="button" disabled="@isResending"@onclick="ResendConfirmationAsync">
+                    @if (isResending)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span class="visually-hidden">Odesílám žádost…</span>
+                    }
+                    else
+                    {
+                        <span>Poslat potvrzovací e-mail znovu</span>
+                    }
+                </button>
+            }
+            else
+            {
+                <p class="mb-0">Zkontrolujte schránku <strong class="text-break">@registration.Email</strong> a potvrďte adresu odkazem v e-mailu.</p>
+            }
+            <a href="prihlaseni">Přejít na přihlášení</a>
+        </div>
+    }
+    else
+    {
+        <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+            <div>
+                <label class="form-label" for="register-email">E-mail</label>
+                <input class="form-control" id="register-email" name="email" type="email" autocomplete="username"
+                       @bind="registration.Email" @bind:event="oninput" disabled="@isSubmitting" maxlength="256" required />
+            </div>
+            <div>
+                <label class="form-label" for="register-password">Heslo</label>
+                <input class="form-control" id="register-password" name="password" type="password" autocomplete="new-password"
+                       @bind="registration.Password" @bind:event="oninput" disabled="@isSubmitting"
+                       aria-describedby="register-password-hint" minlength="12" maxlength="128" required />
+                <div class="form-text" id="register-password-hint">Alespoň 12 znaků, malé a velké písmeno, číslice a speciální znak.</div>
+            </div>
+            <div>
+                <label class="form-label" for="register-confirm-password">Potvrzení hesla</label>
+                <input class="form-control" id="register-confirm-password" name="confirm_password" type="password" autocomplete="new-password"
+                       @bind="registration.ConfirmPassword" @bind:event="oninput" disabled="@isSubmitting" maxlength="128" required />
+            </div>
+            <button class="btn auth-submit" type="submit" disabled="@isSubmitting">
+                @if (isSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span class="visually-hidden">Vytvářím účet…</span>
+                }
+                else
+                {
+                    <span>Registrovat se</span>
+                }
+            </button>
+            <a href="prihlaseni">Už mám účet</a>
+        </form>
+    }
+</section>
+
+@code {
+    private readonly RegisterUserRequest registration = new();
+    private bool isSubmitting;
+    private bool isResending;
+    private bool accountCreated;
+    private bool confirmationEmailFailed;
+
+    private async Task SubmitAsync()
+    {
+        if (isSubmitting || accountCreated)
+        {
+            return;
+        }
+
+        ToastService.Dismiss();
+
+        if (!string.Equals(registration.Password, registration.ConfirmPassword, StringComparison.Ordinal))
+        {
+            ToastService.ShowError("Zadaná hesla se neshodují.");
+            return;
+        }
+
+        isSubmitting = true;
+        registration.Email = registration.Email.Trim();
+        try
+        {
+            await AuthService.RegisterAsync(registration);
+            ShowAccountCreated(confirmationFailed: false);
+            ToastService.ShowSuccess("Účet je vytvořený. Potvrďte svůj e-mail.");
+        }
+        catch (ApiResponseException exception) when (exception.Code == EmailConfirmationStatus.SendFailedErrorCode)
+        {
+            ShowAccountCreated(confirmationFailed: true);
+            ToastService.ShowError("Odeslání potvrzovacího e-mailu se nepodařilo ověřit.");
+        }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se dokončit registraci ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Registraci se nepodařilo dokončit. Zkuste to znovu.");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private void ShowAccountCreated(bool confirmationFailed)
+    {
+        accountCreated = true;
+        confirmationEmailFailed = confirmationFailed;
+        registration.Password = null;
+        registration.ConfirmPassword = null;
+    }
+
+    private async Task ResendConfirmationAsync()
+    {
+        if (isResending)
+        {
+            return;
+        }
+
+        isResending = true;
+        try
+        {
+            await AuthService.ResendEmailConfirmationAsync(registration.Email);
+            ToastService.ShowInfo("Pokud účet ještě čeká na potvrzení, zkontrolujte svou e-mailovou schránku.");
+        }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se vyžádat potvrzovací e-mail ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.");
+        }
+        finally
+        {
+            isResending = false;
+        }
+    }
+}
