@@ -90,7 +90,7 @@ Chráněné API má jedinou politiku `ApiAccess` s explicitním validačním sch
 
 ## Role v Blazor WASM
 
-Web má nakonfigurované scopes `roles offline_access public-safety-hub-api`. `WebAuthenticationStateProvider` čte přímo access token z paměti `AuthService`. Claim `sub` mapuje na identifikátor uživatele, `name` na uživatelské jméno a každou hodnotu `role` na samostatný role claim.
+Web má nakonfigurované scopes `roles offline_access public-safety-hub-api`. `WebAuthenticationStateService` čte přímo access token z paměti `AuthService`. Claim `sub` mapuje na identifikátor uživatele, `name` na uživatelské jméno a každou hodnotu `role` na samostatný role claim.
 
 Uživatel s rolemi `PowerUser` a `Admin` splní obě kontroly `IsInRole`. Provider při změně tokenu upozorní `AuthorizeView` na nový stav. Komponenty role používají pro zobrazení webu. Server autorizuje operace z ověřeného access tokenu.
 

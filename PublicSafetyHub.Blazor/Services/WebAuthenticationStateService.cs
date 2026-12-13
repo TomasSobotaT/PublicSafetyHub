@@ -6,12 +6,12 @@ using PublicSafetyHub.Blazor.Services.Interfaces;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class WebAuthenticationStateProvider : AuthenticationStateProvider, IDisposable
+public sealed class WebAuthenticationStateService : AuthenticationStateProvider, IDisposable
 {
     private const string RoleClaimType = "role";
     private readonly IAuthService authService;
 
-    public WebAuthenticationStateProvider(IAuthService authService)
+    public WebAuthenticationStateService(IAuthService authService)
     {
         this.authService = authService;
         authService.AccessTokenChanged += OnAccessTokenChanged;

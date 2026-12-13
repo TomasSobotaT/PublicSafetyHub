@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using Microsoft.JSInterop;
 using PublicSafetyHub.Blazor.Helpers;
+using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 using PublicSafetyHub.Models.Auth.Responses;
 
@@ -70,7 +71,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         return transaction;
     }
 
-    public async Task<Uri> SubmitWebLoginAsync(string transactionId, string email, string password)
+    public async Task<WebLoginResult> SubmitWebLoginAsync(string transactionId, string email, string password)
     {
         var loginParameters = new Dictionary<string, string>
         {
@@ -100,14 +101,15 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         if ((int)status >= 400)
         {
             var errorBody = await response.InvokeAsync<string>("text");
-            throw ApiResponseException.FromBody(status, errorBody);
+            var message = ApiErrorHelper.GetMessage(errorBody);
+            return new WebLoginResult(Callback: null, ErrorMessage: message);
         }
 
         var responseUrl = await jsRuntime.InvokeAsync<string>("Reflect.get", response, "url");
 
         if (TryGetWebLoginCallback(responseUrl, out var callback))
         {
-            return callback;
+            return new WebLoginResult(Callback: callback, ErrorMessage: null);
         }
 
         throw new HttpRequestException("Host nevrátil očekávanou návratovou adresu přihlášení.");

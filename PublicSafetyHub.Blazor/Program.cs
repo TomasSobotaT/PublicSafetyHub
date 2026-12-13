@@ -14,7 +14,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IToastService, ToastService>();
 
 builder.Services.AddAuthorizationCore();
-builder.Services.AddScoped<AuthenticationStateProvider, WebAuthenticationStateProvider>();
+builder.Services.AddScoped<AuthenticationStateProvider, WebAuthenticationStateService>();
 builder.Services.AddCascadingAuthenticationState();
 
 await builder.Build().RunAsync();

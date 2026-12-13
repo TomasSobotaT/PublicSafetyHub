@@ -1,3 +1,5 @@
+using PublicSafetyHub.Blazor.Errors;
+
 namespace PublicSafetyHub.Blazor.Helpers;
 
 public static class ApiResponseExtensions
@@ -12,7 +14,8 @@ public static class ApiResponseExtensions
             }
 
             var responseBody = await response.Content.ReadAsStringAsync();
-            throw ApiResponseException.FromBody(response.StatusCode, responseBody);
+            var message = ApiErrorHelper.GetMessage(responseBody);
+            throw new ApiResponseException(response.StatusCode, message);
         }
     }
 }

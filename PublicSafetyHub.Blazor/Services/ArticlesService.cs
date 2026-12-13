@@ -1,8 +1,8 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 using PublicSafetyHub.Models.Articles;
-using PublicSafetyHub.Models.Blazor;
 
 namespace PublicSafetyHub.Blazor.Services;
 

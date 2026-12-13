@@ -1,18 +1,12 @@
-using System.Net;
 using System.Text.Json;
 
 namespace PublicSafetyHub.Blazor.Helpers;
 
-public sealed class ApiResponseException : HttpRequestException
+public static class ApiErrorHelper
 {
-    private ApiResponseException(HttpStatusCode statusCode, string message) : base(message, null, statusCode)
+    public static string GetMessage(string responseBody)
     {
-    }
-
-    public static ApiResponseException FromBody(HttpStatusCode statusCode, string responseBody)
-    {
-        var message = ReadMessage(responseBody) ?? "Došlo k chybě.";
-        return new ApiResponseException(statusCode, message);
+        return ReadMessage(responseBody) ?? "Došlo k chybě.";
     }
 
     private static string ReadMessage(string responseBody)

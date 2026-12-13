@@ -2,7 +2,7 @@
 @using System.Text.Json
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
-@using PublicSafetyHub.Blazor.Helpers
+@using PublicSafetyHub.Blazor.Errors
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
@@ -88,6 +88,7 @@
         {
             var transaction = await AuthService.PrepareWebAuthorizationAsync();
             transactionId = transaction.TransactionId;
+            newTransaction = false;
         }
         catch (ApiResponseException exception)
         {
@@ -118,18 +119,23 @@
         {
             if (newTransaction)
             {
-                var transaction = await AuthService.PrepareWebAuthorizationAsync();
-                transactionId = transaction.TransactionId;
+                await PrepareAuthorizationAsync();
+                if (transactionId is null)
+                {
+                    return;
+                }
             }
 
             newTransaction = true;
-            var callback = await AuthService.SubmitWebLoginAsync(transactionId, email, password);
+            var result = await AuthService.SubmitWebLoginAsync(transactionId, email, password);
 
-            Navigation.NavigateTo(callback.AbsoluteUri);
-        }
-        catch (ApiResponseException exception)
-        {
-            ToastService.ShowError(exception.Message);
+            if (result.Callback is null)
+            {
+                ToastService.ShowError(result.ErrorMessage);
+                return;
+            }
+
+            Navigation.NavigateTo(result.Callback.AbsoluteUri);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {

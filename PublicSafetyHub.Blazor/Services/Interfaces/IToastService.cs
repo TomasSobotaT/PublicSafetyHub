@@ -1,3 +1,5 @@
+using PublicSafetyHub.Blazor.Models;
+
 namespace PublicSafetyHub.Blazor.Services.Interfaces;
 
 public interface IToastService
