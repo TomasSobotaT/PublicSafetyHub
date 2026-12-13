@@ -68,7 +68,7 @@ public sealed class WebSessionHandler(IDataProtectionProvider dataProtectionProv
 
     private async Task<string> RenewSessionAsync(HttpRequest request, string protectedRefreshToken, string authorizationId, DateTimeOffset expiresAt)
     {
-        var sessionId = request.Cookies[WebSessionHttpHelper.CookieName];
+        var sessionId = WebSessionHttpHelper.GetSessionId(request);
         var refreshCompleted = await webSessionService.CompleteRefreshWebSessionAsync(protectedRefreshToken, authorizationId, expiresAt);
         return refreshCompleted ? sessionId : null;
     }

@@ -118,7 +118,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             return ResultHelper.Forbidden("Invalid request origin.");
         }
 
-        var sessionId = Request.Cookies[WebSessionHttpHelper.CookieName];
+        var sessionId = WebSessionHttpHelper.GetSessionId(Request);
         var result = await webSessionService.LogoutWebSessionAsync(sessionId);
 
         if (result.IsSuccess)

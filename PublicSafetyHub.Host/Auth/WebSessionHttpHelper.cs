@@ -2,9 +2,13 @@ namespace PublicSafetyHub.Host.Auth;
 
 internal static class WebSessionHttpHelper
 {
-    public const string CookieName = "__Secure-PublicSafetyHub-WebSession";
-    public const string RefreshPath = "/api/v1/auth/web/refresh";
-    public const string VersionedRefreshPath = "/api/v1.0/auth/web/refresh";
+    private const string CookieName = "__Secure-PublicSafetyHub-WebSession";
+    private const string VersionedCookieName = "__Secure-PublicSafetyHub-WebSession-v1.0";
+    private const string SessionPath = "/api/v1/auth/web";
+    private const string VersionedSessionPath = "/api/v1.0/auth/web";
+
+    public const string RefreshPath = SessionPath + "/refresh";
+    public const string VersionedRefreshPath = VersionedSessionPath + "/refresh";
     public const string TokenProtectionPurpose = "PublicSafetyHub.WebSession.RefreshToken";
 
     public static bool IsRefreshPath(PathString path)
@@ -23,24 +27,32 @@ internal static class WebSessionHttpHelper
 
     public static void AppendSessionCookie(HttpResponse response, string sessionId, DateTimeOffset expiresAt)
     {
-        var options = CreateSessionCookieOptions();
-        options.Expires = expiresAt;
-        response.Cookies.Append(CookieName, sessionId, options);
+        // Prohlížeč posílá cookie jen pod její cestou. Obě varianty URL přitom patří k jedné relaci.
+        response.Cookies.Append(CookieName, sessionId, CreateSessionCookieOptions(SessionPath, expiresAt));
+        response.Cookies.Append(VersionedCookieName, sessionId, CreateSessionCookieOptions(VersionedSessionPath, expiresAt));
+    }
+
+    public static string GetSessionId(HttpRequest request)
+    {
+        var cookieName = request.Path.StartsWithSegments(VersionedSessionPath) ? VersionedCookieName : CookieName;
+        return request.Cookies[cookieName];
     }
 
     public static void DeleteSessionCookie(HttpResponse response)
     {
-        response.Cookies.Delete(CookieName, CreateSessionCookieOptions());
+        response.Cookies.Delete(CookieName, CreateSessionCookieOptions(SessionPath));
+        response.Cookies.Delete(VersionedCookieName, CreateSessionCookieOptions(VersionedSessionPath));
     }
 
-    private static CookieOptions CreateSessionCookieOptions()
+    private static CookieOptions CreateSessionCookieOptions(string path, DateTimeOffset? expiresAt = null)
     {
         return new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Path = "/api/v1/auth/web"
+            Path = path,
+            Expires = expiresAt
         };
     }
 }

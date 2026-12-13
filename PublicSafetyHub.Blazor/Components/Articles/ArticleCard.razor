@@ -31,7 +31,7 @@
             <p class="article-content" id="@contentId">@(isExpanded ? articleContent : articlePreview)</p>
         }
 
-        @if (hasPreview || sourceUrl is null)
+        @if (hasPreview || sourceUrl is not null)
         {
             <div class="article-actions">
                 @if (hasPreview)
@@ -43,7 +43,7 @@
                     </button>
                 }
 
-                @if (sourceUrl is null)
+                @if (sourceUrl is not null)
                 {
                     <a href="@sourceUrl" target="_blank" rel="noopener noreferrer">
                         Na zdroj <span aria-hidden="true">↗</span><span class="visually-hidden"> (otevře se v nové kartě nebo okně)</span>
