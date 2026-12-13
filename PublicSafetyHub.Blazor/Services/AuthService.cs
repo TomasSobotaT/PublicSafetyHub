@@ -13,26 +13,33 @@ public sealed class AuthService(HttpClient httpClient) : IAuthService, IDisposab
     private readonly SemaphoreSlim sessionLock = new(1, 1);
     private string accessToken;
     private DateTimeOffset accessTokenExpiresAt;
+    public event Action AccessTokenChanged;
+
+    public string GetCachedAccessToken()
+    {
+        return DateTimeOffset.UtcNow < accessTokenExpiresAt ? accessToken : null;
+    }
 
     public async Task<string> GetAccessTokenAsync()
     {
         await sessionLock.WaitAsync();
+        var previousAccessToken = accessToken;
 
         try
         {
-            return DateTimeOffset.UtcNow < accessTokenExpiresAt
-                ? accessToken
-                : await RefreshAccessTokenAsync();
+            return GetCachedAccessToken() ?? await RefreshAccessTokenAsync();
         }
         finally
         {
             sessionLock.Release();
+            NotifyAccessTokenChange(previousAccessToken);
         }
     }
 
     public async Task LogoutAsync()
     {
         await sessionLock.WaitAsync();
+        var previousAccessToken = accessToken;
 
         try
         {
@@ -46,6 +53,7 @@ public sealed class AuthService(HttpClient httpClient) : IAuthService, IDisposab
         finally
         {
             sessionLock.Release();
+            NotifyAccessTokenChange(previousAccessToken);
         }
     }
 
@@ -56,6 +64,9 @@ public sealed class AuthService(HttpClient httpClient) : IAuthService, IDisposab
 
     private async Task<string> RefreshAccessTokenAsync()
     {
+        accessToken = null;
+        accessTokenExpiresAt = default;
+
         using var request = CreateSessionRequest($"{WebAuthPath}refresh");
         request.Content = new FormUrlEncodedContent([]);
         var refreshStartedAt = DateTimeOffset.UtcNow;
@@ -67,8 +78,6 @@ public sealed class AuthService(HttpClient httpClient) : IAuthService, IDisposab
 
             if (error?.Error == "invalid_grant")
             {
-                accessToken = null;
-                accessTokenExpiresAt = default;
                 return null;
             }
         }
@@ -86,6 +95,14 @@ public sealed class AuthService(HttpClient httpClient) : IAuthService, IDisposab
         accessToken = accessTokenExpiresAt > DateTimeOffset.UtcNow ? token.AccessToken : null;
 
         return accessToken;
+    }
+
+    private void NotifyAccessTokenChange(string previousAccessToken)
+    {
+        if (previousAccessToken != accessToken)
+        {
+            AccessTokenChanged?.Invoke();
+        }
     }
 
     private static HttpRequestMessage CreateSessionRequest(string path)
