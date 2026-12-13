@@ -52,7 +52,7 @@
                     <span>Přihlásit se</span>
                 }
             </button>
-            @if (emailConfirmationRequired || ConfirmationStatus == EmailConfirmationStatus.Invalid)
+            @if (loginRejected || ConfirmationStatus == EmailConfirmationStatus.Invalid)
             {
                 <button class="btn btn-outline-primary auth-resend" type="button" disabled="@IsFormBusy"
                         @onclick="ResendEmailConfirmationAsync">
@@ -80,7 +80,7 @@
     private bool isPreparing;
     private bool isSubmitting;
     private bool isResendingConfirmation;
-    private bool emailConfirmationRequired;
+    private bool loginRejected;
     private bool newTransaction;
     private string transactionId;
     private string email;
@@ -166,7 +166,9 @@
 
             if (result.Callback is null)
             {
-                emailConfirmationRequired = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
+                // Nový odkaz si lze vyžádat i po obecném odmítnutí přihlášení, bez ověření hesla.
+                loginRejected = true;
+                var emailConfirmationRequired = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
                 var message = emailConfirmationRequired ? "Před přihlášením potvrďte svůj e-mail." : result.ErrorMessage;
                 ToastService.ShowError(message);
                 return;
@@ -207,7 +209,10 @@
         }
         catch (ApiResponseException exception)
         {
-            ToastService.ShowError(exception.Message);
+            var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
+                ? "Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později."
+                : exception.Message;
+            ToastService.ShowError(message);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {

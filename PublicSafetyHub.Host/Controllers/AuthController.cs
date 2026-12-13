@@ -68,6 +68,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [RequestSizeLimit(4096)]
     [ResponseCache(NoStore = true)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> ResendEmailConfirmationAsync([FromBody] ResendEmailConfirmationRequest request)
     {
         var result = await authService.ResendEmailConfirmationAsync(request);

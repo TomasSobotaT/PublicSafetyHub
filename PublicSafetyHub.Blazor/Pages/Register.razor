@@ -19,17 +19,6 @@
             @if (confirmationEmailFailed)
             {
                 <p class="mb-0">Účet je vytvořený. Potvrzovací e-mail se možná nepodařilo odeslat. Pokud nedorazí, vyžádejte si nový.</p>
-                <button class="btn btn-outline-primary auth-resend" type="button" disabled="@isResending"@onclick="ResendConfirmationAsync">
-                    @if (isResending)
-                    {
-                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span class="visually-hidden">Odesílám žádost…</span>
-                    }
-                    else
-                    {
-                        <span>Poslat potvrzovací e-mail znovu</span>
-                    }
-                </button>
             }
             else
             {
@@ -44,21 +33,21 @@
             <div>
                 <label class="form-label" for="register-email">E-mail</label>
                 <input class="form-control" id="register-email" name="email" type="email" autocomplete="username"
-                       @bind="registration.Email" @bind:event="oninput" disabled="@isSubmitting" maxlength="256" required />
+                       @bind="registration.Email" @bind:event="oninput" disabled="@IsFormBusy" maxlength="256" required />
             </div>
             <div>
                 <label class="form-label" for="register-password">Heslo</label>
                 <input class="form-control" id="register-password" name="password" type="password" autocomplete="new-password"
-                       @bind="registration.Password" @bind:event="oninput" disabled="@isSubmitting"
+                       @bind="registration.Password" @bind:event="oninput" disabled="@IsFormBusy"
                        aria-describedby="register-password-hint" minlength="12" maxlength="128" required />
                 <div class="form-text" id="register-password-hint">Alespoň 12 znaků, malé a velké písmeno, číslice a speciální znak.</div>
             </div>
             <div>
                 <label class="form-label" for="register-confirm-password">Potvrzení hesla</label>
                 <input class="form-control" id="register-confirm-password" name="confirm_password" type="password" autocomplete="new-password"
-                       @bind="registration.ConfirmPassword" @bind:event="oninput" disabled="@isSubmitting" maxlength="128" required />
+                       @bind="registration.ConfirmPassword" @bind:event="oninput" disabled="@IsFormBusy" maxlength="128" required />
             </div>
-            <button class="btn auth-submit" type="submit" disabled="@isSubmitting">
+            <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">
                 @if (isSubmitting)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -72,6 +61,22 @@
             <a href="prihlaseni">Už mám účet</a>
         </form>
     }
+
+    @if (confirmationEmailFailed || emailAlreadyRegistered)
+    {
+        <button class="btn btn-outline-primary auth-resend mt-3 w-100" type="button" disabled="@IsFormBusy"
+                @onclick="ResendConfirmationAsync">
+            @if (isResending)
+            {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span class="visually-hidden">Odesílám žádost…</span>
+            }
+            else
+            {
+                <span>Poslat potvrzovací e-mail znovu</span>
+            }
+        </button>
+    }
 </section>
 
 @code {
@@ -80,10 +85,13 @@
     private bool isResending;
     private bool accountCreated;
     private bool confirmationEmailFailed;
+    private bool emailAlreadyRegistered;
+
+    private bool IsFormBusy => isSubmitting || isResending;
 
     private async Task SubmitAsync()
     {
-        if (isSubmitting || accountCreated)
+        if (IsFormBusy || accountCreated)
         {
             return;
         }
@@ -97,6 +105,7 @@
         }
 
         isSubmitting = true;
+        emailAlreadyRegistered = false;
         registration.Email = registration.Email.Trim();
         try
         {
@@ -108,6 +117,11 @@
         {
             ShowAccountCreated(confirmationFailed: true);
             ToastService.ShowError("Odeslání potvrzovacího e-mailu se nepodařilo ověřit.");
+        }
+        catch (ApiResponseException exception) when (exception.Code == EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode)
+        {
+            emailAlreadyRegistered = true;
+            ToastService.ShowError("Účet s tímto e-mailem už existuje.");
         }
         catch (ApiResponseException exception)
         {
@@ -134,8 +148,14 @@
 
     private async Task ResendConfirmationAsync()
     {
-        if (isResending)
+        if (IsFormBusy)
         {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(registration.Email))
+        {
+            ToastService.ShowError("Zadejte e-mail, který jste použili při registraci.");
             return;
         }
 
@@ -147,7 +167,10 @@
         }
         catch (ApiResponseException exception)
         {
-            ToastService.ShowError(exception.Message);
+            var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
+                ? "Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později."
+                : exception.Message;
+            ToastService.ShowError(message);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {

@@ -2,7 +2,7 @@ namespace PublicSafetyHub.Base.Results;
 
 public static class ResultHelper
 {
-    public static ApplicationError Validation(string message) => new(ErrorType.Validation, message);
+    public static ApplicationError Validation(string message, string code = null) => new(ErrorType.Validation, message, code);
 
     public static ApplicationError Unauthorized(string message) => new(ErrorType.Unauthorized, message);
 

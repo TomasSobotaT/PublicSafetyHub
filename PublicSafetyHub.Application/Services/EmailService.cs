@@ -38,7 +38,7 @@ public class EmailService(
 
         logger.LogWarning("Confirmation email for user {UserId} could not be confirmed by SMTP. Status: {Status}.", user.Id, sendStatus);
 
-        return ResultHelper.Unavailable("Your account was created, but sending the confirmation email could not be verified.", EmailConfirmationStatus.SendFailedErrorCode);
+        return ResultHelper.Unavailable("Sending the confirmation email could not be verified. Please try again later.", EmailConfirmationStatus.SendFailedErrorCode);
     }
 
     private async Task<string> CreateEmailConfirmationUrlAsync(UserEntity user)

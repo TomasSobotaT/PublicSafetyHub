@@ -145,7 +145,7 @@ public class AuthService(
 
         if (emailExists)
         {
-            return ResultHelper.Validation("An account with this email already exists.");
+            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
         var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
@@ -201,7 +201,7 @@ public class AuthService(
 
         if (rateLimitLease.IsAcquired)
         {
-            await emailService.SendEmailConfirmationAsync(user);
+            return await emailService.SendEmailConfirmationAsync(user);
         }
 
         return NoValueResult.Value;
@@ -423,7 +423,7 @@ public class AuthService(
     {
         if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
         {
-            return ResultHelper.Validation("An account with this email already exists.");
+            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
         if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))
