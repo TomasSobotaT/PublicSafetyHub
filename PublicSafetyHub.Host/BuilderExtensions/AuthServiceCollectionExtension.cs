@@ -27,8 +27,7 @@ public static class AuthServiceCollectionExtension
             if (environment.IsProduction())
             {
                 var keysPath = Path.Combine(environment.ContentRootPath, "..", "private", "keys");
-                dataProtection.SetApplicationName("PublicSafetyHub")
-                    .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+                dataProtection.SetApplicationName("PublicSafetyHub").PersistKeysToFileSystem(new DirectoryInfo(keysPath));
             }
 
             services.AddIdentityCore<UserEntity>(options =>
