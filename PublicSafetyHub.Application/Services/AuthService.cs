@@ -29,7 +29,8 @@ public class AuthService(
     IValidator<RegisterUserRequest> registerUserRequestValidator,
     IValidator<DeleteUserRequest> deleteUserRequestValidator,
     IAuthOptions authOptions,
-    IAuthTransactionService authTransactionService)
+    IAuthTransactionService authTransactionService,
+    IEmailService emailService)
     : IAuthService
 {
     public ApplicationResult<AuthorizationFlowResult> PrepareAuthorization()
@@ -148,7 +149,7 @@ public class AuthService(
             return MapIdentityErrors(result);
         }
 
-        return NoValueResult.Value;
+        return await emailService.SendEmailConfirmationAsync(user);
     }
 
     public async Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode)

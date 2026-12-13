@@ -44,6 +44,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> AuthorizeAsync()
     {
         var result = await authService.AuthorizeAsync();

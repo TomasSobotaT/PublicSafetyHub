@@ -54,10 +54,10 @@ Při `intent=register` server vytvoří účet s `EmailConfirmed = false` a vrá
 
 ### Povinné potvrzení e-mailu při registraci
 
-Host registruje token providery Identity a obsluhuje `GET /api/v1/auth/confirm-email?userId=…&code=…`. Parametr `code` obsahuje token Identity zakódovaný jako Base64URL z jeho UTF-8 bajtů. Identity ověří účel, platnost a vazbu tokenu na účet. Host přesměruje na `/prihlaseni` s výsledným stavem pro toast. Vytvoření odkazu pro odeslání a vynucení potvrzené adresy při přihlášení jsou navazující kroky.
+Host registruje token providery Identity a obsluhuje `GET /api/v1/auth/confirm-email?userId=…&confirmationCode=…`. Parametr `confirmationCode` obsahuje token Identity zakódovaný jako Base64URL z jeho UTF-8 bajtů. Identity ověří účel, platnost a vazbu tokenu na účet. Host přesměruje na `/prihlaseni` s výsledným stavem pro toast.
 
-1. Po registraci vznikne účet s nepotvrzeným e-mailem a uživatel dostane časově omezený potvrzovací odkaz. Registrační obrazovka ho vyzve ke kontrole pošty.
-2. Dokud e-mail není potvrzený, server při místním přihlášení nevydá autorizační kód ani tokeny.
+1. Po uložení nepotvrzeného účtu `EmailService` vytvoří časově omezený odkaz z `AuthOptions:Issuer` a předá zprávu existujícímu SMTP odesílání. Registrace vrátí úspěch po přijetí zprávy SMTP serverem. Při neúspěšném nebo nejasném odeslání vrátí HTTP 503 a účet zůstane uložený. Opětovné odeslání potvrzovacího e-mailu zatím chybí.
+2. Navazující krok vynutí potvrzený e-mail před vydáním autorizačního kódu při místním přihlášení.
 3. Po potvrzení adresy může uživatel zahájit nové přihlášení. Potvrzovací odkaz má vlastní token. Původní krátkodobá OAuth transakce byla spotřebována při odeslání registrace.
 
 Při validační chybě server vrátí `ProblemDetails`. Nový pokus vyžaduje novou transakci z GET. Kontrola obsazeného e-mailu zahrnuje i smazané účty. Registraci obsluhuje soukromá metoda `AuthService` v rozpracované autorizaci s `intent=register`.

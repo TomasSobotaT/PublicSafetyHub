@@ -75,6 +75,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IImapClient, ImapClient>();
 
             services.TryAddScoped<IAuthService, AuthService>();
+            services.TryAddScoped<IEmailService, EmailService>();
             services.TryAddScoped<IWebSessionService, WebSessionService>();
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
