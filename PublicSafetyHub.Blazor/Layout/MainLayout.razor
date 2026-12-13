@@ -1,4 +1,11 @@
 @inherits LayoutComponentBase
+@using System.Text.Json
+@using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject IAuthService AuthService
+@inject ILogger<MainLayout> Logger
+
+<ToastOutlet />
 
 <div class="site-layout">
     <div class="site-top">
@@ -12,3 +19,17 @@
 
     <Footer />
 </div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await AuthService.GetAccessTokenAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            Logger.LogWarning(exception, "Webovou relaci se nepodařilo obnovit.");
+        }
+    }
+}

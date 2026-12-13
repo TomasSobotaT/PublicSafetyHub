@@ -1,0 +1,41 @@
+@using PublicSafetyHub.Blazor.Enums
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject IToastService ToastService
+@implements IDisposable
+
+<div class="toast-outlet" aria-live="polite" aria-atomic="true">
+    @if (ToastService.Current is { } message)
+    {
+        var (cssClass, label, icon) = GetAppearance(message.Kind);
+
+        <div class="site-toast @cssClass">
+            <span class="site-toast-icon" aria-hidden="true">@icon</span>
+            <div class="site-toast-content">
+                <span class="visually-hidden">@label</span>
+                <p>@message.Text</p>
+            </div>
+            <button type="button" class="site-toast-close" aria-label="Zavřít oznámení" @onclick="ToastService.Dismiss">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        ToastService.Changed += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        ToastService.Changed -= StateHasChanged;
+    }
+
+    private static (string CssClass, string Label, string Icon) GetAppearance(ToastKind kind) => kind switch
+    {
+        ToastKind.Error => ("site-toast-error", "Chyba", "!"),
+        ToastKind.Success => ("site-toast-success", "Hotovo", "✓"),
+        _ => ("site-toast-information", "Informace", "i")
+    };
+}

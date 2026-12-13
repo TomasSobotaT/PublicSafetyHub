@@ -29,12 +29,12 @@ public abstract class BaseRepository<TEntity, T>(DbContext dbContext) : IBaseRep
 
     public virtual async Task<TEntity> GetAsync(T id)
     {
-        return await GetQueryable().AsNoTracking().FirstOrDefaultAsync(entity => entity.Id.Equals(id));
+        return await GetQueryable().FirstOrDefaultAsync(entity => entity.Id.Equals(id));
     }
 
     public virtual async Task<List<TEntity>> GetAllAsync(ISpecification<TEntity> specification = null)
     {
-        var query = ApplySpecification(GetQueryable().AsNoTracking().OrderBy(entity => entity.Id), specification);
+        var query = ApplySpecification(GetQueryable().OrderBy(entity => entity.Id), specification);
 
         return await query.ToListAsync();
     }

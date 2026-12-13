@@ -34,7 +34,8 @@ public sealed class WebSessionRefreshRequestHandler(IAuthOptions authOptions, ID
             return;
         }
 
-        var protectedRefreshToken = await webSessionService.StartRefreshWebSessionAsync(httpRequest.Cookies[WebSessionHttpHelper.CookieName]);
+        var sessionId = WebSessionHttpHelper.GetSessionId(httpRequest);
+        var protectedRefreshToken = await webSessionService.StartRefreshWebSessionAsync(sessionId);
         if (protectedRefreshToken is null)
         {
             context.Reject(OpenIddictConstants.Errors.InvalidGrant, "Invalid or expired web session.");

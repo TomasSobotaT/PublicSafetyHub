@@ -1,4 +1,4 @@
-namespace PublicSafetyHub.Models.Blazor;
+namespace PublicSafetyHub.Blazor.Models;
 
 public class ApiPagedResult<T>
 {

@@ -11,6 +11,10 @@ public interface IAuthService
 
     Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync();
 
+    Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode);
+
+    Task<ApplicationResult<NoValueResult>> ResendEmailConfirmationAsync(ResendEmailConfirmationRequest request);
+
     Task<ApplicationResult<ClaimsPrincipal>> LoginAsync(string email, string password, string clientId, IEnumerable<string> scopes);
 
     Task<ApplicationResult<ClaimsPrincipal>> RefreshAsync(ClaimsPrincipal principal, IEnumerable<string> scopes);

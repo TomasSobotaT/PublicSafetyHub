@@ -1,0 +1,66 @@
+.auth-panel {
+    inline-size: min(calc(100% - 2rem), 28rem);
+    margin: clamp(2rem, 6vw, 4rem) auto;
+    padding: clamp(1.25rem, 5vw, 2rem);
+    border: 1px solid #d5dce7;
+    border-block-start: 3px solid var(--color-accent);
+    border-radius: .5rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+}
+
+.auth-panel h1 {
+    margin: 0 0 1.5rem;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+    font-weight: 700;
+}
+
+.auth-form {
+    display: grid;
+    gap: 1rem;
+}
+
+.auth-form .form-label {
+    margin-block-end: .375rem;
+    font-weight: 600;
+}
+
+.auth-form .form-control,
+.auth-submit,
+.auth-resend {
+    min-block-size: 2.75rem;
+}
+
+.auth-submit:disabled {
+    background: var(--color-accent);
+    color: var(--color-on-brand);
+}
+
+.auth-form .form-control:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 .1875rem #0062b526;
+}
+
+.auth-submit {
+    inline-size: 100%;
+    background: var(--color-accent);
+    color: var(--color-on-brand);
+    font-weight: 600;
+}
+
+.auth-submit:hover,
+.auth-submit:focus-visible {
+    background: #004b91;
+    color: var(--color-on-brand);
+}
+
+.auth-submit:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+}
+
+.auth-loading {
+    display: grid;
+    min-block-size: 6rem;
+    place-items: center;
+}

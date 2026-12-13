@@ -1,10 +1,62 @@
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject NavigationManager Navigation
+@inject IAuthService AuthService
+@inject IToastService ToastService
+
 <div class="account-menu">
     <button class="account-toggle" type="button" aria-label="Uživatelské menu" popovertarget="account-menu-panel">
         <span class="account-icon" aria-hidden="true"></span>
     </button>
 
     <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="Uživatelský účet" role="group">
-        <button class="account-action" type="button" disabled>Přihlásit se</button>
-        <button class="account-action" type="button" disabled>Registrovat se</button>
+        <AuthorizeView>
+            <Authorized>
+                <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
+                        disabled="@isLoggingOut" @onclick="LogoutAsync">Odhlásit se</button>
+            </Authorized>
+            <NotAuthorized>
+                <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
+                        @onclick="OpenLogin">Přihlásit se</button>
+                <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
+                        @onclick="OpenRegistration">Registrovat se</button>
+            </NotAuthorized>
+        </AuthorizeView>
     </div>
 </div>
+
+@code {
+    private bool isLoggingOut;
+
+    private void OpenLogin()
+    {
+        Navigation.NavigateTo("prihlaseni");
+    }
+
+    private void OpenRegistration()
+    {
+        Navigation.NavigateTo("registrace");
+    }
+
+    private async Task LogoutAsync()
+    {
+        if (isLoggingOut)
+        {
+            return;
+        }
+
+        isLoggingOut = true;
+
+        try
+        {
+            await AuthService.LogoutAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            ToastService.ShowError("Odhlášení se nepodařilo. Zkuste to znovu.");
+        }
+        finally
+        {
+            isLoggingOut = false;
+        }
+    }
+}

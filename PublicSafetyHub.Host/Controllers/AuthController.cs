@@ -44,10 +44,35 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> AuthorizeAsync()
     {
         var result = await authService.AuthorizeAsync();
         return result.ToOpenIddictActionResult();
+    }
+
+    [AllowAnonymous]
+    [HttpGet("confirm-email")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    public async Task<IActionResult> ConfirmEmailAsync([FromQuery] string userId, [FromQuery] string confirmationCode)
+    {
+        var result = await authService.ConfirmEmailAsync(userId, confirmationCode);
+        var confirmationQueryValue = result.IsSuccess ? EmailConfirmationStatus.Confirmed : EmailConfirmationStatus.Invalid;
+        return LocalRedirect($"/prihlaseni?{EmailConfirmationStatus.QueryParameter}={confirmationQueryValue}");
+    }
+
+    [AllowAnonymous]
+    [HttpPost("resend-confirmation")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [ResponseCache(NoStore = true)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ResendEmailConfirmationAsync([FromBody] ResendEmailConfirmationRequest request)
+    {
+        var result = await authService.ResendEmailConfirmationAsync(request);
+        return result.ToActionResult();
     }
 
     [AllowAnonymous]
@@ -118,7 +143,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             return ResultHelper.Forbidden("Invalid request origin.");
         }
 
-        var sessionId = Request.Cookies[WebSessionHttpHelper.CookieName];
+        var sessionId = WebSessionHttpHelper.GetSessionId(Request);
         var result = await webSessionService.LogoutWebSessionAsync(sessionId);
 
         if (result.IsSuccess)

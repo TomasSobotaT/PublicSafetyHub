@@ -32,6 +32,7 @@ public static class DependencyInjectionExtension
         {
             services.RegisterConfigurations(configuration);
             services.AddUserContext();
+            services.RegisterLimiters();
             services.RegisterServices();
             services.RegisterTools();
             services.RegisterRepositories();
@@ -61,7 +62,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IHttpUserContext>(provider => provider.GetRequiredService<IUserContext>());
         }
 
-        private void RegisterServices()
+        private void RegisterLimiters()
         {
             services.TryAddSingleton<PartitionedRateLimiter<Guid>>(_ => PartitionedRateLimiter.Create<Guid, Guid>(
                 conversationId => RateLimitPartition.GetConcurrencyLimiter(conversationId, _ => new ConcurrencyLimiterOptions
@@ -71,10 +72,22 @@ public static class DependencyInjectionExtension
                     QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 })));
 
+            services.TryAddSingleton<PartitionedRateLimiter<int>>(_ => PartitionedRateLimiter.Create<int, int>(userId =>
+                RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = 1,
+                    Window = TimeSpan.FromMinutes(5),
+                    QueueLimit = 0
+                })));
+        }
+
+        private void RegisterServices()
+        {
             services.TryAddScoped<ISmtpClient, SmtpClient>();
             services.TryAddScoped<IImapClient, ImapClient>();
 
             services.TryAddScoped<IAuthService, AuthService>();
+            services.TryAddScoped<IEmailService, EmailService>();
             services.TryAddScoped<IWebSessionService, WebSessionService>();
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();

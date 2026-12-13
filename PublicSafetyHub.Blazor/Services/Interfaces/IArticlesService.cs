@@ -1,5 +1,5 @@
+using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Models.Articles;
-using PublicSafetyHub.Models.Blazor;
 
 namespace PublicSafetyHub.Blazor.Services.Interfaces;
 

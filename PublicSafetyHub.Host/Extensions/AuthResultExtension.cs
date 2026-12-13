@@ -28,6 +28,13 @@ public static class AuthResultExtension
             }
 
             var authorization = result.Value;
+
+            if (authorization.IsRegistrationCreated)
+            {
+                ApplicationResult<NoValueResult> registration = NoValueResult.Value;
+                return registration.ToActionResult();
+            }
+
             if (authorization.Error is not null || authorization.Principal is not null)
             {
                 return CreateProtocolResponse(authorization.Principal, authorization.Error, authorization.ErrorDescription);
@@ -36,6 +43,7 @@ public static class AuthResultExtension
             ApplicationResult<AuthorizationTransactionResponse> transaction = new AuthorizationTransactionResponse
             {
                 TransactionId = authorization.TransactionId
+
             };
             return transaction.ToActionResult();
         }
@@ -44,6 +52,7 @@ public static class AuthResultExtension
     private static IActionResult CreateProtocolResponse(ClaimsPrincipal principal, string error, string description)
     {
         const string scheme = OpenIddictServerAspNetCoreDefaults.AuthenticationScheme;
+
         if (error is null)
         {
             return new SignInResult(scheme, principal);

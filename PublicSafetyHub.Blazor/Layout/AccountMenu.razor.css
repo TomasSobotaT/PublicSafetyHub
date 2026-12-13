@@ -54,7 +54,7 @@
     padding: 0;
     border: 1px solid #d5d5df;
     border-radius: .375rem;
-    background: #fff;
+    background: var(--color-surface);
     color: var(--color-text);
     box-shadow: 0 .5rem 1.5rem #07153426;
 }
@@ -92,6 +92,16 @@
     color: #536076;
     font-weight: 600;
     text-align: start;
+}
+
+.account-action:enabled {
+    color: var(--color-text);
+}
+
+.account-action:enabled:hover,
+.account-action:enabled:focus-visible {
+    background: #edf5fc;
+    color: var(--color-accent);
 }
 
 .account-note {

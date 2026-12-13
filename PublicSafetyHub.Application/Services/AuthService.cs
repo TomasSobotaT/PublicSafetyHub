@@ -1,8 +1,10 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
-using AutoMapper;
+using System.Text;
+using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
@@ -12,8 +14,8 @@ using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Models.Auth.Requests;
+using PublicSafetyHub.Models.Auth.Responses;
 using static OpenIddict.Abstractions.OpenIddictConstants;
-using PublicSafetyHub.Models.Users;
 
 namespace PublicSafetyHub.Application.Services;
 
@@ -22,7 +24,6 @@ public class AuthService(
     SignInManager<UserEntity> signInManager,
     IUserRepository userRepository,
     IUnitOfWork unitOfWork,
-    IMapper mapper,
     IOpenIddictApplicationManager applicationManager,
     IOpenIddictAuthorizationManager authorizationManager,
     IOpenIddictTokenManager tokenManager,
@@ -30,14 +31,20 @@ public class AuthService(
     IValidator<RegisterUserRequest> registerUserRequestValidator,
     IValidator<DeleteUserRequest> deleteUserRequestValidator,
     IAuthOptions authOptions,
-    IAuthTransactionService authTransactionService)
+    IAuthTransactionService authTransactionService,
+    IEmailService emailService,
+    IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
+    PartitionedRateLimiter<int> emailConfirmationRateLimiter)
     : IAuthService
 {
     public ApplicationResult<AuthorizationFlowResult> PrepareAuthorization()
     {
         var request = httpUserContext.GetTokenRequest();
         var validation = ValidateAuthorizationRequest(request);
-        return validation is not null ? validation : CreateAuthorizationTransaction(request);
+
+        return validation is not null
+            ? validation
+            : CreateAuthorizationTransaction(request);
     }
 
     private AuthorizationFlowResult ValidateAuthorizationRequest(OpenIddictRequest request)
@@ -87,9 +94,7 @@ public class AuthService(
             return validation;
         }
 
-        var register = submission.Intent == "register";
-
-        if (register)
+        if (submission.Intent == "register")
         {
             var registration = await RegisterUserAsync(new RegisterUserRequest
             {
@@ -98,19 +103,16 @@ public class AuthService(
                 ConfirmPassword = submission.ConfirmPassword
             });
 
-            if (!registration.IsSuccess)
-            {
-                return registration.Error;
-            }
+            return registration.IsSuccess
+                ? AuthorizationFlowResult.RegistrationCreated()
+                : registration.Error;
         }
 
         var login = await LoginAsync(submission.Email, submission.Password, request.ClientId, request.GetScopes());
 
         if (!login.IsSuccess)
         {
-            return register
-                ? ResultHelper.Unauthorized("The account was created, but sign-in failed. Please try signing in.")
-                : login.Error;
+            return login.Error;
         }
 
         return AuthorizationFlowResult.Success(login.Value);
@@ -128,7 +130,7 @@ public class AuthService(
         return AuthorizationFlowResult.Interaction(id);
     }
 
-    private async Task<ApplicationResult<User>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
+    private async Task<ApplicationResult<NoValueResult>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
     {
         var validationResult = await registerUserRequestValidator.ValidateAsync(registerUserRequest);
 
@@ -143,10 +145,10 @@ public class AuthService(
 
         if (emailExists)
         {
-            return ResultHelper.Validation("An account with this email already exists.");
+            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
-        var user = new UserEntity { UserName = email, Email = email };
+        var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
         var result = await userRepository.CreateUserAsync(user, registerUserRequest.Password);
 
         if (!result.Succeeded)
@@ -154,7 +156,76 @@ public class AuthService(
             return MapIdentityErrors(result);
         }
 
-        return mapper.Map<User>(user);
+        return await emailService.SendEmailConfirmationAsync(user);
+    }
+
+    public async Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode)
+    {
+        const string invalidLinkMessage = "The email confirmation link is invalid or has expired.";
+
+        if (!int.TryParse(userId, out var parsedUserId) || parsedUserId <= 0 || !TryDecodeEmailConfirmationToken(confirmationCode, out var confirmationToken))
+        {
+            return ResultHelper.Validation(invalidLinkMessage);
+        }
+
+        var user = await userRepository.GetAsync(parsedUserId);
+
+        if (user is null || user.IsDeleted || user.IsBlocked)
+        {
+            return ResultHelper.Validation(invalidLinkMessage);
+        }
+
+        var result = await userManager.ConfirmEmailAsync(user, confirmationToken);
+
+        return result.Succeeded ? NoValueResult.Value : ResultHelper.Validation(invalidLinkMessage);
+    }
+
+    public async Task<ApplicationResult<NoValueResult>> ResendEmailConfirmationAsync(ResendEmailConfirmationRequest request)
+    {
+        var validation = await resendEmailConfirmationRequestValidator.ValidateAsync(request);
+
+        if (!validation.IsValid)
+        {
+            return ResultHelper.Validation(validation.Errors[0].ErrorMessage);
+        }
+
+        var normalizedEmail = userManager.NormalizeEmail(request.Email.Trim());
+        var user = await userRepository.GetUserByEmailAsync(normalizedEmail);
+
+        if (user is null || user.EmailConfirmed || user.IsDeleted || user.IsBlocked)
+        {
+            return NoValueResult.Value;
+        }
+
+        using var rateLimitLease = emailConfirmationRateLimiter.AttemptAcquire(user.Id);
+
+        if (rateLimitLease.IsAcquired)
+        {
+            return await emailService.SendEmailConfirmationAsync(user);
+        }
+
+        return NoValueResult.Value;
+    }
+
+    private static bool TryDecodeEmailConfirmationToken(string confirmationCode, out string confirmationToken)
+    {
+        confirmationToken = null;
+
+        if (string.IsNullOrWhiteSpace(confirmationCode))
+        {
+            return false;
+        }
+
+        try
+        {
+            var tokenBytes = WebEncoders.Base64UrlDecode(confirmationCode);
+            confirmationToken = Encoding.UTF8.GetString(tokenBytes);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     public async Task<ApplicationResult<ClaimsPrincipal>> LoginAsync(string email, string password, string clientId, IEnumerable<string> scopes)
@@ -177,6 +248,11 @@ public class AuthService(
         if (!result.Succeeded)
         {
             return ResultHelper.Unauthorized("Invalid credentials or session.");
+        }
+
+        if (!user.EmailConfirmed)
+        {
+            return ResultHelper.Forbidden("Confirm your email before signing in.", EmailConfirmationStatus.RequiredErrorCode);
         }
 
         var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");
@@ -347,7 +423,7 @@ public class AuthService(
     {
         if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
         {
-            return ResultHelper.Validation("An account with this email already exists.");
+            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
         if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))

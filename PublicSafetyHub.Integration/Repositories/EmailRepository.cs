@@ -17,9 +17,10 @@ public class EmailRepository(
     ISmtpClient smtpClient,
     IImapClient imapClient,
     IEmailOptions emailOptions,
-    ILogger<EmailRepository> logger) : IEmailRepository
+    ILogger<EmailRepository> logger)
+    : IEmailRepository
 {
-    public async Task<EmailSendStatus> SendEmailAsync(string to, string subject, string body)
+    public async Task<EmailSendStatus> SendEmailAsync(string to, string subject, string body, string htmlBody = null)
     {
         var smtpOptions = emailOptions.Smtp;
 
@@ -32,7 +33,8 @@ public class EmailRepository(
         message.From.Add(new MailboxAddress(smtpOptions.FromName, smtpOptions.FromAddress));
         message.To.Add(MailboxAddress.Parse(to));
         message.Subject = subject;
-        message.Body = new TextPart("plain") { Text = body };
+        var bodyBuilder = new BodyBuilder { TextBody = body, HtmlBody = htmlBody };
+        message.Body = bodyBuilder.ToMessageBody();
 
         smtpClient.Timeout = smtpOptions.TimeoutSeconds * 1000;
         var sendStarted = false;
@@ -118,7 +120,7 @@ public class EmailRepository(
                 {
                     var from = summary.Envelope?.From?.ToString() ?? string.Empty;
                     var subject = summary.Envelope?.Subject ?? string.Empty;
-                    // TODO make more independent
+
                     if (!from.Contains("mv.gov", StringComparison.OrdinalIgnoreCase) || !subject.Contains("HZSČR", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;

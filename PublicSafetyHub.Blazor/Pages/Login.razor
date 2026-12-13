@@ -1,0 +1,227 @@
+@page "/prihlaseni"
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Errors
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@using PublicSafetyHub.Models.Auth.Responses
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject IToastService ToastService
+@inject ILogger<Login> Logger
+
+<PageTitle>Přihlášení | Státní složky</PageTitle>
+
+<section class="auth-panel" aria-labelledby="login-title">
+    <h1 id="login-title">Přihlášení</h1>
+
+    @if (isPreparing)
+    {
+        <div class="auth-loading">
+            <LoadingIndicator Message="Připravuji přihlášení…" ShowMessage="false" />
+        </div>
+    }
+    else if (transactionId is null)
+    {
+        <button class="btn auth-submit" type="button" @onclick="RetryAuthorizationAsync">Zkusit znovu</button>
+    }
+    else
+    {
+        <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+
+            <div>
+                <label class="form-label" for="login-email">E-mail</label>
+                <input class="form-control" id="login-email" name="email" type="email" autocomplete="username"
+                       @bind="email" @bind:event="oninput" disabled="@IsFormBusy" required />
+            </div>
+
+            <div>
+                <label class="form-label" for="login-password">Heslo</label>
+                <PasswordField Id="login-password" name="password" autocomplete="current-password"
+                               @bind-Value="password" Disabled="@IsFormBusy" required />
+            </div>
+
+            <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">
+                @if (isSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span class="visually-hidden">Přihlašuji…</span>
+                }
+                else
+                {
+                    <span>Přihlásit se</span>
+                }
+            </button>
+            @if (loginRejected || ConfirmationStatus == EmailConfirmationStatus.Invalid)
+            {
+                <button class="btn btn-outline-primary auth-resend" type="button" disabled="@IsFormBusy"
+                        @onclick="ResendEmailConfirmationAsync">
+                    @if (isResendingConfirmation)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span class="visually-hidden">Odesílám žádost…</span>
+                    }
+                    else
+                    {
+                        <span>Poslat potvrzovací e-mail znovu</span>
+                    }
+                </button>
+            }
+        </form>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = EmailConfirmationStatus.QueryParameter)]
+    private string ConfirmationStatus { get; set; }
+
+    private bool IsFormBusy => isSubmitting || isResendingConfirmation;
+
+    private bool isPreparing;
+    private bool isSubmitting;
+    private bool isResendingConfirmation;
+    private bool loginRejected;
+    private bool newTransaction;
+    private string transactionId;
+    private string email;
+    private string password;
+
+
+    protected override Task OnInitializedAsync()
+    {
+        switch (ConfirmationStatus)
+        {
+            case EmailConfirmationStatus.Confirmed:
+                ToastService.ShowSuccess("E-mail byl potvrzen. Můžete se přihlásit.");
+                break;
+            case EmailConfirmationStatus.Invalid:
+                ToastService.ShowError("Potvrzovací odkaz je neplatný nebo vypršel.");
+                break;
+        }
+
+        return PrepareAuthorizationAsync();
+    }
+
+    private Task RetryAuthorizationAsync()
+    {
+        ToastService.Dismiss();
+        return PrepareAuthorizationAsync();
+    }
+
+    private async Task PrepareAuthorizationAsync()
+    {
+        if (isPreparing)
+        {
+            return;
+        }
+
+        isPreparing = true;
+        transactionId = null;
+
+        try
+        {
+            var transaction = await AuthService.PrepareWebAuthorizationAsync();
+            transactionId = transaction.TransactionId;
+            newTransaction = false;
+        }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se připravit přihlášení ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Přihlášení se nepodařilo připravit.");
+        }
+        finally
+        {
+            isPreparing = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (IsFormBusy || transactionId is null)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            if (newTransaction)
+            {
+                await PrepareAuthorizationAsync();
+
+                if (transactionId is null)
+                {
+                    return;
+                }
+            }
+
+            newTransaction = true;
+            var result = await AuthService.SubmitWebLoginAsync(transactionId, email, password);
+
+            if (result.Callback is null)
+            {
+                // Nový odkaz si lze vyžádat i po obecném odmítnutí přihlášení, bez ověření hesla.
+                loginRejected = true;
+                var emailConfirmationRequired = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
+                var message = emailConfirmationRequired ? "Před přihlášením potvrďte svůj e-mail." : result.ErrorMessage;
+                ToastService.ShowError(message);
+                return;
+            }
+
+            Navigation.NavigateTo(result.Callback.AbsoluteUri);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se odeslat přihlášení ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Přihlášení se nepodařilo dokončit. Zkuste to znovu.");
+        }
+        finally
+        {
+            password = string.Empty;
+            isSubmitting = false;
+        }
+    }
+
+    private async Task ResendEmailConfirmationAsync()
+    {
+        if (IsFormBusy)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            ToastService.ShowError("Zadejte e-mail, který jste použili při registraci.");
+            return;
+        }
+
+        isResendingConfirmation = true;
+        try
+        {
+            await AuthService.ResendEmailConfirmationAsync(email);
+            ToastService.ShowInfo("Pokud účet ještě čeká na potvrzení, zkontrolujte svou e-mailovou schránku.");
+        }
+        catch (ApiResponseException exception)
+        {
+            var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
+                ? "Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později."
+                : exception.Message;
+            ToastService.ShowError(message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se vyžádat potvrzovací e-mail ({ErrorType}).", exception.GetType().Name);
+            ToastService.ShowError("Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.");
+        }
+        finally
+        {
+            isResendingConfirmation = false;
+        }
+    }
+}
