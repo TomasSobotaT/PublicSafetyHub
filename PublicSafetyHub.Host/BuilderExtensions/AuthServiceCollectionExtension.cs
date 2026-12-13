@@ -44,6 +44,7 @@ public static class AuthServiceCollectionExtension
             })
             .AddRoles<IdentityRole<int>>()
             .AddSignInManager()
+            .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<PublicSafetyHubDbContext>();
 
             services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);

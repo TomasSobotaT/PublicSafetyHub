@@ -54,7 +54,7 @@ Při `intent=register` server vytvoří účet s `EmailConfirmed = false` a vrá
 
 ### Povinné potvrzení e-mailu při registraci
 
-Odeslání odkazu, jeho ověření a vynucení potvrzené adresy při přihlášení jsou navazující kroky.
+Host registruje token providery Identity a obsluhuje `GET /api/v1/auth/confirm-email?userId=…&code=…`. Parametr `code` obsahuje token Identity zakódovaný jako Base64URL z jeho UTF-8 bajtů. Identity ověří účel, platnost a vazbu tokenu na účet. Host přesměruje na `/prihlaseni` s výsledným stavem pro toast. Vytvoření odkazu pro odeslání a vynucení potvrzené adresy při přihlášení jsou navazující kroky.
 
 1. Po registraci vznikne účet s nepotvrzeným e-mailem a uživatel dostane časově omezený potvrzovací odkaz. Registrační obrazovka ho vyzve ke kontrole pošty.
 2. Dokud e-mail není potvrzený, server při místním přihlášení nevydá autorizační kód ani tokeny.

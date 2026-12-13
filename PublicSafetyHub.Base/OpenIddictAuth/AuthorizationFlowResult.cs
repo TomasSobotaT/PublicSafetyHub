@@ -27,5 +27,6 @@ public class AuthorizationFlowResult
     public static AuthorizationFlowResult Success(ClaimsPrincipal principal) => new(principal, null, null, null);
 
     public static AuthorizationFlowResult Failure(string error, string description) => new(null, error, description, null);
+
     public static AuthorizationFlowResult RegistrationCreated() => new(null, null, null, null, isRegistrationCreated: true);
 }

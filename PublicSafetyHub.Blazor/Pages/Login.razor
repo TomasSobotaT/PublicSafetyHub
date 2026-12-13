@@ -4,6 +4,7 @@
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Errors
 @using PublicSafetyHub.Blazor.Services.Interfaces
+@using PublicSafetyHub.Models.Auth.Responses
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
 @inject IToastService ToastService
@@ -56,6 +57,9 @@
 </section>
 
 @code {
+    [SupplyParameterFromQuery(Name = EmailConfirmationStatus.QueryParameter)]
+    private string ConfirmationStatus { get; set; }
+
     private bool isPreparing;
     private bool isSubmitting;
     private bool newTransaction;
@@ -65,6 +69,16 @@
 
     protected override Task OnInitializedAsync()
     {
+        switch (ConfirmationStatus)
+        {
+            case EmailConfirmationStatus.Confirmed:
+                ToastService.ShowSuccess("E-mail byl potvrzen. Můžete se přihlásit.");
+                break;
+            case EmailConfirmationStatus.Invalid:
+                ToastService.ShowError("Potvrzovací odkaz je neplatný nebo vypršel.");
+                break;
+        }
+
         return PrepareAuthorizationAsync();
     }
 

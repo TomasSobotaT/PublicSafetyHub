@@ -51,6 +51,17 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     }
 
     [AllowAnonymous]
+    [HttpGet("confirm-email")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    public async Task<IActionResult> ConfirmEmailAsync([FromQuery] string userId, [FromQuery] string confirmationCode)
+    {
+        var result = await authService.ConfirmEmailAsync(userId, confirmationCode);
+        var confirmationQueryValue = result.IsSuccess ? EmailConfirmationStatus.Confirmed : EmailConfirmationStatus.Invalid;
+        return LocalRedirect($"/prihlaseni?{EmailConfirmationStatus.QueryParameter}={confirmationQueryValue}");
+    }
+
+    [AllowAnonymous]
     [HttpPost("token")]
     [Consumes("application/x-www-form-urlencoded")]
     [Produces("application/json")]

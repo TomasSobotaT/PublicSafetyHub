@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
+using System.Text;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
@@ -147,6 +149,48 @@ public class AuthService(
         }
 
         return NoValueResult.Value;
+    }
+
+    public async Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode)
+    {
+        const string invalidLinkMessage = "The email confirmation link is invalid or has expired.";
+
+        if (!int.TryParse(userId, out var parsedUserId) || parsedUserId <= 0 || !TryDecodeEmailConfirmationToken(confirmationCode, out var confirmationToken))
+        {
+            return ResultHelper.Validation(invalidLinkMessage);
+        }
+
+        var user = await userRepository.GetAsync(parsedUserId);
+
+        if (user is null || user.IsDeleted || user.IsBlocked)
+        {
+            return ResultHelper.Validation(invalidLinkMessage);
+        }
+
+        var result = await userManager.ConfirmEmailAsync(user, confirmationToken);
+
+        return result.Succeeded ? NoValueResult.Value : ResultHelper.Validation(invalidLinkMessage);
+    }
+
+    private static bool TryDecodeEmailConfirmationToken(string confirmationCode, out string confirmationToken)
+    {
+        confirmationToken = null;
+
+        if (string.IsNullOrWhiteSpace(confirmationCode))
+        {
+            return false;
+        }
+
+        try
+        {
+            var tokenBytes = WebEncoders.Base64UrlDecode(confirmationCode);
+            confirmationToken = Encoding.UTF8.GetString(tokenBytes);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     public async Task<ApplicationResult<ClaimsPrincipal>> LoginAsync(string email, string password, string clientId, IEnumerable<string> scopes)
