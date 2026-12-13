@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using Microsoft.JSInterop;
 using PublicSafetyHub.Blazor.Helpers;
@@ -21,6 +20,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private const string WebScopes = "roles offline_access public-safety-hub-api";
     private const string WebCallbackPath = "authentication/login-callback";
     private const string PendingAuthorizationStorageKey = "PublicSafetyHub.PendingWebAuthorization";
+    private const string TokenPath = "api/v1/auth/token";
     private const string WebAuthPath = "api/v1/auth/web/";
     private readonly SemaphoreSlim sessionLock = new(1, 1);
     private string accessToken;
@@ -32,7 +32,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         var state = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         var codeVerifier = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
         var codeChallenge = CreateCodeChallenge(codeVerifier);
-        var redirectUri = new Uri(httpClient.BaseAddress, WebCallbackPath).AbsoluteUri;
+        var redirectUri = GetWebCallbackUri();
 
         var authorizationParameters = new Dictionary<string, string>
         {
@@ -58,15 +58,8 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
             throw new JsonException("Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.");
         }
 
-        var pendingAuthorization = new JsonObject
-        {
-            ["state"] = state,
-            ["codeVerifier"] = codeVerifier,
-            ["redirectUri"] = redirectUri
-        };
-
-        var pendingAuthorizationJson = pendingAuthorization.ToJsonString();
-        await jsRuntime.InvokeVoidAsync("sessionStorage.setItem", PendingAuthorizationStorageKey, pendingAuthorizationJson);
+        var pendingAuthorization = new PendingWebAuthorization(state, codeVerifier, redirectUri);
+        await StorePendingAuthorizationAsync(pendingAuthorization);
 
         return transaction;
     }
@@ -113,6 +106,58 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         }
 
         throw new HttpRequestException("Host nevrátil očekávanou návratovou adresu přihlášení.");
+    }
+
+    public async Task<WebLoginCompletionResult> CompleteWebLoginAsync(string code, string state)
+    {
+        await sessionLock.WaitAsync();
+        var previousAccessToken = accessToken;
+
+        try
+        {
+            var pendingAuthorization = await ReadPendingAuthorizationAsync();
+            if (!IsMatchingAuthorization(pendingAuthorization, state))
+            {
+                return new WebLoginCompletionResult("Přihlašovací pokus už neplatí. Přihlaste se znovu.");
+            }
+
+            await jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", PendingAuthorizationStorageKey);
+
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return new WebLoginCompletionResult("Přihlášení nebylo dokončeno. Zkuste to znovu.");
+            }
+
+            var tokenParameters = new Dictionary<string, string>
+            {
+                ["grant_type"] = "authorization_code",
+                ["client_id"] = WebClientId,
+                ["code"] = code,
+                ["code_verifier"] = pendingAuthorization.CodeVerifier,
+                ["redirect_uri"] = pendingAuthorization.RedirectUri
+            };
+
+            using var request = CreateSessionRequest(TokenPath);
+            request.Content = new FormUrlEncodedContent(tokenParameters);
+            var requestStartedAt = DateTimeOffset.UtcNow;
+            using var response = await httpClient.SendAsync(request);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorBody = await response.Content.ReadAsStringAsync();
+                return new WebLoginCompletionResult(ApiErrorHelper.GetMessage(errorBody));
+            }
+
+            var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
+            var storedToken = StoreAccessToken(token, requestStartedAt);
+
+            return new WebLoginCompletionResult(storedToken is null ? "Přihlášení vypršelo. Zkuste to znovu." : null);
+        }
+        finally
+        {
+            sessionLock.Release();
+            NotifyAccessTokenChange(previousAccessToken);
+        }
     }
 
     public string GetCachedAccessToken()
@@ -162,10 +207,49 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         sessionLock.Dispose();
     }
 
+    private async Task StorePendingAuthorizationAsync(PendingWebAuthorization pendingAuthorization)
+    {
+        var pendingAuthorizationJson = JsonSerializer.Serialize(pendingAuthorization, JsonSerializerOptions.Web);
+
+        // Zápis a spotřebování pokusu sdílejí zámek, aby nový pokus nezmizel při dokončování staršího.
+        await sessionLock.WaitAsync();
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("sessionStorage.setItem", PendingAuthorizationStorageKey, pendingAuthorizationJson);
+        }
+        finally
+        {
+            sessionLock.Release();
+        }
+    }
+
+    private async Task<PendingWebAuthorization> ReadPendingAuthorizationAsync()
+    {
+        var pendingAuthorizationJson = await jsRuntime.InvokeAsync<string>("sessionStorage.getItem", PendingAuthorizationStorageKey);
+        return string.IsNullOrWhiteSpace(pendingAuthorizationJson)
+            ? null
+            : JsonSerializer.Deserialize<PendingWebAuthorization>(pendingAuthorizationJson, JsonSerializerOptions.Web);
+    }
+
+    private bool IsMatchingAuthorization(PendingWebAuthorization pendingAuthorization, string state)
+    {
+        var expectedCallback = GetWebCallbackUri();
+        return pendingAuthorization is not null &&
+            !string.IsNullOrWhiteSpace(state) &&
+            string.Equals(pendingAuthorization.State, state, StringComparison.Ordinal) &&
+            !string.IsNullOrWhiteSpace(pendingAuthorization.CodeVerifier) &&
+            pendingAuthorization.RedirectUri == expectedCallback;
+    }
+
     private bool TryGetWebLoginCallback(string responseUrl, out Uri callback)
     {
-        var expectedCallback = new Uri(httpClient.BaseAddress, WebCallbackPath).AbsoluteUri;
+        var expectedCallback = GetWebCallbackUri();
         return Uri.TryCreate(responseUrl, UriKind.Absolute, out callback) && callback.GetLeftPart(UriPartial.Path) == expectedCallback;
+    }
+
+    private string GetWebCallbackUri()
+    {
+        return new Uri(httpClient.BaseAddress, WebCallbackPath).AbsoluteUri;
     }
 
     private static string CreateCodeChallenge(string codeVerifier)
@@ -198,13 +282,17 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         await response.EnsureApiSuccessAsync();
 
         var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        return StoreAccessToken(token, refreshStartedAt);
+    }
 
+    private string StoreAccessToken(TokenResponse token, DateTimeOffset requestStartedAt)
+    {
         if (token is null || string.IsNullOrWhiteSpace(token.AccessToken) || token.ExpiresIn <= 0)
         {
-            throw new JsonException("Odpověď na obnovu relace neobsahuje access token s platnou dobou platnosti.");
+            throw new JsonException("Odpověď serveru neobsahuje access token s platnou dobou platnosti.");
         }
 
-        accessTokenExpiresAt = refreshStartedAt.AddSeconds(token.ExpiresIn);
+        accessTokenExpiresAt = requestStartedAt.AddSeconds(token.ExpiresIn);
         accessToken = accessTokenExpiresAt > DateTimeOffset.UtcNow ? token.AccessToken : null;
 
         return accessToken;
