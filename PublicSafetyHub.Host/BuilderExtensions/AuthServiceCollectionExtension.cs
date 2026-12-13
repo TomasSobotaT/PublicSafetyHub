@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
@@ -20,9 +21,15 @@ public static class AuthServiceCollectionExtension
 {
     extension(IServiceCollection services)
     {
-        public void AddAuthRegistration()
+        public void AddAuthRegistration(IWebHostEnvironment environment)
         {
-            services.AddDataProtection();
+            var dataProtection = services.AddDataProtection();
+            if (environment.IsProduction())
+            {
+                var keysPath = Path.Combine(environment.ContentRootPath, "..", "private", "keys");
+                dataProtection.SetApplicationName("PublicSafetyHub")
+                    .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+            }
 
             services.AddIdentityCore<UserEntity>(options =>
             {
