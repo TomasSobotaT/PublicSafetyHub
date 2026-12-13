@@ -1,4 +1,5 @@
 @page "/registrace"
+@using System.Security.Cryptography
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Errors
@@ -59,7 +60,12 @@
                     <span>Registrovat se</span>
                 }
             </button>
-            <a href="prihlaseni">Už mám účet</a>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary py-2" href="prihlaseni">Už mám účet</a>
+                <button class="btn btn-outline-primary ms-auto py-2" type="button" disabled="@IsFormBusy" @onclick="GeneratePassword">
+                    Vygenerovat heslo
+                </button>
+            </div>
         </form>
     }
 
@@ -89,6 +95,22 @@
     private bool emailAlreadyRegistered;
 
     private bool IsFormBusy => isSubmitting || isResending;
+
+    private void GeneratePassword()
+    {
+        const string symbols = "!@#$%&*-_+=?";
+        const string allSymbols = $"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789{symbols}" ;
+        string password;
+
+        do
+        {
+            password = RandomNumberGenerator.GetString(allSymbols, length: 20);
+        }
+        while (!password.Any(char.IsLower) || !password.Any(char.IsUpper) || !password.Any(char.IsDigit) || !password.Any(symbols.Contains));
+
+        registration.Password = password;
+        registration.ConfirmPassword = password;
+    }
 
     private async Task SubmitAsync()
     {
