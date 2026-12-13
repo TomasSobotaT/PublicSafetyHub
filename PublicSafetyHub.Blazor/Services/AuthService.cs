@@ -116,6 +116,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         try
         {
             var pendingAuthorization = await ReadPendingAuthorizationAsync();
+
             if (!IsMatchingAuthorization(pendingAuthorization, state))
             {
                 return new WebLoginCompletionResult("Přihlašovací pokus už neplatí. Přihlaste se znovu.");

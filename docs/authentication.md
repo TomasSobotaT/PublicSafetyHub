@@ -50,15 +50,17 @@ Blazor bude na stejném originu jako backend a nativní mobilní aplikace nepodl
 
 Všechny autentizační endpointy jsou v `AuthController`: neversionované GET/POST `/connect/authorize` mají neutrální verzi jen na příslušných akcích, ostatní API zachovává verzi 1.0. Application `AuthService` připravuje transakce, získává aktuální požadavek přes IHttpUserContext, kontroluje klienta/scopes a řídí registraci s přihlášením. Transakční úložiště je rovněž Application služba. Controller pouze převádí ApplicationResult přes ToActionResult nebo provede nezbytné OpenIddict SignIn/Forbid. Výsledky Application neobsahují MVC typy. Middleware zajišťuje HTTP ochranu před protokolovou validací; jeho chyby také používají ResultHelper/ApplicationResult a stejný převod do ProblemDetails.
 
-Současný server při `intent=register` vytvoří účet a hned se ho pokusí přihlásit přes `LoginAsync`. Před napojením registračního formuláře tento tok upravíme podle požadavku níže. Registrační údaje zůstávají v těle formuláře mimo uložené OAuth parametry.
+Při `intent=register` server vytvoří účet s `EmailConfirmed = false` a vrátí `200 OK` s prázdným tělem. Tím registrace končí. Autorizační kód vzniká až v samostatném přihlašovacím požadavku. Registrační údaje zůstávají v těle formuláře mimo uložené OAuth parametry.
 
 ### Povinné potvrzení e-mailu při registraci
+
+Odeslání odkazu, jeho ověření a vynucení potvrzené adresy při přihlášení jsou navazující kroky.
 
 1. Po registraci vznikne účet s nepotvrzeným e-mailem a uživatel dostane časově omezený potvrzovací odkaz. Registrační obrazovka ho vyzve ke kontrole pošty.
 2. Dokud e-mail není potvrzený, server při místním přihlášení nevydá autorizační kód ani tokeny.
 3. Po potvrzení adresy může uživatel zahájit nové přihlášení. Potvrzovací odkaz má vlastní token. Původní krátkodobá OAuth transakce byla spotřebována při odeslání registrace.
 
-Při validační chybě server vrátí `ProblemDetails`. Nový pokus vyžaduje novou transakci z GET. Existující nebo smazaný účet nelze touto cestou přepsat ani automaticky přihlásit. Pokud účet vznikne, ale následné přihlášení neprojde kontrolami Identity, aplikační výsledek oznámí vytvoření účtu a nutnost přihlášení. Samostatný API endpoint `RegisterUser` je odstraněný; registrační metoda je soukromá část AuthService a používá se jen v rozpracované autorizaci s `intent=register`.
+Při validační chybě server vrátí `ProblemDetails`. Nový pokus vyžaduje novou transakci z GET. Kontrola obsazeného e-mailu zahrnuje i smazané účty. Registraci obsluhuje soukromá metoda `AuthService` v rozpracované autorizaci s `intent=register`.
 
 Samotné ověření hesla proběhne bez Identity cookie. Ochranu POSTu proti CSRF zajišťuje přesný `Origin` a náhodná serverová transakce s krátkou platností a atomickým spotřebováním. Odpovědi mají `no-store` a zákaz vložení do rámce. Cookie webové relace vzniká až při výměně kódu webovým klientem.
 

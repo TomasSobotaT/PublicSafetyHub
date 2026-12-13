@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
-using AutoMapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using OpenIddict.Abstractions;
@@ -13,7 +12,6 @@ using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Models.Auth.Requests;
 using static OpenIddict.Abstractions.OpenIddictConstants;
-using PublicSafetyHub.Models.Users;
 
 namespace PublicSafetyHub.Application.Services;
 
@@ -22,7 +20,6 @@ public class AuthService(
     SignInManager<UserEntity> signInManager,
     IUserRepository userRepository,
     IUnitOfWork unitOfWork,
-    IMapper mapper,
     IOpenIddictApplicationManager applicationManager,
     IOpenIddictAuthorizationManager authorizationManager,
     IOpenIddictTokenManager tokenManager,
@@ -87,9 +84,7 @@ public class AuthService(
             return validation;
         }
 
-        var register = submission.Intent == "register";
-
-        if (register)
+        if (submission.Intent == "register")
         {
             var registration = await RegisterUserAsync(new RegisterUserRequest
             {
@@ -98,19 +93,16 @@ public class AuthService(
                 ConfirmPassword = submission.ConfirmPassword
             });
 
-            if (!registration.IsSuccess)
-            {
-                return registration.Error;
-            }
+            return registration.IsSuccess
+                ? AuthorizationFlowResult.RegistrationCreated()
+                : registration.Error;
         }
 
         var login = await LoginAsync(submission.Email, submission.Password, request.ClientId, request.GetScopes());
 
         if (!login.IsSuccess)
         {
-            return register
-                ? ResultHelper.Unauthorized("The account was created, but sign-in failed. Please try signing in.")
-                : login.Error;
+            return login.Error;
         }
 
         return AuthorizationFlowResult.Success(login.Value);
@@ -128,7 +120,7 @@ public class AuthService(
         return AuthorizationFlowResult.Interaction(id);
     }
 
-    private async Task<ApplicationResult<User>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
+    private async Task<ApplicationResult<NoValueResult>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
     {
         var validationResult = await registerUserRequestValidator.ValidateAsync(registerUserRequest);
 
@@ -146,7 +138,7 @@ public class AuthService(
             return ResultHelper.Validation("An account with this email already exists.");
         }
 
-        var user = new UserEntity { UserName = email, Email = email };
+        var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
         var result = await userRepository.CreateUserAsync(user, registerUserRequest.Password);
 
         if (!result.Succeeded)
@@ -154,7 +146,7 @@ public class AuthService(
             return MapIdentityErrors(result);
         }
 
-        return mapper.Map<User>(user);
+        return NoValueResult.Value;
     }
 
     public async Task<ApplicationResult<ClaimsPrincipal>> LoginAsync(string email, string password, string clientId, IEnumerable<string> scopes)
