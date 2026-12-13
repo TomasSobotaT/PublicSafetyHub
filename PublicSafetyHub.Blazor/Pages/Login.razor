@@ -37,8 +37,8 @@
 
             <div>
                 <label class="form-label" for="login-password">Heslo</label>
-                <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password"
-                       @bind="password" @bind:event="oninput" disabled="@IsFormBusy" required />
+                <PasswordField Id="login-password" name="password" autocomplete="current-password"
+                               @bind-Value="password" Disabled="@IsFormBusy" required />
             </div>
 
             <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">

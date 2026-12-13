@@ -1,5 +1,6 @@
 @page "/registrace"
 @using System.Text.Json
+@using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Errors
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Auth.Requests
@@ -37,15 +38,15 @@
             </div>
             <div>
                 <label class="form-label" for="register-password">Heslo</label>
-                <input class="form-control" id="register-password" name="password" type="password" autocomplete="new-password"
-                       @bind="registration.Password" @bind:event="oninput" disabled="@IsFormBusy"
-                       aria-describedby="register-password-hint" minlength="12" maxlength="128" required />
+                <PasswordField Id="register-password" name="password" autocomplete="new-password"
+                               @bind-Value="registration.Password" Disabled="@IsFormBusy"
+                               aria-describedby="register-password-hint" minlength="12" maxlength="128" required />
                 <div class="form-text" id="register-password-hint">Alespoň 12 znaků, malé a velké písmeno, číslice a speciální znak.</div>
             </div>
             <div>
                 <label class="form-label" for="register-confirm-password">Potvrzení hesla</label>
-                <input class="form-control" id="register-confirm-password" name="confirm_password" type="password" autocomplete="new-password"
-                       @bind="registration.ConfirmPassword" @bind:event="oninput" disabled="@IsFormBusy" maxlength="128" required />
+                <PasswordField Id="register-confirm-password" name="confirm_password" autocomplete="new-password"
+                               @bind-Value="registration.ConfirmPassword" Disabled="@IsFormBusy" maxlength="128" required />
             </div>
             <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">
                 @if (isSubmitting)
