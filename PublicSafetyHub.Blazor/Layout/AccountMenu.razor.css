@@ -94,6 +94,16 @@
     text-align: start;
 }
 
+.account-action:enabled {
+    color: var(--color-text);
+}
+
+.account-action:enabled:hover,
+.account-action:enabled:focus-visible {
+    background: #edf5fc;
+    color: var(--color-accent);
+}
+
 .account-note {
     margin: 0;
     padding: .75rem 1rem;

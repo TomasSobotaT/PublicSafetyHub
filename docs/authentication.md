@@ -4,7 +4,7 @@ Server používá OpenIddict 7.9.0 a Identity pro účty a ověření hesla. Web
 
 ## Registrace klientů
 
-`AuthOptions.Clients` obsahuje původní `public-safety-hub`, webový `public-safety-hub-web` a mobilní `public-safety-hub-mobile`. V repozitáři jsou vypnuté a bez callbacků. Webového a mobilního klienta povolte po doplnění skutečných adres. Příklad ukazuje ilustrační adresy na společném originu a nativní callback:
+`AuthOptions.Clients` obsahuje původní `public-safety-hub`, webový `public-safety-hub-web` a mobilní `public-safety-hub-mobile`. Obecné `appsettings.json` nastavuje produkční issuer `https://publicsafetyhub.runasp.net/` a povoluje webového klienta s callbackem `https://publicsafetyhub.runasp.net/authentication/login-callback`. `appsettings.Development.json` oba údaje přepisuje pro origin `https://localhost:7102/`. Položky klientů ve vývojovém souboru mají stejné pořadí jako v obecném, protože ASP.NET Core sloučí hodnoty pole podle indexu. Příklad ukazuje ilustrační adresy na společném originu a nativní callback:
 
 ```json
 {
@@ -50,13 +50,19 @@ Blazor bude na stejném originu jako backend a nativní mobilní aplikace nepodl
 
 Všechny autentizační endpointy jsou v `AuthController`: neversionované GET/POST `/connect/authorize` mají neutrální verzi jen na příslušných akcích, ostatní API zachovává verzi 1.0. Application `AuthService` připravuje transakce, získává aktuální požadavek přes IHttpUserContext, kontroluje klienta/scopes a řídí registraci s přihlášením. Transakční úložiště je rovněž Application služba. Controller pouze převádí ApplicationResult přes ToActionResult nebo provede nezbytné OpenIddict SignIn/Forbid. Výsledky Application neobsahují MVC typy. Middleware zajišťuje HTTP ochranu před protokolovou validací; jeho chyby také používají ResultHelper/ApplicationResult a stejný převod do ProblemDetails.
 
-Při `intent=register` server použije stávající `RegisterUserAsync` s validací včetně potvrzení hesla a požadavků Identity. Po úspěchu v témže HTTP požadavku zavolá `LoginAsync` s právě zadanými údaji a dokončí autorizaci přes OpenIddict; uživatel heslo podruhé nezadává. Registrace ani potvrzení hesla nevstupují do uložené transakce ani OAuth parametrů.
+Současný server při `intent=register` vytvoří účet a hned se ho pokusí přihlásit přes `LoginAsync`. Před napojením registračního formuláře tento tok upravíme podle požadavku níže. Registrační údaje zůstávají v těle formuláře mimo uložené OAuth parametry.
+
+### Povinné potvrzení e-mailu při registraci
+
+1. Po registraci vznikne účet s nepotvrzeným e-mailem a uživatel dostane časově omezený potvrzovací odkaz. Registrační obrazovka ho vyzve ke kontrole pošty.
+2. Dokud e-mail není potvrzený, server při místním přihlášení nevydá autorizační kód ani tokeny.
+3. Po potvrzení adresy může uživatel zahájit nové přihlášení. Potvrzovací odkaz má vlastní token. Původní krátkodobá OAuth transakce byla spotřebována při odeslání registrace.
 
 Při validační chybě server vrátí ProblemDetails z ApplicationResult, bez hesel. Nový pokus vyžaduje novou transakci z GET. Existující nebo smazaný účet nelze touto cestou přepsat ani automaticky přihlásit. Pokud účet vznikne, ale následné přihlášení neprojde kontrolami Identity, zpráva oznámí vytvoření účtu a nutnost přihlášení. Samostatný API endpoint `RegisterUser` je odstraněný; registrační metoda je soukromá část AuthService a používá se jen v rozpracované autorizaci s `intent=register`.
 
 Samotné ověření hesla proběhne bez Identity cookie. Ochranu POSTu proti CSRF zajišťuje přesný `Origin` a náhodná serverová transakce s krátkou platností a atomickým spotřebováním. Odpovědi mají `no-store` a zákaz vložení do rámce. Cookie webové relace vzniká až při výměně kódu webovým klientem.
 
-Přihlašovací stránka bude samostatná Blazor routa na originu issueru. `GET /connect/authorize` zůstává rozhraním pro přípravu transakce a vrací JSON. Společný formulář po úspěchu pokračuje k původní návratové adrese. Blazor i mobil ověří vrácený `state` vůči vlastnímu rozpracovanému pokusu a ukončený pokus odstraní. Přepnutí mezi přihlášením a registrací řeší frontend.
+Blazor má webovou přihlašovací stránku `/prihlaseni` na originu issueru. `GET /connect/authorize` vrací JSON s transakcí. Webový formulář podá přihlašovací POST přes prohlížeč, který po úspěchu následuje přesměrování k původní návratové adrese. Obsluha návratu v Blazoru a napojení nativního klienta jsou samostatné další kroky. Každý klient při návratu ověří `state` vůči vlastnímu rozpracovanému pokusu a ukončený pokus odstraní.
 
 Pro S256 se `code_verifier` vytvoří jako Base64URL bez výplně z 32 kryptograficky náhodných bajtů. `code_challenge` je Base64URL bez výplně z výsledku SHA‑256 nad ASCII textem verifieru. Při zahájení autorizace klient posílá challenge, při výměně kódu původní verifier. [PKCE, RFC 7636](https://www.rfc-editor.org/rfc/rfc7636.html#section-4.1) · [Nativní přihlášení, RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html#section-6)
 
@@ -98,7 +104,8 @@ Ověření této změny používá sestavení a kontrolu kódu podle pokynů pro
 
 - Discovery `/.well-known/openid-configuration`: authorization endpoint `/connect/authorize`, kanonický token endpoint `/api/v1/auth/token`, granty authorization_code/refresh_token, response type code, scopes openid/roles/offline_access/API a pouze S256 v `code_challenge_methods_supported`; žádný password grant. Metadata tvoří standardní OpenIddict handlery ze server options.
 - Ve webovém klientovi ověřit návrat s platným `state`, výměnu kódu, nastavení webové cookie, obnovu relace po načtení stránky a odhlášení. Na mobilu ověřit systémový prohlížeč, návrat do nativní aplikace, výměnu kódu a obnovu vlastním refresh tokenem.
-- Ověřit JSON transakci GET, POST login/register, chybná/neshodná hesla, obsazený e-mail a registraci s okamžitým callbackem bez druhého zadání hesla. U každého retry ověřit nové transakční ID, odmítnutí starého ID a zachování state/nonce/PKCE. Samostatná API cesta RegisterUser už nesmí existovat. Prohlížečové scénáře vyžadují pozdější UI.
+- Ověřit přípravu autorizační transakce, odeslání formuláře, chybné či neshodné heslo a obsazený e-mail. U opakovaného pokusu ověřit nové transakční ID a odmítnutí starého.
+- Po doplnění potvrzování e-mailu ověřit odmítnutí přihlášení nepotvrzenému účtu, odmítnutí neplatného nebo vypršelého odkazu a úspěšné přihlášení po potvrzení adresy.
 - Zamítnout chybějící/plain challenge, chybný verifier, opakovaný kód, jiného klienta/callback, expirovanou nebo souběžně použitou transakci, podvržená OAuth pole/query a chybějící/null/cizí Origin. Neplatný klient/callback nesmí získat interaktivní transakci.
 - Ověřit zobrazení pro dvě role `PowerUser` a `Admin`, jednu roli i účet bez rolí. Zkontrolovat nepřítomnost security stampu v ID a access tokenu.
 - Ověřit API s Bearer tokenem a odmítnutí cookie samotné i tokenu v query/body. Po Logout musí selhat API i refresh odvolané relace, jiná relace zůstane platná; po DeleteUser selžou všechny. Smazaný, blokovaný či zamčený účet nesmí dostat nové tokeny.

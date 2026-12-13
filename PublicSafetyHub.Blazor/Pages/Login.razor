@@ -1,0 +1,79 @@
+@page "/prihlaseni"
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject IAuthService AuthService
+@inject ILogger<Login> Logger
+
+<PageTitle>Přihlášení | Státní složky</PageTitle>
+
+<section class="login-panel" aria-labelledby="login-title">
+    <h1 id="login-title">Přihlášení</h1>
+
+    @if (isPreparing)
+    {
+        <div class="login-loading">
+            <LoadingIndicator Message="Připravuji přihlášení…" ShowMessage="false" />
+        </div>
+    }
+    else if (transactionId is null)
+    {
+        <p class="login-error" role="alert">Přihlášení se nepodařilo připravit.</p>
+        <button class="btn login-submit" type="button" @onclick="PrepareAuthorizationAsync">Zkusit znovu</button>
+    }
+    else
+    {
+        <form class="login-form" method="post" action="/connect/authorize">
+            <input type="hidden" name="transaction_id" value="@transactionId" />
+            <input type="hidden" name="intent" value="login" />
+
+            <div>
+                <label class="form-label" for="login-email">E-mail</label>
+                <input class="form-control" id="login-email" name="email" type="email" autocomplete="username" required />
+            </div>
+
+            <div>
+                <label class="form-label" for="login-password">Heslo</label>
+                <input class="form-control" id="login-password" name="password" type="password" autocomplete="current-password" required />
+            </div>
+
+            <button class="btn login-submit" type="submit">Přihlásit se</button>
+        </form>
+    }
+</section>
+
+@code {
+    private bool isPreparing;
+    private string transactionId;
+
+    protected override Task OnInitializedAsync()
+    {
+        return PrepareAuthorizationAsync();
+    }
+
+    private async Task PrepareAuthorizationAsync()
+    {
+        if (isPreparing)
+        {
+            return;
+        }
+
+        isPreparing = true;
+        transactionId = null;
+
+        try
+        {
+            var transaction = await AuthService.PrepareWebAuthorizationAsync();
+            transactionId = transaction.TransactionId;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
+        {
+            Logger.LogWarning("Nepodařilo se připravit přihlášení ({ErrorType}).", exception.GetType().Name);
+        }
+        finally
+        {
+            isPreparing = false;
+        }
+    }
+}
