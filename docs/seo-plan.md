@@ -7,9 +7,9 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 - Sdílený `PublicSafetyHub.Blazor/wwwroot/index.html` odkazuje na favicony v kořeni webu a na manifest s českým názvem. Barva motivu `#0062b5` odpovídá středu gradientu hlavičky.
 - Ověř sestavení Hostu, dostupnost souborů z kořene a jejich MIME typy. Po nasazení zkontroluj světlou a tmavou kartu na veřejné adrese.
 
-## 2. Náhled úvodní stránky
+## 2. Společný náhled sdílení
 
-- Z dodaného `images/system/Preview.png` se publikuje JPEG `images/og-default.jpg` o rozměrech 1200 × 630 px. Host přidává popis, Open Graph a kartu pro X do původního HTML úvodu. Značky platí i při přidání měřicích parametrů. Výpisy kategorie, interní hledání a další routy dostanou odpovídající metadata v navazujícím kroku.
+- Z dodaného `images/system/Preview.png` se publikuje JPEG `images/og-default.jpg` o rozměrech 1200 × 630 px. Host přidává shodný popis, Open Graph a kartu pro X do prvního HTML všech stránek Blazoru. Pro sdílení se používá společná identita úvodu v `og:url`.
 - Absolutní adresy pro sdílení používají `Seo:PublicOrigin`. Výchozí `https://publicsafetyhub.runasp.net` pochází ze zadání a lze ji přepsat přes `Seo__PublicOrigin`. Před nasazením potvrď cílovou veřejnou doménu. Při prvním měření nebylo z tohoto prostředí možné navázat spojení s uvedeným hostem.
 - Ověř přítomnost metadat v původním HTML a veřejnou dostupnost obrázku. Po nasazení zkontroluj náhledy sdílení na veřejné adrese.
 
@@ -21,7 +21,7 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 ## 4. Serverové vykreslení a metadata všech výpisů
 
 - V samostatné změně navrhni serverově vykreslený veřejný výpis nad existující aplikační službou. Ověř dopady na WASM, nasazení, přihlašování a veřejné routy. První odpověď musí obsahovat správný H1, seznam a funkční odkazy i bez JavaScriptu. Při aktivaci klienta převezmi veřejná data a rozliš prázdný výpis od výpadku zdroje.
-- Přesuň metadata do společné serverově vykreslované hlavičky a zapoj `HeadOutlet` pro titulky komponent Blazoru. Dodej jeden titulek, popis a absolutní canonical pro každý ze čtyř indexovatelných výpisů. `og:url` použije shodnou adresu bez měřicích parametrů. Interní hledání označ `noindex` bez canonical a bez dotazu v metadatech. Přihlášení a registrace mají mít `noindex`, neplatná kategorie má vrátit 404 a potvrzené aliasy mají trvale přesměrovat.
+- Přesuň metadata do společné serverově vykreslované hlavičky a zapoj `HeadOutlet` pro titulky komponent Blazoru. Pro čtyři indexovatelné výpisy připrav titulky a absolutní canonical. Interní hledání označ `noindex` bez canonical a bez dotazu v metadatech. Přihlášení a registrace mají mít `noindex`, neplatná kategorie má vrátit 404 a potvrzené aliasy mají trvale přesměrovat.
 - Ověř anonymní HTML a změny při přepínání kategorií, hledání a návratu v historii. Zkontroluj, že sdílený výstup neobsahuje personalizovaná data.
 
 ## 5. Obsah a strukturovaná data

@@ -8,9 +8,14 @@ public static class BlazorExtension
     {
         public void MapBlazor()
         {
-            var homeSharingMetadata = CreateHomeSharingMetadata(app.Configuration["Seo:PublicOrigin"]);
+            var sharingMetadata = CreateSharingMetadata(app.Configuration["Seo:PublicOrigin"]);
 
-            app.MapMethods("/", [HttpMethods.Get, HttpMethods.Head], async Task<IResult> (HttpContext context) =>
+            foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js", "/images" })
+            {
+                app.MapFallback(serverPath + "/{**path}", () => Results.NotFound());
+            }
+
+            app.MapFallback("{*path:nonfile}", async Task<IResult> () =>
             {
                 var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
 
@@ -19,30 +24,18 @@ public static class BlazorExtension
                     return Results.NotFound();
                 }
 
-                var query = context.Request.Query;
-
-                if (query.ContainsKey("kategorie") || query.ContainsKey("hledat"))
-                {
-                    return Results.File(index.CreateReadStream(), "text/html; charset=utf-8");
-                }
-
                 using var reader = new StreamReader(index.CreateReadStream());
                 var html = await reader.ReadToEndAsync();
-                html = html.Replace("</head>", $"{homeSharingMetadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
+                html = html.Replace("</head>", $"{sharingMetadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
 
                 return Results.Content(html, "text/html; charset=utf-8");
-            }).ExcludeFromDescription();
-
-            foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js", "/images" })
-            {
-                app.MapFallback(serverPath + "/{**path}", () => Results.NotFound());
-            }
-
-            app.MapFallbackToFile("{*path:nonfile}", "index.html");
+            })
+                .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
+                .ExcludeFromDescription();
         }
     }
 
-    private static string CreateHomeSharingMetadata(string publicOrigin)
+    private static string CreateSharingMetadata(string publicOrigin)
     {
         if (!TryParsePublicOrigin(publicOrigin, out var origin))
         {
