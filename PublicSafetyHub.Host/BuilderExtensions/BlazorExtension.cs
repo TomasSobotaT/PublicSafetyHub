@@ -31,9 +31,15 @@ public static class BlazorExtension
 
                 using var reader = new StreamReader(index.CreateReadStream());
                 var html = await reader.ReadToEndAsync();
-                var request = context.Request;
-                var isHomePage = request.Path == "/" && !request.Query.ContainsKey("kategorie") && !request.Query.ContainsKey("hledat");
-                var metadata = isHomePage ? homeMetadata : sharingMetadata;
+                var canonicalUrl = GetCanonicalUrl(context.Request, origin);
+                var metadata = canonicalUrl == origin ? homeMetadata : sharingMetadata;
+
+                if (canonicalUrl is not null)
+                {
+                    var href = HtmlEncoder.Default.Encode(canonicalUrl.AbsoluteUri);
+                    metadata += Environment.NewLine + $"""    <link rel="canonical" href="{href}" />""";
+                }
+
                 html = html.Replace("</head>", $"{metadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
 
                 return Results.Content(html, "text/html; charset=utf-8");
@@ -41,6 +47,33 @@ public static class BlazorExtension
                 .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
                 .ExcludeFromDescription();
         }
+    }
+
+    private static Uri GetCanonicalUrl(HttpRequest request, Uri origin)
+    {
+        if (request.Path != "/" || !string.IsNullOrWhiteSpace(request.Query["hledat"]))
+        {
+            return null;
+        }
+
+        var category = request.Query["kategorie"];
+        if (category.Count == 0 || (category.Count == 1 && string.IsNullOrEmpty(category[0])))
+        {
+            return origin;
+        }
+
+        if (category.Count != 1)
+        {
+            return null;
+        }
+
+        return category[0]?.ToLowerInvariant() switch
+        {
+            "policie" => new Uri(origin, "/?kategorie=policie"),
+            "hasici" => new Uri(origin, "/?kategorie=hasici"),
+            "armada" => new Uri(origin, "/?kategorie=armada"),
+            _ => null
+        };
     }
 
     private static Uri GetPublicOrigin(string publicOrigin)
