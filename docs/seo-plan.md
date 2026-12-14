@@ -1,6 +1,6 @@
 # Plán dokončení SEO pro Státní složky
 
-Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné výpisy zůstanou na `/` a `/?kategorie=policie`, `/?kategorie=hasici`, `/?kategorie=armada`. Odkazy u článků povedou na původní zdroje.
+Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné výpisy zůstanou na `/` a `/?kategorie=policie`, `/?kategorie=hasici`, `/?kategorie=armada`. Titulky článků zatím odkazují na původní zdroje. Vlastní detail článku je plánovaný na později.
 
 ## 1. Favicony
 
@@ -27,16 +27,10 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 | `/?kategorie=hasici` | Hasiči |
 | `/?kategorie=armada` | Armáda ČR |
 
-## 4. Serverové vykreslení a metadata všech výpisů
-
-- V samostatné změně navrhni serverově vykreslený veřejný výpis nad existující aplikační službou. Ověř dopady na WASM, nasazení, přihlašování a veřejné routy. První odpověď musí obsahovat správný H1, seznam a funkční odkazy i bez JavaScriptu. Při aktivaci klienta převezmi veřejná data a rozliš prázdný výpis od výpadku zdroje.
-- Přesuň metadata do společné serverově vykreslované hlavičky a zapoj `HeadOutlet` pro titulky komponent Blazoru. Pro čtyři indexovatelné výpisy připrav titulky a absolutní canonical. Interní hledání označ `noindex` bez canonical a bez dotazu v metadatech. Přihlášení a registrace mají mít `noindex`, neplatná kategorie má vrátit 404 a potvrzené aliasy mají trvale přesměrovat.
-- Ověř anonymní HTML a změny při přepínání kategorií, hledání a návratu v historii. Zkontroluj, že sdílený výstup neobsahuje personalizovaná data.
-
 ## 5. Obsah a strukturovaná data
 
-- Prověř skutečné odkazy v navigaci, `aria-current`, viditelný fokus, H1 výpisu a strukturu karet. U zpráv použij `article`, titulek s odkazem, původní zdroj, dostupný perex a čas publikace. Doplň stručné vysvětlení nezávislého přehledu zdrojů.
-- Vlož JSON-LD `WebSite` jen na úvod a sestav jeho adresy z `Seo:PublicOrigin`. Ověř parsovatelnost JSON, odkazů a datumů v původním HTML.
+- Navigace používá odkazy, `aria-current` a viditelný fokus. Výpis má H1. Karty používají `article`, H2, perex a známé datum zveřejnění ve značce `time`. U platných odkazů HTTP(S) zobrazují doménu původního zdroje a oznamují otevření v nové kartě. Patička vysvětluje, že jde o nezávislý přehled, a uvádí autora projektu.
+- Host vkládá JSON-LD `WebSite` do původního HTML úvodu. Jeho adresy vycházejí z `Seo:PublicOrigin`. Open Graph zůstává společný. Karty, navigaci a datumy ve výchozím HTML bude možné ověřit po bodě 4.
 
 ## 6. Sitemap, robots a ověření po nasazení
 
@@ -44,8 +38,15 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 - Ověř sestavením, kontrolou kódu a ruční kontrolou HTTP a navigace. Automatizaci odlož, dokud pravidla projektu dovolí přidávat testy. Pro případ návratu zachovej možnost nasadit předchozí artefakt i s jeho nastavením domény.
 - Po nasazení zopakuj měření všech čtyř adres, zkontroluj náhled v nástrojích pro sdílení a odešli sitemapu v Google Search Console a Bing Webmaster Tools. Prověř strukturovaná data, Core Web Vitals a po 2–4 týdnech stav indexace.
 
-## Podklady k prvnímu kroku
+## 4. Serverové vykreslení a metadata všech výpisů (odloženo na konec)
+
+- V samostatné změně navrhni serverově vykreslený veřejný výpis nad existující aplikační službou. Ověř dopady na WASM, nasazení, přihlašování a veřejné routy. První odpověď musí obsahovat správný H1, seznam a funkční odkazy i bez JavaScriptu. Při aktivaci klienta převezmi veřejná data a rozliš prázdný výpis od výpadku zdroje.
+- Přesuň metadata do společné serverově vykreslované hlavičky a zapoj `HeadOutlet` pro titulky komponent Blazoru. Pro čtyři indexovatelné výpisy připrav titulky a absolutní canonical. Interní hledání označ `noindex` bez canonical a bez dotazu v metadatech. Přihlášení a registrace mají mít `noindex`, neplatná kategorie má vrátit 404 a potvrzené aliasy mají trvale přesměrovat.
+- Ověř anonymní HTML a změny při přepínání kategorií, hledání a návratu v historii. Zkontroluj, že sdílený výstup neobsahuje personalizovaná data.
+
+## Podklady
 
 - Favicony a přístup robota k ikoně i úvodu. [RealFaviconGenerator](https://realfavicongenerator.net/) · [Google Search Central](https://developers.google.com/search/docs/appearance/favicon-in-search)
 - Metadata pro sdílení a doporučený poměr náhledu kolem 1,91 : 1. [Open Graph](https://ogp.me/) · [Meta](https://developers.facebook.com/documentation/sharing/webmasters/images) · [LinkedIn](https://www.linkedin.com/help/linkedin/answer/a525301)
 - Úloha `HeadOutlet` a vykreslení metadat na serveru. [Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/control-head-content?view=aspnetcore-10.0)
+- Název webu ve strukturovaných datech úvodní stránky. [Google Search Central](https://developers.google.com/search/docs/appearance/site-names) · [Schema.org](https://schema.org/WebSite)

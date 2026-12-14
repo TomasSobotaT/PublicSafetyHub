@@ -1,21 +1,26 @@
 using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
 public static class BlazorExtension
 {
+    private const string SiteName = "Státní složky";
+
     extension(WebApplication app)
     {
         public void MapBlazor()
         {
-            var sharingMetadata = CreateSharingMetadata(app.Configuration["Seo:PublicOrigin"]);
+            var origin = GetPublicOrigin(app.Configuration["Seo:PublicOrigin"]);
+            var sharingMetadata = CreateSharingMetadata(origin);
+            var homeMetadata = sharingMetadata + Environment.NewLine + CreateWebsiteStructuredData(origin);
 
             foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js", "/images" })
             {
                 app.MapFallback(serverPath + "/{**path}", () => Results.NotFound());
             }
 
-            app.MapFallback("{*path:nonfile}", async Task<IResult> () =>
+            app.MapFallback("{*path:nonfile}", async Task<IResult> (HttpContext context) =>
             {
                 var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
 
@@ -26,7 +31,10 @@ public static class BlazorExtension
 
                 using var reader = new StreamReader(index.CreateReadStream());
                 var html = await reader.ReadToEndAsync();
-                html = html.Replace("</head>", $"{sharingMetadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
+                var request = context.Request;
+                var isHomePage = request.Path == "/" && !request.Query.ContainsKey("kategorie") && !request.Query.ContainsKey("hledat");
+                var metadata = isHomePage ? homeMetadata : sharingMetadata;
+                html = html.Replace("</head>", $"{metadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
 
                 return Results.Content(html, "text/html; charset=utf-8");
             })
@@ -35,14 +43,19 @@ public static class BlazorExtension
         }
     }
 
-    private static string CreateSharingMetadata(string publicOrigin)
+    private static Uri GetPublicOrigin(string publicOrigin)
     {
         if (!TryParsePublicOrigin(publicOrigin, out var origin))
         {
             throw new InvalidOperationException("Seo:PublicOrigin musí obsahovat absolutní HTTPS adresu webu bez cesty, parametrů a přihlašovacích údajů.");
         }
 
-        const string title = "Státní složky – zprávy policie, hasičů a armády";
+        return origin;
+    }
+
+    private static string CreateSharingMetadata(Uri origin)
+    {
+        const string title = $"{SiteName} – zprávy policie, hasičů a armády";
         const string description = "Procházejte zprávy Policie ČR, hasičů a Armády ČR na jednom místě. Hledejte podle slov i významu a otevřete si původní zprávu přímo u zdroje.";
         const string imageAlt = "Logo a nápis Státní složky nad modrým panoramatem Prahy.";
         var homeUrl = HtmlEncoder.Default.Encode(origin.AbsoluteUri);
@@ -52,7 +65,7 @@ public static class BlazorExtension
                 <meta name="description" content="{description}" />
                 <meta property="og:type" content="website" />
                 <meta property="og:locale" content="cs_CZ" />
-                <meta property="og:site_name" content="Státní složky" />
+                <meta property="og:site_name" content="{SiteName}" />
                 <meta property="og:title" content="{title}" />
                 <meta property="og:description" content="{description}" />
                 <meta property="og:url" content="{homeUrl}" />
@@ -67,6 +80,23 @@ public static class BlazorExtension
                 <meta name="twitter:image" content="{imageUrl}" />
                 <meta name="twitter:image:alt" content="{imageAlt}" />
             """;
+    }
+
+    private static string CreateWebsiteStructuredData(Uri origin)
+    {
+        var website = new Dictionary<string, string>
+        {
+            ["@context"] = "https://schema.org",
+            ["@type"] = "WebSite",
+            ["@id"] = new Uri(origin, "#website").AbsoluteUri,
+            ["url"] = origin.AbsoluteUri,
+            ["name"] = SiteName,
+            ["inLanguage"] = "cs-CZ"
+        };
+
+        var json = JsonSerializer.Serialize(website);
+
+        return $"""    <script type="application/ld+json">{json}</script>""";
     }
 
     private static bool TryParsePublicOrigin(string publicOrigin, out Uri origin)
