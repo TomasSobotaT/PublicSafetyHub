@@ -1,4 +1,11 @@
 
+.not-found {
+    display: grid;
+    justify-items: center;
+    gap: .75rem;
+    padding: 1.5rem 1rem 2rem;
+}
+
 .not-found-image {
     display: block;
     inline-size: min(100%, 32rem);

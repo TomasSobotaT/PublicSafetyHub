@@ -36,6 +36,7 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 
 - Host publikuje statickou `sitemap.xml` se čtyřmi veřejnými výpisy a `robots.txt` s odkazem na ni. Oba soubory jsou v `PublicSafetyHub.Host/wwwroot`. Při změně veřejné domény uprav absolutní adresy v obou souborech společně s `Seo:PublicOrigin`.
 - Host vkládá do původního HTML canonical ze `Seo:PublicOrigin` pro úvod a tři známé kategorie podle URL uvedených v sitemapě. Měřicí parametry a prázdný dotaz do canonical nesměřují. Interní výsledky hledání, účty a neznámé nebo konfliktní kategorie tuto značku nedostávají.
+- Interní hledání s neprázdným dotazem, přihlášení, registrace a dokončení přihlášení mají `noindex` v původním HTML. Neznámá cesta při přímém otevření vrátí HTTP 404 a zobrazí chybovou stránku Blazoru.
 - Kontrola publikovaného výstupu 14. prosince 2026 potvrdila lokálně HTTP 200 pro čtyři výpisy i oba soubory, favicony, manifest a obrázek sdílení. Shodovala se doména v metadatech, robots a sitemapě. JSON-LD `WebSite` byl pouze na úvodu. Veřejný host z tohoto prostředí nepřijal spojení na portu 443.
 - Ověř sestavením, kontrolou kódu a ruční kontrolou HTTP a navigace. Automatizaci odlož, dokud pravidla projektu dovolí přidávat testy. Pro případ návratu zachovej možnost nasadit předchozí artefakt i s jeho nastavením domény.
 - Po nasazení ověř, že oběma souborům i čtyřem uvedeným URL odpovídá cílová veřejná doména, a zkontroluj přístup robotů a oddělení testovacího prostředí od indexace. Až budou veřejné výpisy vracet správný obsah a canonical, odešli sitemapu v Google Search Console a Bing Webmaster Tools. Zkontroluj náhled sdílení, strukturovaná data, Core Web Vitals a po 2–4 týdnech stav indexace.
@@ -43,7 +44,7 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 ## 4. Serverové vykreslení a metadata všech výpisů (odloženo na konec)
 
 - V samostatné změně navrhni serverově vykreslený veřejný výpis nad existující aplikační službou. Ověř dopady na WASM, nasazení, přihlašování a veřejné routy. První odpověď musí obsahovat správný H1, seznam a funkční odkazy i bez JavaScriptu. Při aktivaci klienta převezmi veřejná data a rozliš prázdný výpis od výpadku zdroje.
-- Přesuň metadata do společné serverově vykreslované hlavičky a zapoj `HeadOutlet` pro titulky komponent Blazoru. Pro čtyři indexovatelné výpisy připrav titulky a zachovej jejich absolutní canonical. Interní hledání označ `noindex` bez canonical a bez dotazu v metadatech. Přihlášení a registrace mají mít `noindex`, neplatná kategorie má vrátit 404 a potvrzené aliasy mají trvale přesměrovat.
+- Přesuň metadata do společné serverově vykreslované hlavičky a zapoj `HeadOutlet` pro titulky komponent Blazoru. Pro čtyři indexovatelné výpisy připrav titulky a zachovej jejich absolutní canonical. Zachovej `noindex` na interním hledání, přihlášení a registraci. Neplatná kategorie má vrátit 404 a potvrzené aliasy mají trvale přesměrovat.
 - Ověř anonymní HTML a změny při přepínání kategorií, hledání a návratu v historii. Zkontroluj, že sdílený výstup neobsahuje personalizovaná data.
 
 ## Podklady
