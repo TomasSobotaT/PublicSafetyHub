@@ -34,9 +34,9 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 
 ## 6. Sitemap, robots a ověření po nasazení
 
-- Připrav statickou `sitemap.xml` se čtyřmi kanonickými URL a `robots.txt` s odkazem na ni. Prověř stávající pravidla pro roboty, přístup ke statickým souborům a oddělení testovacího prostředí od indexace.
+- Host publikuje statickou `sitemap.xml` se čtyřmi veřejnými výpisy a `robots.txt` s odkazem na ni. Oba soubory jsou v `PublicSafetyHub.Host/wwwroot`. Při změně veřejné domény uprav absolutní adresy v obou souborech společně s `Seo:PublicOrigin`.
 - Ověř sestavením, kontrolou kódu a ruční kontrolou HTTP a navigace. Automatizaci odlož, dokud pravidla projektu dovolí přidávat testy. Pro případ návratu zachovej možnost nasadit předchozí artefakt i s jeho nastavením domény.
-- Po nasazení zopakuj měření všech čtyř adres, zkontroluj náhled v nástrojích pro sdílení a odešli sitemapu v Google Search Console a Bing Webmaster Tools. Prověř strukturovaná data, Core Web Vitals a po 2–4 týdnech stav indexace.
+- Po nasazení ověř, že oběma souborům i čtyřem uvedeným URL odpovídá cílová veřejná doména, a zkontroluj přístup robotů a oddělení testovacího prostředí od indexace. Až budou veřejné výpisy vracet správný obsah a canonical, odešli sitemapu v Google Search Console a Bing Webmaster Tools. Zkontroluj náhled sdílení, strukturovaná data, Core Web Vitals a po 2–4 týdnech stav indexace.
 
 ## 4. Serverové vykreslení a metadata všech výpisů (odloženo na konec)
 
