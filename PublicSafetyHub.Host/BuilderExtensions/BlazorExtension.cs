@@ -9,9 +9,11 @@ public static class BlazorExtension
         public void MapBlazor()
         {
             var homeSharingMetadata = CreateHomeSharingMetadata(app.Configuration["Seo:PublicOrigin"]);
+            
             app.MapMethods("/", [HttpMethods.Get, HttpMethods.Head], async Task<IResult> (HttpContext context) =>
             {
                 var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
+
                 if (!index.Exists)
                 {
                     return Results.NotFound();
