@@ -34,6 +34,9 @@ public class ArticleConfiguration : IEntityTypeConfiguration<ArticleEntity>
         builder.HasIndex(article => article.OriginUrl)
             .IsUnique();
 
+        builder.Property(article => article.ImageUrl)
+            .IsRequired(false);
+
         builder.Property(article => article.Type)
             .HasConversion<string>()
             .HasMaxLength(32);

@@ -383,6 +383,9 @@ namespace PublicSafetyHub.Data.Migrations
                     b.Property<Vector>("Embedding")
                         .HasColumnType("vector(1536)");
 
+                    b.Property<string>("ImageUrl")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 

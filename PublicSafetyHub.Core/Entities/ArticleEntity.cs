@@ -13,6 +13,7 @@ public class ArticleEntity : ExtendedBaseEntity<int>
     public Vector Embedding { get; set; }
 
     public string OriginUrl { get; set; }
+    public string ImageUrl { get; set; }
 
     public DateTime? PublishedAt { get; set; }
 
