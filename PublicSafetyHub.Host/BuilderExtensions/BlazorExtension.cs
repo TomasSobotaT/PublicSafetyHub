@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Microsoft.AspNetCore.Components;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -20,7 +22,25 @@ public static class BlazorExtension
                 app.MapFallback(serverPath + "/{**path}", () => Results.NotFound());
             }
 
-            app.MapFallback("{*path:nonfile}", async Task<IResult> (HttpContext context) =>
+            string[] pageMethods = [HttpMethods.Get, HttpMethods.Head];
+            Func<HttpContext, Task<IResult>> renderKnownPage = context => RenderPageAsync(context, StatusCodes.Status200OK);
+            Func<HttpContext, Task<IResult>> renderMissingPage = context => RenderPageAsync(context, StatusCodes.Status404NotFound);
+
+            var clientRoutes = typeof(Blazor.App).Assembly.ExportedTypes
+                .Where(type => typeof(IComponent).IsAssignableFrom(type))
+                .SelectMany(type => type.GetCustomAttributes<RouteAttribute>(inherit: false));
+
+            foreach (var route in clientRoutes)
+            {
+                app.MapMethods(route.Template, pageMethods, renderKnownPage)
+                    .ExcludeFromDescription();
+            }
+
+            app.MapFallback("{*path:nonfile}", renderMissingPage)
+                .WithMetadata(new HttpMethodMetadata(pageMethods))
+                .ExcludeFromDescription();
+
+            async Task<IResult> RenderPageAsync(HttpContext context, int statusCode)
             {
                 var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
 
@@ -31,27 +51,47 @@ public static class BlazorExtension
 
                 using var reader = new StreamReader(index.CreateReadStream());
                 var html = await reader.ReadToEndAsync();
-                var canonicalUrl = GetCanonicalUrl(context.Request, origin);
-                var metadata = canonicalUrl == origin ? homeMetadata : sharingMetadata;
 
-                if (canonicalUrl is not null)
+                if (statusCode == StatusCodes.Status200OK)
                 {
-                    var href = HtmlEncoder.Default.Encode(canonicalUrl.AbsoluteUri);
-                    metadata += Environment.NewLine + $"""    <link rel="canonical" href="{href}" />""";
+                    var canonicalUrl = GetCanonicalUrl(context.Request, origin);
+                    var metadata = canonicalUrl == origin ? homeMetadata : sharingMetadata;
+
+                    if (canonicalUrl is not null)
+                    {
+                        var href = HtmlEncoder.Default.Encode(canonicalUrl.AbsoluteUri);
+                        metadata += Environment.NewLine + $"""    <link rel="canonical" href="{href}" />""";
+                    }
+                    else if (IsSearchPage(context.Request) || IsAccountPage(context.Request.Path))
+                    {
+                        metadata += Environment.NewLine + """    <meta name="robots" content="noindex" />""";
+                    }
+
+                    html = html.Replace("</head>", $"{metadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
                 }
 
-                html = html.Replace("</head>", $"{metadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
-
-                return Results.Content(html, "text/html; charset=utf-8");
-            })
-                .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
-                .ExcludeFromDescription();
+                return Results.Content(html, "text/html; charset=utf-8", statusCode: statusCode);
+            }
         }
+    }
+
+    private static bool IsSearchPage(HttpRequest request)
+    {
+        return request.Path == "/" && !string.IsNullOrWhiteSpace(request.Query["hledat"]);
+    }
+
+    private static bool IsAccountPage(PathString requestPath)
+    {
+        var path = requestPath.Value?.TrimEnd('/');
+
+        return string.Equals(path, "/prihlaseni", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path, "/registrace", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path, "/authentication/login-callback", StringComparison.OrdinalIgnoreCase);
     }
 
     private static Uri GetCanonicalUrl(HttpRequest request, Uri origin)
     {
-        if (request.Path != "/" || !string.IsNullOrWhiteSpace(request.Query["hledat"]))
+        if (request.Path != "/" || IsSearchPage(request))
         {
             return null;
         }
