@@ -32,7 +32,9 @@ public class ArticleService(
             return ResultHelper.NotFound("Article was not found.");
         }
 
-        return mapper.Map<Article>(article);
+        var result = mapper.Map<Article>(article);
+        RemoveInvalidUrls(result);
+        return result;
     }
 
     public async Task<ApplicationResult<PagedResult<Article>>> GetArticlesAsync(FilteredRequest<ArticleFilter> filteredRequest)
@@ -80,8 +82,27 @@ public class ArticleService(
             specification.QueryEmbedding = new Vector(vector);
         }
 
-        return specification.HasSearch
+        var page = specification.HasSearch
             ? await articleRepository.SearchArticlesAsync(specification, filteredRequest, ArticleProjection.Article, article => article.Id)
             : await articleRepository.GetPagedAsync(specification, filteredRequest, projection: ArticleProjection.Article);
+
+        foreach (var article in page.Items)
+        {
+            RemoveInvalidUrls(article);
+        }
+
+        return page;
+    }
+
+    private static void RemoveInvalidUrls(Article article)
+    {
+        article.OriginUrl = IsHttpUrl(article.OriginUrl) ? article.OriginUrl : null;
+        article.ImageUrl = IsHttpUrl(article.ImageUrl) ? article.ImageUrl : null;
+    }
+
+    private static bool IsHttpUrl(string value)
+    {
+        return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
+               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 }

@@ -12,6 +12,7 @@ public static class ArticleProjection
         Title = article.Title,
         Content = article.Content,
         OriginUrl = article.OriginUrl,
+        ImageUrl = article.ImageUrl,
         Type = article.Type.ToString(),
         CreatedAt = article.CreatedAt,
         PublishedAt = article.PublishedAt,

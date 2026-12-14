@@ -1,20 +1,38 @@
 @using System.Globalization
+@using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Models.Articles
 
 <article class="article-card">
     <div class="article-meta">
-        <span class="article-category">@CategoryLabel</span>
-        @if (Article.PublishedAt is DateTime publishedAt)
+        <div class="article-meta-text">
+            <span class="article-category">@(category?.Label ?? "Článek")</span>
+            @if (Article.PublishedAt is DateTime publishedAt)
+            {
+                <time datetime="@publishedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                    @publishedAt.ToString("d. M. yyyy", CultureInfo.InvariantCulture)
+                </time>
+            }
+            @if (sourceDomain is not null)
+            {
+                <span><span class="visually-hidden">Původní zdroj </span>@sourceDomain</span>
+            }
+        </div>
+
+        @if (Article.ImageUrl is { Length: > 0 } imageUrl)
         {
-            <time datetime="@publishedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
-                @publishedAt.ToString("d. M. yyyy", CultureInfo.InvariantCulture)
-            </time>
+            <img class="article-thumbnail" src="@imageUrl" alt="" width="320" height="180"
+                 loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+        }
+        else
+        {
+            <img class="article-thumbnail article-thumbnail-fallback" src="@(category?.LogoUrl ?? "images/system/Logo-light.svg")"
+                 alt="" width="320" height="180" loading="lazy" decoding="async" />
         }
     </div>
 
     <div class="article-body">
         <h2 class="article-title">
-            @if (sourceUrl is not null)
+            @if (Article.OriginUrl is { Length: > 0 } sourceUrl)
             {
                 <a href="@sourceUrl" target="_blank" rel="noopener noreferrer">
                     @Article.Title<span class="visually-hidden"> (externí zdroj, otevře se v nové kartě nebo okně)</span>
@@ -31,25 +49,13 @@
             <p class="article-content" id="@contentId">@(isExpanded ? articleContent : articlePreview)</p>
         }
 
-        @if (hasPreview || sourceUrl is not null)
+        @if (hasPreview)
         {
-            <div class="article-actions">
-                @if (hasPreview)
-                {
-                    <button class="btn btn-link p-0" type="button" aria-controls="@contentId"
-                            aria-expanded="@(isExpanded ? "true" : "false")"
-                            @onclick="() => isExpanded = !isExpanded">
-                        @(isExpanded ? "Méně" : "Více")
-                    </button>
-                }
-
-                @if (sourceUrl is not null)
-                {
-                    <a href="@sourceUrl" target="_blank" rel="noopener noreferrer">
-                        Na zdroj <span aria-hidden="true">↗</span><span class="visually-hidden"> (otevře se v nové kartě nebo okně)</span>
-                    </a>
-                }
-            </div>
+            <button class="btn btn-link p-0 article-expand" type="button" aria-controls="@contentId"
+                    aria-expanded="@(isExpanded ? "true" : "false")"
+                    @onclick="() => isExpanded = !isExpanded">
+                @(isExpanded ? "Méně" : "Více")
+            </button>
         }
     </div>
 </article>
@@ -62,18 +68,11 @@
     private bool hasPreview;
     private string articleContent;
     private string articlePreview;
-    private string sourceUrl;
+    private ArticleCategoryHelper category;
+    private string sourceDomain;
 
     [Parameter, EditorRequired]
     public Article Article { get; set; }
-
-    private string CategoryLabel => Article.Type switch
-    {
-        "Police" => "Policie",
-        "Firefighters" => "Hasiči",
-        "Army" => "Armáda",
-        _ => "Článek"
-    };
 
     protected override void OnParametersSet()
     {
@@ -83,6 +82,8 @@
             displayedArticleId = Article.Id;
         }
 
+        category = ArticleCategoryHelper.FindByArticleType(Article.Type);
+        sourceDomain = Uri.TryCreate(Article.OriginUrl, UriKind.Absolute, out var origin) ? origin.IdnHost : null;
         articleContent = Article.Content?.Trim() ?? string.Empty;
         hasPreview = articleContent.Length > PreviewLength;
         articlePreview = articleContent;
@@ -91,13 +92,6 @@
         {
             var length = char.IsHighSurrogate(articlePreview[PreviewLength - 1]) ? PreviewLength - 1 : PreviewLength;
             articlePreview = articleContent[..length].TrimEnd() + "…";
-        }
-
-        sourceUrl = null;
-        if (Uri.TryCreate(Article.OriginUrl, UriKind.Absolute, out var uri) &&
-            (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
-        {
-            sourceUrl = uri.AbsoluteUri;
         }
     }
 }

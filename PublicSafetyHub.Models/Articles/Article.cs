@@ -9,6 +9,7 @@ public class Article
     public string Content { get; set; }
 
     public string OriginUrl { get; set; }
+    public string ImageUrl { get; set; }
 
     public string Type { get; set; }
 
