@@ -29,7 +29,7 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 
 ## 5. Obsah a strukturovaná data
 
-- Navigace používá odkazy, `aria-current` a viditelný fokus. Výpis má H1. Karty používají `article`, H2, perex a známé datum zveřejnění ve značce `time`. U platných odkazů HTTP(S) zobrazují doménu původního zdroje a oznamují otevření v nové kartě. Patička vysvětluje, že jde o nezávislý přehled, a uvádí autora projektu.
+- Navigace používá odkazy, `aria-current` a viditelný fokus. Výpis má H1. Karty používají `article`, H2, perex a známé datum zveřejnění ve značce `time`. Titulek odkazuje na původní zdroj a čtečka obrazovky oznámí otevření v nové kartě. Patička vysvětluje, že jde o nezávislý přehled, a uvádí autora projektu.
 - Host vkládá JSON-LD `WebSite` do původního HTML úvodu. Jeho adresy vycházejí z `Seo:PublicOrigin`. Open Graph zůstává společný. Karty, navigaci a datumy ve výchozím HTML bude možné ověřit po bodě 4.
 
 ## 6. Sitemap, robots a ověření po nasazení
