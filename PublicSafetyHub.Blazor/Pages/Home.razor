@@ -8,7 +8,9 @@
 @inject IArticlesService ArticlesService
 @inject ILogger<Home> Logger
 
-<section class="articles-section" aria-label="Nejnovější články">
+<section class="articles-section" aria-labelledby="article-list-heading">
+    <h1 id="article-list-heading" class="articles-heading">@currentCategory.Heading</h1>
+
     @if (isLoading && articles.Count == 0)
     {
         <LoadingIndicator Message="Načítám články…" />

@@ -15,8 +15,17 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 
 ## 3. Výchozí měření a definice čtyř výpisů
 
-- U každé adresy zaznamenej na cílovém hostu HTTP stav, přesměrování, `X-Robots-Tag`, titulek, canonical, H1, počet článků a odkazy kategorií. Porovnej původní HTML s načtenou stránkou v prohlížeči. Současný host vrací dokument z `index.html` a klient spouští aplikaci z `blazor.webassembly.js`. Původní HTML obsahuje stav „Načítání…“.
-- Použij jednu sadu definic pro kategorie, názvy, H1 a popisy ze zadání. Zachovej parametry `kategorie`, `hledat` a `rezim` a existující chování historie. Ověř přímé otevření každé kategorie a návrat tlačítkem Zpět.
+- Navigace a viditelný H1 používají stejné definice v `ArticleCategoryHelper`. Výpis si dál vybírá filtr z parametrů `kategorie`, `hledat` a `rezim`. Titulky pro vyhledávače a pravidla pro canonical patří k serverovému vykreslení v bodě 4.
+- Dne 14. prosince 2026 se ke konfigurované veřejné doméně `publicsafetyhub.runasp.net` z tohoto prostředí nepodařilo připojit ani na jedné ze čtyř adres. Produkční HTTP stav, přesměrování, `X-Robots-Tag`, titulek, canonical, H1, články a odkazy kategorií zůstávají k ověření.
+- Lokální ASP.NET Core s routováním Hostu a publikovaným Blazorem vrátil pro všechny čtyři adresy HTTP 200 bez přesměrování a bez hlavičky `X-Robots-Tag`. Původní HTML mělo titulek „Státní složky“, stav „Načítání…“ a společná metadata pro sdílení. V odpovědi chyběl canonical a navigace kategorií, H1 a článků bylo nula.
+- Kontrola vykreslené stránky a tlačítka Zpět zbývá. Lokální automatizované spuštění prohlížeče v tomto prostředí nedodalo použitelný výstup.
+
+| Adresa | H1 výpisu v komponentě Blazor |
+|---|---|
+| `/` | Nejnovější zprávy |
+| `/?kategorie=policie` | Policie ČR |
+| `/?kategorie=hasici` | Hasiči |
+| `/?kategorie=armada` | Armáda ČR |
 
 ## 4. Serverové vykreslení a metadata všech výpisů
 
