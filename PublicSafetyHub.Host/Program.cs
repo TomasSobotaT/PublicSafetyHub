@@ -26,14 +26,15 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseBlazorFrameworkFiles();
-app.UseStaticFiles();
 app.UseRouting();
+app.UseStaticFiles();
 app.UseRateLimiter();
 app.UseMiddleware<AuthorizationLoginMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseOpenApi();
 app.MapControllers();
+app.MapStaticAssets().ShortCircuit();
 app.MapBlazor();
 
 await app.RunAsync();
