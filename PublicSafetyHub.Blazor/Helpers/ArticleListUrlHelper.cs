@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace PublicSafetyHub.Blazor.Helpers;
 
 public static class ArticleListUrlHelper
@@ -5,6 +7,9 @@ public static class ArticleListUrlHelper
     public const int PageSize = 20;
     public const string SearchParameterName = "hledat";
     public const string SearchModeParameterName = "rezim";
+    public const string PublishedFromParameterName = "od";
+    public const string PublishedToParameterName = "do";
+    public const string DateFormat = "yyyy-MM-dd";
     public const string FullText = "FullText";
     public const string Semantic = "Semantic";
     public const string Hybrid = "Hybrid";
@@ -16,7 +21,24 @@ public static class ArticleListUrlHelper
         _ => FullText
     };
 
-    internal static string BuildUrl(ArticleCategoryHelper category, string searchText, string searchMode)
+    public static DateOnly? ParseDate(string value)
+    {
+        return DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
+    }
+
+    public static string FormatDate(DateOnly? date)
+    {
+        return date?.ToString(DateFormat, CultureInfo.InvariantCulture);
+    }
+
+    internal static string BuildUrl(
+        ArticleCategoryHelper category,
+        string searchText,
+        string searchMode,
+        DateOnly? publishedFrom = null,
+        DateOnly? publishedTo = null)
     {
         var url = category.Href;
         var separator = category.Slug is null ? "?" : "&";
@@ -28,6 +50,24 @@ public static class ArticleListUrlHelper
         }
 
         var mode = NormalizeSearchMode(searchMode);
-        return mode == FullText ? url : $"{url}{separator}{SearchModeParameterName}={mode}";
+
+        if (mode != FullText)
+        {
+            url += $"{separator}{SearchModeParameterName}={mode}";
+            separator = "&";
+        }
+
+        if (publishedFrom.HasValue)
+        {
+            url += $"{separator}{PublishedFromParameterName}={FormatDate(publishedFrom)}";
+            separator = "&";
+        }
+
+        if (publishedTo.HasValue)
+        {
+            url += $"{separator}{PublishedToParameterName}={FormatDate(publishedTo)}";
+        }
+
+        return url;
     }
 }
