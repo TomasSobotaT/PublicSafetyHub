@@ -6,7 +6,6 @@
 @inject IAuthService AuthService
 @inject IToastService ToastService
 @inject NavigationManager Navigation
-@inject ILogger<LoginCallback> Logger
 
 <PageTitle>Dokončení přihlášení | Státní složky</PageTitle>
 
@@ -43,7 +42,6 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
-            Logger.LogWarning("Nepodařilo se dokončit přihlášení ({ErrorType}).", exception.GetType().Name);
             ToastService.ShowError("Přihlášení se nepodařilo dokončit. Zkuste to znovu.");
         }
 

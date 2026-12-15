@@ -8,7 +8,6 @@
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
 @inject IToastService ToastService
-@inject ILogger<Login> Logger
 
 <PageTitle>Přihlášení | Státní složky</PageTitle>
 
@@ -130,7 +129,6 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
-            Logger.LogWarning("Nepodařilo se připravit přihlášení ({ErrorType}).", exception.GetType().Name);
             ToastService.ShowError("Přihlášení se nepodařilo připravit.");
         }
         finally
@@ -178,7 +176,6 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
-            Logger.LogWarning("Nepodařilo se odeslat přihlášení ({ErrorType}).", exception.GetType().Name);
             ToastService.ShowError("Přihlášení se nepodařilo dokončit. Zkuste to znovu.");
         }
         finally
@@ -216,7 +213,6 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            Logger.LogWarning("Nepodařilo se vyžádat potvrzovací e-mail ({ErrorType}).", exception.GetType().Name);
             ToastService.ShowError("Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.");
         }
         finally

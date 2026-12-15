@@ -98,6 +98,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [Consumes("application/x-www-form-urlencoded")]
     [Produces("application/json")]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<OAuthErrorResponse>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RefreshWebSessionAsync()

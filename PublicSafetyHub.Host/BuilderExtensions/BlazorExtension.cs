@@ -69,11 +69,6 @@ public static class BlazorExtension
                     }
 
                     html = html.Replace("</head>", $"{metadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
-
-                    if (context.Request.Path == "/" && !context.Request.QueryString.HasValue && HttpMethods.IsGet(context.Request.Method))
-                    {
-                        return await InitialArticlePageRenderer.RenderAsync(context, html);
-                    }
                 }
 
                 return Results.Content(html, "text/html; charset=utf-8", statusCode: statusCode);

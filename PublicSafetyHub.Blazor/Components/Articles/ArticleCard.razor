@@ -45,7 +45,7 @@
             <p class="article-content" id="@contentId">@(isExpanded ? articleContent : articlePreview)</p>
         }
 
-        @if (IsInteractive && hasPreview)
+        @if (hasPreview)
         {
             <button class="btn btn-link p-0 article-expand" type="button" aria-controls="@contentId"
                     aria-expanded="@(isExpanded ? "true" : "false")"
@@ -68,9 +68,6 @@
 
     [Parameter, EditorRequired]
     public Article Article { get; set; }
-
-    [Parameter]
-    public bool IsInteractive { get; set; } = true;
 
     protected override void OnParametersSet()
     {
