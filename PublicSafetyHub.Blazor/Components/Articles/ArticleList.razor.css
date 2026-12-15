@@ -1,5 +1,6 @@
 .articles-section {
     max-inline-size: 70rem;
+    min-block-size: 100svh;
     margin-inline: auto;
     padding-block: 1.25rem 1.75rem;
     inline-size: calc(100% - 2.5rem);
