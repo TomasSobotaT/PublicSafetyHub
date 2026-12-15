@@ -1,0 +1,65 @@
+@using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Models.Articles
+
+<section class="articles-section" aria-labelledby="article-list-heading">
+    <h1 id="article-list-heading" class="articles-heading">@Heading</h1>
+
+    @if (IsLoading && Articles.Count == 0)
+    {
+        <LoadingIndicator Message="Načítám články…" />
+    }
+    else if (!LoadFailed && Articles.Count == 0)
+    {
+        <p>@(IsSearching ? "Žádné články neodpovídají hledání." : "Zatím tu nejsou žádné články.")</p>
+    }
+
+    @foreach (var article in Articles)
+    {
+        <ArticleCard @key="article.Id" Article="article" IsInteractive="LoadMore.HasDelegate" />
+    }
+
+    @if (LoadMore.HasDelegate && (LoadFailed || (Articles.Count > 0 && HasMoreArticles)))
+    {
+        <div class="mt-4 text-center">
+            @if (LoadFailed)
+            {
+                <p role="alert">@(Articles.Count == 0 ? "Články se nepodařilo načíst." : "Další články se nepodařilo načíst.")</p>
+            }
+
+            <button type="button" class="btn btn-outline-primary px-4 py-2"
+                    @onclick="LoadMore" disabled="@IsLoading">
+                @(LoadFailed ? "Zkusit znovu" : "Načíst další")
+            </button>
+
+            @if (IsLoading)
+            {
+                <div class="d-flex justify-content-center mt-2">
+                    <LoadingIndicator Message="Načítám další články…" />
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Heading { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Article> Articles { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public bool LoadFailed { get; set; }
+
+    [Parameter]
+    public bool IsSearching { get; set; }
+
+    [Parameter]
+    public bool HasMoreArticles { get; set; }
+
+    [Parameter]
+    public EventCallback LoadMore { get; set; }
+}

@@ -41,11 +41,12 @@ Vychází z místního zadání `docs/PublicSafetyHub-SEO-2026.md`. Veřejné v�
 - Ověř sestavením, kontrolou kódu a ruční kontrolou HTTP a navigace. Automatizaci odlož, dokud pravidla projektu dovolí přidávat testy. Pro případ návratu zachovej možnost nasadit předchozí artefakt i s jeho nastavením domény.
 - Po nasazení ověř, že oběma souborům i čtyřem uvedeným URL odpovídá cílová veřejná doména, a zkontroluj přístup robotů a oddělení testovacího prostředí od indexace. Až budou veřejné výpisy vracet správný obsah a canonical, odešli sitemapu v Google Search Console a Bing Webmaster Tools. Zkontroluj náhled sdílení, strukturovaná data, Core Web Vitals a po 2–4 týdnech stav indexace.
 
-## 4. Serverové vykreslení a metadata všech výpisů (odloženo na konec)
+## 4. Serverové vykreslení první stránky úvodu
 
-- V samostatné změně navrhni serverově vykreslený veřejný výpis nad existující aplikační službou. Ověř dopady na WASM, nasazení, přihlašování a veřejné routy. První odpověď musí obsahovat správný H1, seznam a funkční odkazy i bez JavaScriptu. Při aktivaci klienta převezmi veřejná data a rozliš prázdný výpis od výpadku zdroje.
-- Přesuň metadata do společné serverově vykreslované hlavičky a zapoj `HeadOutlet` pro titulky komponent Blazoru. Pro čtyři indexovatelné výpisy připrav titulky a zachovej jejich absolutní canonical. Zachovej `noindex` na interním hledání, přihlášení a registraci. Neplatná kategorie má vrátit 404 a potvrzené aliasy mají trvale přesměrovat.
-- Ověř anonymní HTML a změny při přepínání kategorií, hledání a návratu v historii. Zkontroluj, že sdílený výstup neobsahuje personalizovaná data.
+- Pouze při přímém `GET /` bez parametrů načítá Host první stránku bez filtru přes `IArticleService`. `HtmlRenderer` vykreslí stejnou komponentu `ArticleList`, jakou po startu používá klient. První HTML obsahuje H1, odkazy kategorií a titulky článků s odkazy na zdroje. Adresy s parametry dál načítá klient včetně kategorií a hledání.
+- Na neparametrizovaném úvodu načte Blazor první stránku přes dosavadní API ještě před spuštěním komponent. Serverové HTML zůstane vidět, dokud požadavek neskončí. Komponenta použije připravenou odpověď nebo rovnou zobrazí možnost opakování. Klientská navigace, hledání a další stránky používají stále stejné API.
+- Úspěšný prázdný výpis vrací HTTP 200 s hlášením o prázdném seznamu. Při výpadku načtení Host vrátí HTTP 503 se spouštěcím HTML, aby se klient mohl pokusit načíst obsah přes API. První HTML neobsahuje údaje přihlášeného uživatele. Ovládání hledání, účtu a načítání dalších článků se přidá až po startu Blazoru.
+- Společný náhled sdílení, canonical, `noindex` a přihlašovací routy používají dosavadní pravidla. Samostatně zbývá určit chování neplatných kategorií a případných aliasů a ověřit vykreslenou stránku, historii, požadavky API a chování při výpadku na cílovém hostu.
 
 ## Podklady
 
