@@ -1,0 +1,14 @@
+@using PublicSafetyHub.Blazor.Helpers
+@using PublicSafetyHub.Models.Articles
+
+<Header IsInteractive="false" />
+<CategoryNavigation />
+<main>
+    <ArticleList Heading="@ArticleCategoryHelper.GetCategoryFromSlug(null).Heading" Articles="Articles" />
+</main>
+<Footer />
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Article> Articles { get; set; }
+}

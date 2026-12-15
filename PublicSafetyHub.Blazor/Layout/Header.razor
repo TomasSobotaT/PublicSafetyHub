@@ -3,10 +3,18 @@
         <img class="site-logo" src="images/system/Logo-light.svg" alt="" width="64" height="77" />
         <span>Státní složky</span>
     </a>
-    <div class="header-search">
-        <ArticleSearch />
-    </div>
-    <div class="header-account">
-        <AccountMenu />
-    </div>
+    @if (IsInteractive)
+    {
+        <div class="header-search">
+            <ArticleSearch />
+        </div>
+        <div class="header-account">
+            <AccountMenu />
+        </div>
+    }
 </header>
+
+@code {
+    [Parameter]
+    public bool IsInteractive { get; set; } = true;
+}
