@@ -1,6 +1,5 @@
 using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Models.Auth.Requests;
-using PublicSafetyHub.Models.Auth.Responses;
 
 namespace PublicSafetyHub.Blazor.Services.Interfaces;
 
@@ -8,9 +7,7 @@ public interface IAuthService
 {
     event Action AccessTokenChanged;
 
-    Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync();
-
-    Task<WebLoginResult> SubmitWebLoginAsync(string transactionId, string email, string password);
+    Task<WebLoginResult> SubmitWebLoginAsync(string email, string password);
 
     Task RegisterAsync(RegisterUserRequest request);
 
