@@ -15,7 +15,7 @@
 
     @foreach (var article in Articles)
     {
-        <ArticleCard @key="article.Id" Article="article" IsInteractive="LoadMore.HasDelegate" />
+        <ArticleCard @key="article.Id" Article="article" />
     }
 
     @if (LoadMore.HasDelegate && (LoadFailed || (Articles.Count > 0 && HasMoreArticles)))

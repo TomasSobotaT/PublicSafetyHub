@@ -8,7 +8,6 @@
 @using PublicSafetyHub.Models.Auth.Responses
 @inject IAuthService AuthService
 @inject IToastService ToastService
-@inject ILogger<Register> Logger
 
 <PageTitle>Registrace | Státní složky</PageTitle>
 
@@ -152,7 +151,6 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            Logger.LogWarning("Nepodařilo se dokončit registraci ({ErrorType}).", exception.GetType().Name);
             ToastService.ShowError("Registraci se nepodařilo dokončit. Zkuste to znovu.");
         }
         finally
@@ -197,7 +195,6 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            Logger.LogWarning("Nepodařilo se vyžádat potvrzovací e-mail ({ErrorType}).", exception.GetType().Name);
             ToastService.ShowError("Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.");
         }
         finally

@@ -5,7 +5,6 @@
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
-@inject ILogger<Home> Logger
 
 <ArticleList Heading="@currentCategory.Heading" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
              IsSearching="@(currentSearchText.Length != 0)" HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync" />
@@ -90,7 +89,6 @@
         {
             if (requestRevision == filterRevision)
             {
-                Logger.LogWarning(exception, "Nepodařilo se načíst stránku článků {PageNumber}.", nextPageNumber);
                 loadFailed = true;
             }
         }

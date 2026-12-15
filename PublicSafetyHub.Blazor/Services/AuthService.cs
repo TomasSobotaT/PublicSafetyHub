@@ -308,6 +308,11 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         var refreshStartedAt = DateTimeOffset.UtcNow;
         using var response = await httpClient.SendAsync(request);
 
+        if (response.StatusCode == HttpStatusCode.NoContent)
+        {
+            return null;
+        }
+
         if (response.StatusCode == HttpStatusCode.BadRequest)
         {
             var error = await response.Content.ReadFromJsonAsync<OAuthErrorResponse>();

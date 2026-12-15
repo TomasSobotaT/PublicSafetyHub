@@ -35,7 +35,18 @@ public sealed class WebSessionRefreshRequestHandler(IAuthOptions authOptions, ID
         }
 
         var sessionId = WebSessionHttpHelper.GetSessionId(httpRequest);
+
+        if (string.IsNullOrWhiteSpace(sessionId))
+        {
+            var response = httpRequest.HttpContext.Response;
+            response.StatusCode = StatusCodes.Status204NoContent;
+            response.Headers.CacheControl = "no-store";
+            context.HandleRequest();
+            return;
+        }
+
         var protectedRefreshToken = await webSessionService.StartRefreshWebSessionAsync(sessionId);
+
         if (protectedRefreshToken is null)
         {
             context.Reject(OpenIddictConstants.Errors.InvalidGrant, "Invalid or expired web session.");
@@ -43,6 +54,7 @@ public sealed class WebSessionRefreshRequestHandler(IAuthOptions authOptions, ID
         }
 
         var protector = dataProtectionProvider.CreateProtector(WebSessionHttpHelper.TokenProtectionPurpose);
+
         string refreshToken;
         try
         {
