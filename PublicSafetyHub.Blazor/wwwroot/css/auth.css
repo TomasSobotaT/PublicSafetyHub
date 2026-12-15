@@ -62,9 +62,3 @@
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
 }
-
-.auth-loading {
-    display: grid;
-    min-block-size: 6rem;
-    place-items: center;
-}
