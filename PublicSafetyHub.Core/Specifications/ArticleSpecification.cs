@@ -14,6 +14,10 @@ public class ArticleSpecification : Specification<ArticleEntity>
 
     public SearchMode? SearchMode { get; set; }
 
+    public DateOnly? PublishedFrom { get; set; }
+
+    public DateOnly? PublishedTo { get; set; }
+
     public Vector QueryEmbedding { get; set; }
 
     public bool HasSearch => !string.IsNullOrWhiteSpace(SearchValue) && SearchMode.HasValue;
@@ -49,6 +53,26 @@ public class ArticleSpecification : Specification<ArticleEntity>
         {
             var type = Type.Value;
             criteria.Add(article => article.Type == type);
+        }
+
+        if (PublishedFrom.HasValue)
+        {
+            var publishedFrom = PublishedFrom.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+            criteria.Add(article => article.PublishedAt >= publishedFrom);
+        }
+
+        if (PublishedTo.HasValue)
+        {
+            if (PublishedTo.Value == DateOnly.MaxValue)
+            {
+                var maxUtc = DateTime.SpecifyKind(DateTime.MaxValue, DateTimeKind.Utc);
+                criteria.Add(article => article.PublishedAt <= maxUtc);
+            }
+            else
+            {
+                var publishedToExclusive = PublishedTo.Value.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+                criteria.Add(article => article.PublishedAt < publishedToExclusive);
+            }
         }
 
         return criteria;

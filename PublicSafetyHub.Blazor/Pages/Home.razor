@@ -7,7 +7,8 @@
 @inject IArticlesService ArticlesService
 
 <ArticleList Heading="@currentCategory.Heading" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
-             IsSearching="@(currentSearchText.Length != 0)" HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync" />
+             IsSearching="@(currentSearchText.Length != 0 || currentPublishedFrom.HasValue || currentPublishedTo.HasValue)"
+             HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync" />
 
 @code {
     private readonly List<Article> articles = [];
@@ -19,6 +20,8 @@
     private ArticleCategoryHelper currentCategory;
     private string currentSearchText = string.Empty;
     private string currentSearchMode = ArticleListUrlHelper.FullText;
+    private DateOnly? currentPublishedFrom;
+    private DateOnly? currentPublishedTo;
     private int filterRevision;
 
     [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
@@ -30,13 +33,25 @@
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
     private string SearchModeQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.PublishedFromParameterName)]
+    private string PublishedFromQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.PublishedToParameterName)]
+    private string PublishedToQuery { get; set; }
+
     protected override Task OnParametersSetAsync()
     {
         var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
         var searchText = SearchQuery?.Trim() ?? string.Empty;
         var searchMode = searchText.Length == 0 ? ArticleListUrlHelper.FullText : ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
+        var publishedFrom = ArticleListUrlHelper.ParseDate(PublishedFromQuery);
+        var publishedTo = ArticleListUrlHelper.ParseDate(PublishedToQuery);
 
-        if (category == currentCategory && searchText == currentSearchText && searchMode == currentSearchMode)
+        if (category == currentCategory
+            && searchText == currentSearchText
+            && searchMode == currentSearchMode
+            && publishedFrom == currentPublishedFrom
+            && publishedTo == currentPublishedTo)
         {
             return Task.CompletedTask;
         }
@@ -44,6 +59,8 @@
         currentCategory = category;
         currentSearchText = searchText;
         currentSearchMode = searchMode;
+        currentPublishedFrom = publishedFrom;
+        currentPublishedTo = publishedTo;
         filterRevision++;
         articles.Clear();
         loadedArticleIds.Clear();
@@ -67,7 +84,14 @@
 
         try
         {
-            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, ArticleListUrlHelper.PageSize, currentCategory.ArticleType, currentSearchText, currentSearchMode);
+            var page = await ArticlesService.GetArticlesAsync(
+                nextPageNumber,
+                ArticleListUrlHelper.PageSize,
+                currentCategory.ArticleType,
+                currentSearchText,
+                currentSearchMode,
+                currentPublishedFrom,
+                currentPublishedTo);
 
             if (requestRevision != filterRevision)
             {

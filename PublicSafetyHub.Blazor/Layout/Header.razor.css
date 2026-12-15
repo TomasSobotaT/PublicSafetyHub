@@ -40,7 +40,7 @@
 }
 
 .header-search {
-    inline-size: min(100%, 39rem);
+    inline-size: min(100%, 30rem);
     min-inline-size: 0;
     justify-self: end;
 }
