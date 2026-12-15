@@ -7,9 +7,9 @@ internal sealed record ArticleCategoryHelper(string Label, string Slug, string A
     public static IReadOnlyList<ArticleCategoryHelper> Options { get; } =
     [
         new("Vše", null, null, null, "Nejnovější zprávy"),
-        new("Policie", "policie", "Police", "images/system/Logo-police.png", "Policie ČR"),
-        new("Hasiči", "hasici", "Firefighters", "images/system/Logo-firefighters.png", "Hasiči"),
-        new("Armáda", "armada", "Army", "images/system/Logo-army.png", "Armáda ČR")
+        new("Policie", "policie", "Police", "images/system/Logo-police-small.svg", "Policie ČR"),
+        new("Hasiči", "hasici", "Firefighters", "images/system/Logo-firefighters-small.svg", "Hasiči"),
+        new("Armáda", "armada", "Army", "images/system/Logo-army-small.svg", "Armáda ČR")
     ];
 
     public static ArticleCategoryHelper GetCategoryFromSlug(string slug) => Options.FirstOrDefault(category => string.Equals(category.Slug, slug, StringComparison.OrdinalIgnoreCase)) ?? Options[0];
