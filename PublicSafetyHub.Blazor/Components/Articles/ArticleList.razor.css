@@ -18,3 +18,7 @@
     line-height: 1.3;
     font-weight: 700;
 }
+
+.articles-heading:focus {
+    outline: none;
+}
