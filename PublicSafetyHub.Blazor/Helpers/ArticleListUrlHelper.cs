@@ -1,8 +1,7 @@
 namespace PublicSafetyHub.Blazor.Helpers;
 
-public static class ArticleListUrlHelper
+internal static class ArticleListUrlHelper
 {
-    public const int PageSize = 20;
     public const string SearchParameterName = "hledat";
     public const string SearchModeParameterName = "rezim";
     public const string FullText = "FullText";
@@ -16,7 +15,7 @@ public static class ArticleListUrlHelper
         _ => FullText
     };
 
-    internal static string BuildUrl(ArticleCategoryHelper category, string searchText, string searchMode)
+    public static string BuildUrl(ArticleCategoryHelper category, string searchText, string searchMode)
     {
         var url = category.Href;
         var separator = category.Slug is null ? "?" : "&";
