@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using PublicSafetyHub.Blazor.Helpers;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -68,6 +69,11 @@ public static class BlazorExtension
                     }
 
                     html = html.Replace("</head>", $"{metadata}{Environment.NewLine}</head>", StringComparison.Ordinal);
+
+                    if (context.Request.Path == "/" && !context.Request.QueryString.HasValue && HttpMethods.IsGet(context.Request.Method))
+                    {
+                        return await InitialArticlePageRenderer.RenderAsync(context, html);
+                    }
                 }
 
                 return Results.Content(html, "text/html; charset=utf-8", statusCode: statusCode);
@@ -77,7 +83,7 @@ public static class BlazorExtension
 
     private static bool IsSearchPage(HttpRequest request)
     {
-        return request.Path == "/" && !string.IsNullOrWhiteSpace(request.Query["hledat"]);
+        return request.Path == "/" && !string.IsNullOrWhiteSpace(request.Query[ArticleListUrlHelper.SearchParameterName]);
     }
 
     private static bool IsAccountPage(PathString requestPath)

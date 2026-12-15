@@ -1,55 +1,16 @@
 @page "/"
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Articles
-@using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
 @inject ILogger<Home> Logger
 
-<section class="articles-section" aria-labelledby="article-list-heading">
-    <h1 id="article-list-heading" class="articles-heading">@currentCategory.Heading</h1>
-
-    @if (isLoading && articles.Count == 0)
-    {
-        <LoadingIndicator Message="Načítám články…" />
-    }
-    else if (!loadFailed && articles.Count == 0)
-    {
-        <p>@(currentSearchText.Length == 0 ? "Zatím tu nejsou žádné články." : "Žádné články neodpovídají hledání.")</p>
-    }
-
-    @foreach (var article in articles)
-    {
-        <ArticleCard @key="article.Id" Article="@article" />
-    }
-
-    @if (loadFailed || (articles.Count > 0 && hasMoreArticles))
-    {
-        <div class="mt-4 text-center">
-            @if (loadFailed)
-            {
-                <p role="alert">@(articles.Count == 0 ? "Články se nepodařilo načíst." : "Další články se nepodařilo načíst.")</p>
-            }
-
-            <button type="button" class="btn btn-outline-primary px-4 py-2"
-                    @onclick="LoadNextPageAsync" disabled="@isLoading">
-                @(loadFailed ? "Zkusit znovu" : "Načíst další")
-            </button>
-
-            @if (isLoading)
-            {
-                <div class="d-flex justify-content-center mt-2">
-                    <LoadingIndicator Message="Načítám další články…" />
-                </div>
-            }
-        </div>
-    }
-</section>
+<ArticleList Heading="@currentCategory.Heading" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
+             IsSearching="@(currentSearchText.Length != 0)" HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync" />
 
 @code {
-    private const int PageSize = 20;
     private readonly List<Article> articles = [];
     private readonly HashSet<int> loadedArticleIds = [];
     private int nextPageNumber = 1;
@@ -107,7 +68,7 @@
 
         try
         {
-            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, PageSize, currentCategory.ArticleType, currentSearchText, currentSearchMode);
+            var page = await ArticlesService.GetArticlesAsync(nextPageNumber, ArticleListUrlHelper.PageSize, currentCategory.ArticleType, currentSearchText, currentSearchMode);
 
             if (requestRevision != filterRevision)
             {
