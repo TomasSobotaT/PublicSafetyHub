@@ -191,6 +191,7 @@
             var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
                 ? "Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později."
                 : exception.Message;
+
             ToastService.ShowError(message);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)

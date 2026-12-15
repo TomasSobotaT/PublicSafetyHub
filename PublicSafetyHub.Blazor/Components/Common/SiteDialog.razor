@@ -1,0 +1,66 @@
+@if (IsOpen)
+{
+    <div class="site-dialog-backdrop" @onclick="CloseAsync" @onkeydown="HandleKeyDownAsync">
+        <div class="site-dialog" role="dialog" aria-modal="true" aria-labelledby="@titleId"
+             tabindex="-1" @ref="dialogElement" @onclick:stopPropagation>
+            <div class="site-dialog-header">
+                <h2 id="@titleId" class="site-dialog-title">@Title</h2>
+                <button type="button" class="site-dialog-close" aria-label="Zavřít" @onclick="CloseAsync">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+            <div class="site-dialog-body">
+                @ChildContent
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private readonly string titleId = $"site-dialog-title-{Guid.NewGuid():N}";
+    private ElementReference dialogElement;
+    private bool wasOpen;
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public ElementReference? ReturnFocusElement { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsOpen && !wasOpen)
+        {
+            wasOpen = true;
+            await dialogElement.FocusAsync();
+        }
+        else if (!IsOpen && wasOpen)
+        {
+            wasOpen = false;
+
+            if (ReturnFocusElement is { Id.Length: > 0 } trigger)
+            {
+                await trigger.FocusAsync();
+            }
+        }
+    }
+
+    private Task CloseAsync()
+    {
+        return OnClose.InvokeAsync();
+    }
+
+    private Task HandleKeyDownAsync(KeyboardEventArgs args)
+    {
+        return args.Key == "Escape" ? CloseAsync() : Task.CompletedTask;
+    }
+}

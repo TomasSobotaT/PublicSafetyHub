@@ -1,30 +1,93 @@
+@using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Helpers
 @inject NavigationManager navigationManager
 
-<form class="article-search" role="search" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
-    <div class="article-search-field">
-        <input class="form-control" type="search" aria-label="Hledat v článcích" placeholder="Hledat v článcích…"
-               @bind="searchText" @bind:event="oninput" />
-        <button class="btn article-search-submit" type="submit" aria-label="Spustit hledání">
-            <span class="search-icon" aria-hidden="true"></span>
-        </button>
-    </div>
+<div class="article-search-bar">
+    <form class="article-search" role="search" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
+        <div class="article-search-field">
+            <input class="form-control" type="search" aria-label="Hledat v článcích" placeholder="Hledat v článcích…"
+                   @bind="searchText" @bind:event="oninput" />
+            <button class="btn article-search-submit" type="submit" aria-label="Spustit hledání">
+                <span class="search-icon" aria-hidden="true"></span>
+            </button>
+        </div>
+    </form>
 
-    <fieldset class="article-search-modes">
-        <legend class="visually-hidden">Režim hledání</legend>
-        <label title="@FullTextDescription">
-            <input type="checkbox" aria-describedby="fulltext-description" @bind="useFullText" />
-            Fulltext
-        </label>
-        <label title="@SemanticDescription">
-            <input type="checkbox" aria-describedby="semantic-description" @bind="useSemantic" />
-            Sémantické
-        </label>
-        <span id="fulltext-description" class="visually-hidden">@FullTextDescription</span>
-        <span id="semantic-description" class="visually-hidden">@SemanticDescription</span>
-    </fieldset>
+    <button class="article-filter-toggle @(HasAppliedFilter ? "is-active" : null)"
+            type="button"
+            aria-label="@(HasAppliedFilter ? "Filtry hledání (aktivní filtr)" : "Filtry hledání")"
+            aria-haspopup="dialog"
+            aria-expanded="@(isFilterOpen ? "true" : "false")"
+            @ref="filterButtonElement"
+            @onclick="OpenFilterDialog">
+        <svg class="filter-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+            <path d="M2.75 4.25h14.5l-5.5 6.35v4.65l-3.5 1.75v-6.4L2.75 4.25Z"
+                  fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
+        </svg>
+        @if (HasAppliedFilter)
+        {
+            <span class="filter-active-badge" aria-hidden="true">✓</span>
+        }
+    </button>
+</div>
 
-</form>
+<SiteDialog IsOpen="isFilterOpen" Title="Filtry hledání" OnClose="CloseFilterDialog" ReturnFocusElement="filterButtonElement">
+    <form class="article-filter-form" @onsubmit="ApplyFilter" @onsubmit:preventDefault>
+        <div>
+            <label class="form-label" for="filter-search-input">Hledat v článcích</label>
+            <input class="form-control" id="filter-search-input" type="search" placeholder="Hledat v článcích…"
+                   @bind="dialogSearchText" @bind:event="oninput" />
+        </div>
+
+        <fieldset class="filter-fieldset">
+            <legend class="form-label">Režim hledání</legend>
+            <div class="filter-mode-list">
+                <label class="filter-mode-option">
+                    <input type="checkbox" @bind="dialogUseFullText" />
+                    <span class="filter-mode-text">
+                        <span class="filter-mode-title">Fulltext</span>
+                        <span class="filter-mode-description">@FullTextDescription</span>
+                    </span>
+                </label>
+                <label class="filter-mode-option">
+                    <input type="checkbox" @bind="dialogUseSemantic" />
+                    <span class="filter-mode-text">
+                        <span class="filter-mode-title">Sémantické</span>
+                        <span class="filter-mode-description">@SemanticDescription</span>
+                    </span>
+                </label>
+            </div>
+        </fieldset>
+
+        <div class="filter-date-grid">
+            <div>
+                <label class="form-label" for="filter-published-from">Publikováno od</label>
+                <input class="form-control" id="filter-published-from" type="date"
+                       max="@ArticleListUrlHelper.FormatDate(dialogPublishedTo)"
+                       @bind="dialogPublishedFrom" @bind:format="yyyy-MM-dd"
+                       @bind:after="ClearValidationMessage" />
+            </div>
+            <div>
+                <label class="form-label" for="filter-published-to">Publikováno do</label>
+                <input class="form-control" id="filter-published-to" type="date"
+                       min="@ArticleListUrlHelper.FormatDate(dialogPublishedFrom)"
+                       @bind="dialogPublishedTo" @bind:format="yyyy-MM-dd"
+                       @bind:after="ClearValidationMessage" />
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(validationMessage))
+        {
+            <p class="filter-validation-error" role="alert">@validationMessage</p>
+        }
+
+        <div class="filter-actions">
+            <button class="btn filter-btn-primary" type="submit">Aplikovat</button>
+            <button class="btn filter-btn-secondary" type="button" @onclick="CloseFilterDialog">Zavřít</button>
+            <button class="btn filter-btn-clear" type="button" @onclick="ClearFilter">Smazat filtry</button>
+        </div>
+    </form>
+</SiteDialog>
 
 @code {
     private const string FullTextDescription = "Hledá zadaná slova v titulku a textu článku.";
@@ -39,36 +102,106 @@
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
     private string SearchModeQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.PublishedFromParameterName)]
+    private string PublishedFromQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.PublishedToParameterName)]
+    private string PublishedToQuery { get; set; }
+
+    private ElementReference filterButtonElement;
     private string searchText;
-    private bool useFullText;
-    private bool useSemantic;
+    private string appliedSearchMode;
+    private DateOnly? appliedPublishedFrom;
+    private DateOnly? appliedPublishedTo;
+
+    private bool isFilterOpen;
+    private string dialogSearchText;
+    private bool dialogUseFullText;
+    private bool dialogUseSemantic;
+    private DateOnly? dialogPublishedFrom;
+    private DateOnly? dialogPublishedTo;
+    private string validationMessage;
+
+    private bool HasAppliedFilter =>
+        !string.IsNullOrWhiteSpace(SearchQuery)
+        || appliedSearchMode != ArticleListUrlHelper.FullText
+        || appliedPublishedFrom.HasValue
+        || appliedPublishedTo.HasValue;
 
     protected override void OnParametersSet()
     {
         searchText = SearchQuery ?? string.Empty;
-        var mode = ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
+        appliedSearchMode = ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
+        appliedPublishedFrom = ArticleListUrlHelper.ParseDate(PublishedFromQuery);
+        appliedPublishedTo = ArticleListUrlHelper.ParseDate(PublishedToQuery);
+    }
 
-        useFullText = mode is ArticleListUrlHelper.FullText or ArticleListUrlHelper.Hybrid;
-        useSemantic = mode is ArticleListUrlHelper.Semantic or ArticleListUrlHelper.Hybrid;
+    private void OpenFilterDialog()
+    {
+        dialogSearchText = searchText;
+        dialogUseFullText = appliedSearchMode is ArticleListUrlHelper.FullText or ArticleListUrlHelper.Hybrid;
+        dialogUseSemantic = appliedSearchMode is ArticleListUrlHelper.Semantic or ArticleListUrlHelper.Hybrid;
+        dialogPublishedFrom = appliedPublishedFrom;
+        dialogPublishedTo = appliedPublishedTo;
+        validationMessage = null;
+        isFilterOpen = true;
+    }
+
+    private void CloseFilterDialog()
+    {
+        validationMessage = null;
+        isFilterOpen = false;
+    }
+
+    private void ClearValidationMessage()
+    {
+        validationMessage = null;
     }
 
     private void SubmitSearch()
     {
-        if (!useFullText && !useSemantic)
+        searchText = searchText?.Trim() ?? string.Empty;
+        var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
+        var url = ArticleListUrlHelper.BuildUrl(category, searchText, appliedSearchMode, appliedPublishedFrom, appliedPublishedTo);
+        navigationManager.NavigateTo(url);
+    }
+
+    private void ClearFilter()
+    {
+        searchText = string.Empty;
+        validationMessage = null;
+        isFilterOpen = false;
+
+        var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
+        navigationManager.NavigateTo(category.Href);
+    }
+
+    private void ApplyFilter()
+    {
+        if (dialogPublishedFrom.HasValue && dialogPublishedTo.HasValue && dialogPublishedFrom.Value > dialogPublishedTo.Value)
         {
-            useFullText = true;
+            validationMessage = "Datum „Publikováno od“ nesmí být pozdější než datum „Publikováno do“.";
+            return;
         }
 
-        var searchMode = (useFullText, useSemantic) switch
+        if (!dialogUseFullText && !dialogUseSemantic)
+        {
+            dialogUseFullText = true;
+        }
+
+        var searchMode = (dialogUseFullText, dialogUseSemantic) switch
         {
             (true, true) => ArticleListUrlHelper.Hybrid,
             (false, true) => ArticleListUrlHelper.Semantic,
             _ => ArticleListUrlHelper.FullText
         };
 
-        searchText = searchText.Trim();
+        searchText = dialogSearchText?.Trim() ?? string.Empty;
+        validationMessage = null;
+        isFilterOpen = false;
+
         var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
-        var url = ArticleListUrlHelper.BuildUrl(category, searchText, searchMode);
+        var url = ArticleListUrlHelper.BuildUrl(category, searchText, searchMode, dialogPublishedFrom, dialogPublishedTo);
         navigationManager.NavigateTo(url);
     }
 }

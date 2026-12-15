@@ -4,7 +4,7 @@
     <ul class="category-list">
         @foreach (var categoryOption in ArticleCategoryHelper.Options)
         {
-            var url = ArticleListUrlHelper.BuildUrl(categoryOption, SearchQuery, SearchModeQuery);
+            var url = ArticleListUrlHelper.BuildUrl(categoryOption, SearchQuery, SearchModeQuery, PublishedFrom, PublishedTo);
 
             <li>
                 <a class="category-link" href="@url"
@@ -24,5 +24,15 @@
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
     private string SearchModeQuery { get; set; }
 
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.PublishedFromParameterName)]
+    private string PublishedFromQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.PublishedToParameterName)]
+    private string PublishedToQuery { get; set; }
+
     private ArticleCategoryHelper SelectedCategory => ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
+
+    private DateOnly? PublishedFrom => ArticleListUrlHelper.ParseDate(PublishedFromQuery);
+
+    private DateOnly? PublishedTo => ArticleListUrlHelper.ParseDate(PublishedToQuery);
 }

@@ -10,7 +10,7 @@
     }
     else if (!LoadFailed && Articles.Count == 0)
     {
-        <p>@(IsSearching ? "Žádné články neodpovídají hledání." : "Zatím tu nejsou žádné články.")</p>
+        <p>@(IsSearching ? "Žádné články neodpovídají zvoleným filtrům." : "Zatím tu nejsou žádné články.")</p>
     }
 
     @foreach (var article in Articles)

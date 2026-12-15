@@ -14,5 +14,8 @@ public class ArticleFilterValidator : AbstractValidator<ArticleFilter>
         RuleFor(filter => filter.SearchMode)
             .IsEnumName(typeof(SearchMode), caseSensitive: false)
             .When(filter => !string.IsNullOrWhiteSpace(filter.SearchMode));
+        RuleFor(filter => filter)
+            .Must(filter => !filter.PublishedFrom.HasValue || !filter.PublishedTo.HasValue || filter.PublishedFrom.Value <= filter.PublishedTo.Value)
+            .WithMessage("PublishedFrom must not be later than PublishedTo.");
     }
 }
