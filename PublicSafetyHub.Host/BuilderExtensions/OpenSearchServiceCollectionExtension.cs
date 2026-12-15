@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenSearch.Client;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Helpers;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -14,7 +15,7 @@ public static class OpenSearchServiceCollectionExtension
             {
                 var openSearchOptions = provider.GetRequiredService<IOpenSearchOptions>();
 
-                if (!Uri.TryCreate(openSearchOptions.Url, UriKind.Absolute, out var url))
+                if (!UrlHelper.TryCreateAbsoluteUri(openSearchOptions.Url, out var url))
                 {
                     throw new InvalidOperationException("OpenSearchOptions:Url must be an HTTPS service address without credentials, path, query or fragment.");
                 }
