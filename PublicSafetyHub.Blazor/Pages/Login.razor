@@ -14,60 +14,46 @@
 <section class="auth-panel" aria-labelledby="login-title">
     <h1 id="login-title">Přihlášení</h1>
 
-    @if (isPreparing)
-    {
-        <div class="auth-loading">
-            <LoadingIndicator Message="Připravuji přihlášení…" ShowMessage="false" />
+    <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+        <div>
+            <label class="form-label" for="login-email">E-mail</label>
+            <input class="form-control" id="login-email" name="email" type="email" autocomplete="username"
+                   @bind="email" @bind:event="oninput" disabled="@IsFormBusy" required />
         </div>
-    }
-    else if (transactionId is null)
-    {
-        <button class="btn auth-submit" type="button" @onclick="RetryAuthorizationAsync">Zkusit znovu</button>
-    }
-    else
-    {
-        <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
 
-            <div>
-                <label class="form-label" for="login-email">E-mail</label>
-                <input class="form-control" id="login-email" name="email" type="email" autocomplete="username"
-                       @bind="email" @bind:event="oninput" disabled="@IsFormBusy" required />
-            </div>
+        <div>
+            <label class="form-label" for="login-password">Heslo</label>
+            <PasswordField Id="login-password" name="password" autocomplete="current-password"
+                           @bind-Value="password" Disabled="@IsFormBusy" required />
+        </div>
 
-            <div>
-                <label class="form-label" for="login-password">Heslo</label>
-                <PasswordField Id="login-password" name="password" autocomplete="current-password"
-                               @bind-Value="password" Disabled="@IsFormBusy" required />
-            </div>
-
-            <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">
-                @if (isSubmitting)
+        <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">
+            @if (isSubmitting)
+            {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span class="visually-hidden">Přihlašuji…</span>
+            }
+            else
+            {
+                <span>Přihlásit se</span>
+            }
+        </button>
+        @if (loginRejected || ConfirmationStatus == EmailConfirmationStatus.Invalid)
+        {
+            <button class="btn btn-outline-primary auth-resend" type="button" disabled="@IsFormBusy"
+                    @onclick="ResendEmailConfirmationAsync">
+                @if (isResendingConfirmation)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span class="visually-hidden">Přihlašuji…</span>
+                    <span class="visually-hidden">Odesílám žádost…</span>
                 }
                 else
                 {
-                    <span>Přihlásit se</span>
+                    <span>Poslat potvrzovací e-mail znovu</span>
                 }
             </button>
-            @if (loginRejected || ConfirmationStatus == EmailConfirmationStatus.Invalid)
-            {
-                <button class="btn btn-outline-primary auth-resend" type="button" disabled="@IsFormBusy"
-                        @onclick="ResendEmailConfirmationAsync">
-                    @if (isResendingConfirmation)
-                    {
-                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                        <span class="visually-hidden">Odesílám žádost…</span>
-                    }
-                    else
-                    {
-                        <span>Poslat potvrzovací e-mail znovu</span>
-                    }
-                </button>
-            }
-        </form>
-    }
+        }
+    </form>
 </section>
 
 @code {
@@ -76,17 +62,13 @@
 
     private bool IsFormBusy => isSubmitting || isResendingConfirmation;
 
-    private bool isPreparing;
     private bool isSubmitting;
     private bool isResendingConfirmation;
     private bool loginRejected;
-    private bool newTransaction;
-    private string transactionId;
     private string email;
     private string password;
 
-
-    protected override Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         switch (ConfirmationStatus)
         {
@@ -97,49 +79,11 @@
                 ToastService.ShowError("Potvrzovací odkaz je neplatný nebo vypršel.");
                 break;
         }
-
-        return PrepareAuthorizationAsync();
-    }
-
-    private Task RetryAuthorizationAsync()
-    {
-        ToastService.Dismiss();
-        return PrepareAuthorizationAsync();
-    }
-
-    private async Task PrepareAuthorizationAsync()
-    {
-        if (isPreparing)
-        {
-            return;
-        }
-
-        isPreparing = true;
-        transactionId = null;
-
-        try
-        {
-            var transaction = await AuthService.PrepareWebAuthorizationAsync();
-            transactionId = transaction.TransactionId;
-            newTransaction = false;
-        }
-        catch (ApiResponseException exception)
-        {
-            ToastService.ShowError(exception.Message);
-        }
-        catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
-        {
-            ToastService.ShowError("Přihlášení se nepodařilo připravit.");
-        }
-        finally
-        {
-            isPreparing = false;
-        }
     }
 
     private async Task SubmitAsync()
     {
-        if (IsFormBusy || transactionId is null)
+        if (IsFormBusy)
         {
             return;
         }
@@ -149,18 +93,7 @@
 
         try
         {
-            if (newTransaction)
-            {
-                await PrepareAuthorizationAsync();
-
-                if (transactionId is null)
-                {
-                    return;
-                }
-            }
-
-            newTransaction = true;
-            var result = await AuthService.SubmitWebLoginAsync(transactionId, email, password);
+            var result = await AuthService.SubmitWebLoginAsync(email, password);
 
             if (result.Callback is null)
             {
@@ -173,6 +106,10 @@
             }
 
             Navigation.NavigateTo(result.Callback.AbsoluteUri);
+        }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {

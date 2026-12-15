@@ -29,11 +29,6 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private DateTimeOffset accessTokenExpiresAt;
     public event Action AccessTokenChanged;
 
-    public Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync()
-    {
-        return PrepareWebAuthorizationAsync(storePendingLogin: true);
-    }
-
     private async Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync(bool storePendingLogin)
     {
         var state = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
@@ -74,11 +69,13 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         return transaction;
     }
 
-    public async Task<WebLoginResult> SubmitWebLoginAsync(string transactionId, string email, string password)
+    public async Task<WebLoginResult> SubmitWebLoginAsync(string email, string password)
     {
+        var transaction = await PrepareWebAuthorizationAsync(storePendingLogin: true);
+
         var loginParameters = new Dictionary<string, string>
         {
-            ["transaction_id"] = transactionId,
+            ["transaction_id"] = transaction.TransactionId,
             ["intent"] = "login",
             ["email"] = email,
             ["password"] = password
