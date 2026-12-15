@@ -1,4 +1,5 @@
 using FluentValidation;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Models.Documents;
 
 namespace PublicSafetyHub.Application.Validators;
@@ -11,9 +12,8 @@ public class DocumentValidator : AbstractValidator<Document>
         RuleFor(document => document.Body).NotEmpty();
         RuleFor(document => document.Url).MaximumLength(2048)
             .Must(url => string.IsNullOrWhiteSpace(url) ||
-                Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-                (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp) &&
-                !string.IsNullOrWhiteSpace(uri.Host) && string.IsNullOrWhiteSpace(uri.UserInfo))
+                (UrlHelper.TryCreateHttpUri(url, out var uri) &&
+                !string.IsNullOrWhiteSpace(uri.Host) && string.IsNullOrWhiteSpace(uri.UserInfo)))
             .WithMessage("Url must be an absolute HTTP or HTTPS URL without credentials.");
     }
 }

@@ -14,9 +14,9 @@
             }
         </div>
 
-        @if (Article.ImageUrl is { Length: > 0 } imageUrl)
+        @if (hasImageUrl)
         {
-            <img class="article-thumbnail" src="@imageUrl" alt="" width="320" height="180"
+            <img class="article-thumbnail" src="@Article.ImageUrl" alt="" width="320" height="180"
                  loading="lazy" decoding="async" referrerpolicy="no-referrer" />
         }
         else
@@ -28,9 +28,9 @@
 
     <div class="article-body">
         <h2 class="article-title">
-            @if (Article.OriginUrl is { Length: > 0 } sourceUrl)
+            @if (hasOriginUrl)
             {
-                <a href="@sourceUrl" target="_blank" rel="noopener noreferrer">
+                <a href="@Article.OriginUrl" target="_blank" rel="noopener noreferrer">
                     @Article.Title<span class="visually-hidden"> (externí zdroj, otevře se v nové kartě nebo okně)</span>
                 </a>
             }
@@ -45,13 +45,20 @@
             <p class="article-content" id="@contentId">@(isExpanded ? articleContent : articlePreview)</p>
         }
 
-        @if (hasPreview)
+        @if (hasPreview || hasOriginUrl)
         {
-            <button class="btn btn-link p-0 article-expand" type="button" aria-controls="@contentId"
-                    aria-expanded="@(isExpanded ? "true" : "false")"
-                    @onclick="() => isExpanded = !isExpanded">
-                @(isExpanded ? "Méně" : "Více")
-            </button>
+            <div class="article-actions">
+                @if (hasPreview)
+                {
+                    <button class="btn btn-link p-0" type="button" aria-controls="@contentId"
+                            aria-expanded="@(isExpanded ? "true" : "false")"
+                            @onclick="() => isExpanded = !isExpanded">
+                        @(isExpanded ? "Méně" : "Více")
+                    </button>
+                }
+
+                <ArticleShareLinks Title="@Article.Title" Url="@Article.OriginUrl" />
+            </div>
         }
     </div>
 </article>
@@ -62,6 +69,8 @@
     private int? displayedArticleId;
     private bool isExpanded;
     private bool hasPreview;
+    private bool hasImageUrl;
+    private bool hasOriginUrl;
     private string articleContent;
     private string articlePreview;
     private ArticleCategoryHelper category;
@@ -78,6 +87,8 @@
         }
 
         category = ArticleCategoryHelper.FindByArticleType(Article.Type);
+        hasImageUrl = UrlHelper.IsHttpUrl(Article.ImageUrl);
+        hasOriginUrl = UrlHelper.IsHttpUrl(Article.OriginUrl);
         articleContent = Article.Content?.Trim() ?? string.Empty;
         hasPreview = articleContent.Length > PreviewLength;
         articlePreview = articleContent;

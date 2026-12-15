@@ -1,6 +1,7 @@
 using System.Net;
 using HtmlAgilityPack;
 using MimeKit;
+using PublicSafetyHub.Core.Helpers;
 
 namespace PublicSafetyHub.Integration.Helpers;
 
@@ -79,8 +80,7 @@ public static class FirefightersArticleHelper
 
     public static string NormalizeUrl(string value)
     {
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri)
-            || uri.Scheme != Uri.UriSchemeHttps
+        if (!UrlHelper.TryCreateHttpsUri(value, out var uri)
             || !string.Equals(uri.Host, "hzscr.gov.cz", StringComparison.OrdinalIgnoreCase)
             || !string.IsNullOrWhiteSpace(uri.UserInfo)
             || !uri.IsDefaultPort)
@@ -88,7 +88,7 @@ public static class FirefightersArticleHelper
             return null;
         }
 
-        return new UriBuilder(uri) { Fragment = "" }.Uri.AbsoluteUri;
+        return UrlHelper.RemoveFragment(uri);
     }
 
     public static string GetArticleContentText(HtmlNode content)

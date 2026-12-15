@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using PublicSafetyHub.Blazor.Helpers;
+using PublicSafetyHub.Core.Helpers;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -98,7 +99,8 @@ public static class BlazorExtension
         }
 
         var category = request.Query["kategorie"];
-        if (category.Count == 0 || (category.Count == 1 && string.IsNullOrEmpty(category[0])))
+
+        if (category.Count == 0 || (category.Count == 1 && string.IsNullOrWhiteSpace(category[0])))
         {
             return origin;
         }
@@ -119,7 +121,7 @@ public static class BlazorExtension
 
     private static Uri GetPublicOrigin(string publicOrigin)
     {
-        if (!TryParsePublicOrigin(publicOrigin, out var origin))
+        if (!UrlHelper.TryCreateHttpsOriginUri(publicOrigin, out var origin))
         {
             throw new InvalidOperationException("Seo:PublicOrigin musí obsahovat absolutní HTTPS adresu webu bez cesty, parametrů a přihlašovacích údajů.");
         }
@@ -169,17 +171,6 @@ public static class BlazorExtension
         };
 
         var json = JsonSerializer.Serialize(website);
-
         return $"""    <script type="application/ld+json">{json}</script>""";
-    }
-
-    private static bool TryParsePublicOrigin(string publicOrigin, out Uri origin)
-    {
-        return Uri.TryCreate(publicOrigin, UriKind.Absolute, out origin)
-            && origin.Scheme == Uri.UriSchemeHttps
-            && origin.AbsolutePath == "/"
-            && origin.Query.Length == 0
-            && origin.Fragment.Length == 0
-            && origin.UserInfo.Length == 0;
     }
 }

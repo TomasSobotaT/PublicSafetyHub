@@ -6,7 +6,7 @@ public static class AuthConfigurationHelper
 {
     public static void Validate(IAuthOptions authOptions)
     {
-        if (!TryGetHttpsIssuerOrigin(authOptions.Issuer, out var issuer))
+        if (!UrlHelper.TryCreateHttpsOriginUri(authOptions.Issuer, out var issuer))
         {
             throw new InvalidOperationException("AuthOptions:Issuer must be an HTTPS origin without a path, query, fragment or user information.");
         }
@@ -55,16 +55,6 @@ public static class AuthConfigurationHelper
         }
     }
 
-    private static bool TryGetHttpsIssuerOrigin(string address, out Uri issuer)
-    {
-        return Uri.TryCreate(address, UriKind.Absolute, out issuer) &&
-            issuer.Scheme == Uri.UriSchemeHttps &&
-            string.IsNullOrWhiteSpace(issuer.UserInfo) &&
-            issuer.AbsolutePath == "/" &&
-            string.IsNullOrWhiteSpace(issuer.Query) &&
-            string.IsNullOrWhiteSpace(issuer.Fragment);
-    }
-
     private static bool HasUniqueClientIds(AuthClientOptions[] clients)
     {
         return clients is { Length: > 0 } &&
@@ -81,7 +71,7 @@ public static class AuthConfigurationHelper
 
     private static bool TryGetAllowedRedirectUri(string address, out Uri redirectUri)
     {
-        return Uri.TryCreate(address, UriKind.Absolute, out redirectUri) &&
+        return UrlHelper.TryCreateAbsoluteUri(address, out redirectUri) &&
             !Uri.UnescapeDataString(address).Contains('*') &&
             string.IsNullOrWhiteSpace(redirectUri.Fragment) &&
             string.IsNullOrWhiteSpace(redirectUri.UserInfo) &&

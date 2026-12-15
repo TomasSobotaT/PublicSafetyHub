@@ -12,6 +12,7 @@ using PublicSafetyHub.Application.Projections;
 using PublicSafetyHub.Models.Articles;
 using PublicSafetyHub.Base.Filtering;
 using PublicSafetyHub.Core.Enums;
+using PublicSafetyHub.Core.Helpers;
 
 namespace PublicSafetyHub.Application.Services;
 
@@ -96,13 +97,7 @@ public class ArticleService(
 
     private static void RemoveInvalidUrls(Article article)
     {
-        article.OriginUrl = IsHttpUrl(article.OriginUrl) ? article.OriginUrl : null;
-        article.ImageUrl = IsHttpUrl(article.ImageUrl) ? article.ImageUrl : null;
-    }
-
-    private static bool IsHttpUrl(string value)
-    {
-        return Uri.TryCreate(value, UriKind.Absolute, out var uri) &&
-               (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+        article.OriginUrl = UrlHelper.IsHttpUrl(article.OriginUrl) ? article.OriginUrl : null;
+        article.ImageUrl = UrlHelper.IsHttpUrl(article.ImageUrl) ? article.ImageUrl : null;
     }
 }
