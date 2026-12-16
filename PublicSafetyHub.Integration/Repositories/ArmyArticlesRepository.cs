@@ -3,6 +3,7 @@ using System.Xml;
 using System.Xml.Linq;
 using HtmlAgilityPack;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Integration.Helpers;
 using PublicSafetyHub.Integration.IntegrationModels;
 using PublicSafetyHub.Integration.Repositories.Interfaces;
@@ -33,9 +34,9 @@ public class ArmyArticlesRepository(IArmyArticlesClient armyArticlesClient, IArm
 
             var originUrl = linkXElementValue;
 
-            if (!string.IsNullOrWhiteSpace(linkXElementValue) && Uri.TryCreate(baseUrl, linkXElementValue, out var url))
+            if (UrlHelper.TryCreateUri(baseUrl, linkXElementValue, out var url))
             {
-                originUrl = new UriBuilder(url) { Fragment = "" }.Uri.AbsoluteUri;
+                originUrl = UrlHelper.RemoveFragment(url);
             }
 
             if (string.IsNullOrWhiteSpace(originUrl) || uniqueArticlesUrl.Add(originUrl))

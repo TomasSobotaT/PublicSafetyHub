@@ -237,7 +237,7 @@ public class ChatService(
 
     private static void AddChatSource(List<ChatSource> sources, HashSet<string> sourceUrls, string title, string url)
     {
-        if (!TryGetHttpOrHttpsSourceUri(url, out var sourceUri))
+        if (!UrlHelper.TryCreateHttpUri(url?.Trim(), out var sourceUri))
         {
             return;
         }
@@ -252,11 +252,6 @@ public class ChatService(
             Title = string.IsNullOrWhiteSpace(title) ? sourceUri.Host : title.Trim(),
             Url = url.Trim(),
         });
-    }
-
-    private static bool TryGetHttpOrHttpsSourceUri(string url, out Uri sourceUri)
-    {
-        return Uri.TryCreate(url?.Trim(), UriKind.Absolute, out sourceUri) && (sourceUri.Scheme == Uri.UriSchemeHttp || sourceUri.Scheme == Uri.UriSchemeHttps);
     }
 
     private async Task<ChatResponse> SaveChatMessagesAndAgentSessionAsync(

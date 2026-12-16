@@ -1,4 +1,5 @@
 using FluentValidation;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Integration.IntegrationModels;
 
 namespace PublicSafetyHub.Application.Validators;
@@ -19,7 +20,7 @@ public class FirefightersArticleValidator : AbstractValidator<FirefightersArticl
         RuleFor(article => article.OriginUrl)
             .NotEmpty().WithMessage("OriginUrl is required.")
             .MaximumLength(2048).WithMessage("OriginUrl must not exceed 2048 characters.")
-            .Must(originUrl => Uri.TryCreate(originUrl, UriKind.Absolute, out _))
+            .Must(UrlHelper.IsAbsoluteUrl)
             .WithMessage("OriginUrl must be an absolute URL.");
 
         RuleFor(article => article.PublishedAt)

@@ -280,7 +280,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private bool TryGetWebLoginCallback(string responseUrl, out Uri callback)
     {
         var expectedCallback = GetWebCallbackUri();
-        return Uri.TryCreate(responseUrl, UriKind.Absolute, out callback) && callback.GetLeftPart(UriPartial.Path) == expectedCallback;
+        return UrlHelper.TryCreateHttpUri(responseUrl, out callback) && callback.GetLeftPart(UriPartial.Path) == expectedCallback;
     }
 
     private string GetWebCallbackUri()

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using HtmlAgilityPack;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Integration.Helpers;
 using PublicSafetyHub.Integration.IntegrationModels;
 using PublicSafetyHub.Integration.Repositories.Interfaces;
@@ -55,14 +56,14 @@ public class PoliceArticlesRepository(IPoliceArticlesClient policeArticlesClient
 
             var href = WebUtility.HtmlDecode(node.GetAttributeValue("href", "")).Trim();
 
-            if (string.IsNullOrWhiteSpace(href) || !Uri.TryCreate(baseUrl, href, out var url))
+            if (!UrlHelper.TryCreateUri(baseUrl, href, out var url))
             {
                 throw new InvalidDataException($"Police list page {pageNumber} contains an invalid article URL.");
             }
 
             policeArticleLinks.Add(new PoliceArticleLink
             {
-                OriginUrl = new UriBuilder(url) { Fragment = "" }.Uri.AbsoluteUri,
+                OriginUrl = UrlHelper.RemoveFragment(url),
                 PublishedOn = publishedOn
             });
         }
