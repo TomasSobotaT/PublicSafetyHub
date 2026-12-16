@@ -267,6 +267,16 @@
     outline-offset: 2px;
 }
 
+@media (max-width: 730px) {
+    .article-search-bar {
+        display: block;
+    }
+
+    .article-search {
+        display: none;
+    }
+}
+
 @media (max-width: 480px) {
     .filter-date-grid {
         grid-template-columns: minmax(0, 1fr);
