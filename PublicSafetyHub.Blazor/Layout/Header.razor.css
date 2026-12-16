@@ -14,6 +14,8 @@
     display: inline-flex;
     align-items: center;
     gap: .75rem;
+    justify-self: start;
+    min-inline-size: 0;
     max-inline-size: 100%;
     color: inherit;
     font-size: clamp(1.5rem, 1.1rem + 1vw, 1.875rem);
@@ -47,18 +49,11 @@
 
 @media (max-width: 730px) {
     .site-header {
-        grid-template-columns: minmax(0, 1fr) auto;
-        reading-flow: grid-rows;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        column-gap: .5rem;
     }
 
     .header-search {
-        grid-column: 1 / -1;
-        grid-row: 2;
-        inline-size: 100%;
-    }
-
-    .header-account {
-        grid-column: 2;
-        grid-row: 1;
+        inline-size: auto;
     }
 }
