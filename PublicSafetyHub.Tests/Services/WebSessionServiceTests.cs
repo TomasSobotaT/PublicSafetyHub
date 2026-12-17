@@ -4,7 +4,6 @@ using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Repositories;
-using System.Net;
 using Xunit;
 
 namespace PublicSafetyHub.Tests.Services;
@@ -256,7 +255,7 @@ public class WebSessionServiceTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    public async Task LogoutWebSession_WhenSessionIdInvalid_RollbackTransactionAndReturnFailureAsync(string sessionId)
+    public async Task LogoutWebSession_WhenSessionIdInvalid_RollbackTransactionAndReturnSuccessAsync(string sessionId)
     {
         var result = await webSessionService.LogoutWebSessionAsync(sessionId);
 
