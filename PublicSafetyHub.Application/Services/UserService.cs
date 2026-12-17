@@ -22,7 +22,8 @@ public class UserService(
     IOpenIddictAuthorizationManager authorizationManager,
     IOpenIddictTokenManager tokenManager,
     IUnitOfWork unitOfWork,
-    IUserContext userContext) : IUserService
+    IUserContext userContext)
+    : IUserService
 {
     public async Task<ApplicationResult<PagedResult<User>>> GetUsersAsync(FilteredRequest<UserFilter> request)
     {
