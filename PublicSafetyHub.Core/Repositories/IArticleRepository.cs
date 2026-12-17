@@ -9,8 +9,7 @@ namespace PublicSafetyHub.Core.Repositories;
 
 public interface IArticleRepository : IExtendedBaseRepository<ArticleEntity, int>
 {
-    Task<PagedResult<TResult>> SearchArticlesAsync<TResult>(ArticleSpecification specification, PaginationRequest paginationRequest,
-        Expression<Func<ArticleEntity, TResult>> projection, Func<TResult, int> idSelector);
+    Task<PagedResult<TResult>> SearchArticlesAsync<TResult>(ArticleSpecification specification, PaginationRequest paginationRequest, Expression<Func<ArticleEntity, TResult>> projection, Func<TResult, int> idSelector);
 
     Task<List<string>> GetExistingOriginUrlsAsync(IReadOnlyCollection<string> originUrls);
 
