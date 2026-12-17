@@ -55,10 +55,12 @@ public sealed class AuthTransactionService : IAuthTransactionService
             }
 
             request = new OpenIddictRequest();
+
             foreach (var parameter in transaction.Parameters)
             {
                 request.SetParameter(parameter.Key, parameter.Value);
             }
+
             return true;
         }
     }

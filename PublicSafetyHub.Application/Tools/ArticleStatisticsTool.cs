@@ -3,7 +3,6 @@ using PublicSafetyHub.AI.AIModels.ArticleStatistics;
 using PublicSafetyHub.AI.AIModels.Tools;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
-using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.Filtering;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Enums;
@@ -11,7 +10,7 @@ using PublicSafetyHub.Models.Articles;
 
 namespace PublicSafetyHub.Application.Tools;
 
-public class ArticleStatisticsTool(IArticleService articleService, IUserContext userContext) : IArticleStatisticsTool
+public class ArticleStatisticsTool(IArticleService articleService) : IArticleStatisticsTool
 {
     private const int MaxSearchTextLength = 2048;
 

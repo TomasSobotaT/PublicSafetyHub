@@ -15,9 +15,10 @@ public class FirefightersArticleImportService(
     IFirefightersArticlesRepository firefightersArticlesRepository,
     IArticleRepository articleRepository,
     IUnitOfWork unitOfWork,
-    IValidator<FirefightersArticle> firefightersArticleValidator,
     IFirefightersArticleImportOptions firefightersArticleImportOptions,
-    ILogger<FirefightersArticleImportService> logger) : IFirefightersArticleImportService
+    IValidator<FirefightersArticle> firefightersArticleValidator,
+    ILogger<FirefightersArticleImportService> logger)
+    : IFirefightersArticleImportService
 {
     public async Task ImportAsync()
     {

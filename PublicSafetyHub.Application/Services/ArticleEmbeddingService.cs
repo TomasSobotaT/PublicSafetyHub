@@ -20,7 +20,7 @@ public class ArticleEmbeddingService(
 {
     public async Task<int?> GenerateBatchAsync(int lastCheckedArticleId)
     {
-        var articles = await articleRepository.GetArtíclesWithoutEmbeddingAsync(lastCheckedArticleId, articleEmbeddingOptions.BatchSize);
+        var articles = await articleRepository.GetArticlesWithoutEmbeddingAsync(lastCheckedArticleId, articleEmbeddingOptions.BatchSize);
 
         if (articles.Count == 0)
         {

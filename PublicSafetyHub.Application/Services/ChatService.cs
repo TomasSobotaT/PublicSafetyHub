@@ -147,6 +147,65 @@ public class ChatService(
         return conversation;
     }
 
+    private async Task<ChatResponse> SaveChatMessagesAndAgentSessionAsync(
+        ChatConversationEntity conversation,
+        ChatAgentSessionEntity storedSession,
+        bool isNewConversation,
+        string stateJson,
+        string question,
+        string answer,
+        IReadOnlyList<ChatSource> sources,
+        long lastSequence,
+        bool isQuestionTruncated)
+    {
+        if (isNewConversation)
+        {
+            await chatConversationRepository.AddAsync(conversation);
+        }
+        else
+        {
+            chatConversationRepository.Update(conversation);
+        }
+
+        var questionMessage = CreateMessage(conversation.Id, checked(lastSequence + 1), ChatMessageRole.User, question);
+        var answerMessage = CreateMessage(conversation.Id, checked(lastSequence + 2), ChatMessageRole.Assistant, answer);
+
+        answerMessage.SourcesJson = sources.Count == 0 ? null : JsonSerializer.Serialize(sources, JsonSerializerOptions.Web);
+
+        await chatMessageRepository.AddAsync(questionMessage);
+        await chatMessageRepository.AddAsync(answerMessage);
+
+        if (storedSession is null)
+        {
+            await chatAgentSessionRepository.AddAsync(new ChatAgentSessionEntity
+            {
+                Id = Guid.CreateVersion7(),
+                ConversationId = conversation.Id,
+                AgentName = AgentNames.SearchAgent,
+                StateJson = stateJson,
+            });
+        }
+        else
+        {
+            storedSession.StateJson = stateJson;
+            chatAgentSessionRepository.Update(storedSession);
+        }
+
+        await unitOfWork.SaveChangesAsync();
+
+        return new ChatResponse
+        {
+            ConversationId = conversation.Id,
+            QuestionMessageId = questionMessage.Id,
+            QuestionSequence = questionMessage.Sequence,
+            AnswerMessageId = answerMessage.Id,
+            AnswerSequence = answerMessage.Sequence,
+            Answer = answer,
+            Sources = sources,
+            IsQuestionTruncated = isQuestionTruncated,
+        };
+    }
+
     private static async Task<AgentSession> RestoreSessionAsync(AIAgent agent, ChatAgentSessionEntity storedSession)
     {
         if (storedSession is null)
@@ -252,65 +311,6 @@ public class ChatService(
             Title = string.IsNullOrWhiteSpace(title) ? sourceUri.Host : title.Trim(),
             Url = url.Trim(),
         });
-    }
-
-    private async Task<ChatResponse> SaveChatMessagesAndAgentSessionAsync(
-        ChatConversationEntity conversation,
-        ChatAgentSessionEntity storedSession,
-        bool isNewConversation,
-        string stateJson,
-        string question,
-        string answer,
-        IReadOnlyList<ChatSource> sources,
-        long lastSequence,
-        bool isQuestionTruncated)
-    {
-        if (isNewConversation)
-        {
-            await chatConversationRepository.AddAsync(conversation);
-        }
-        else
-        {
-            chatConversationRepository.Update(conversation);
-        }
-
-        var questionMessage = CreateMessage(conversation.Id, checked(lastSequence + 1), ChatMessageRole.User, question);
-        var answerMessage = CreateMessage(conversation.Id, checked(lastSequence + 2), ChatMessageRole.Assistant, answer);
-
-        answerMessage.SourcesJson = sources.Count == 0 ? null : JsonSerializer.Serialize(sources, JsonSerializerOptions.Web);
-
-        await chatMessageRepository.AddAsync(questionMessage);
-        await chatMessageRepository.AddAsync(answerMessage);
-
-        if (storedSession is null)
-        {
-            await chatAgentSessionRepository.AddAsync(new ChatAgentSessionEntity
-            {
-                Id = Guid.CreateVersion7(),
-                ConversationId = conversation.Id,
-                AgentName = AgentNames.SearchAgent,
-                StateJson = stateJson,
-            });
-        }
-        else
-        {
-            storedSession.StateJson = stateJson;
-            chatAgentSessionRepository.Update(storedSession);
-        }
-
-        await unitOfWork.SaveChangesAsync();
-
-        return new ChatResponse
-        {
-            ConversationId = conversation.Id,
-            QuestionMessageId = questionMessage.Id,
-            QuestionSequence = questionMessage.Sequence,
-            AnswerMessageId = answerMessage.Id,
-            AnswerSequence = answerMessage.Sequence,
-            Answer = answer,
-            Sources = sources,
-            IsQuestionTruncated = isQuestionTruncated,
-        };
     }
 
     private static ChatMessageEntity CreateMessage(Guid conversationId, long sequence, ChatMessageRole role, string content)

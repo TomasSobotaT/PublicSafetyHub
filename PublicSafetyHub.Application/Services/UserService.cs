@@ -2,6 +2,7 @@ using AutoMapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using OpenIddict.Abstractions;
+using PublicSafetyHub.Application.Projections;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.Filtering;
@@ -22,7 +23,8 @@ public class UserService(
     IOpenIddictAuthorizationManager authorizationManager,
     IOpenIddictTokenManager tokenManager,
     IUnitOfWork unitOfWork,
-    IUserContext userContext) : IUserService
+    IUserContext userContext)
+    : IUserService
 {
     public async Task<ApplicationResult<PagedResult<User>>> GetUsersAsync(FilteredRequest<UserFilter> request)
     {
@@ -38,20 +40,16 @@ public class UserService(
             return ResultHelper.Validation("SearchValue must not exceed 256 characters.");
         }
 
-        var specification = request.Filter is null ? new UserSpecification() : mapper.Map<UserSpecification>(request.Filter);
-        return await userRepository.GetPagedAsync(specification, request, user => new User
-        {
-            Id = user.Id,
-            Email = user.Email,
-            IsBlocked = user.IsBlocked,
-            CreatedAt = user.CreatedAt,
-            UpdatedAt = user.UpdatedAt
-        });
+        var specification = request.Filter is null
+            ? new UserSpecification()
+            : mapper.Map<UserSpecification>(request.Filter);
+
+        return await userRepository.GetPagedAsync(specification, request, projection: UserProjection.User);
     }
 
     public async Task<ApplicationResult<NoValueResult>> BlockUserAsync(int id, BlockUserRequest request)
     {
-        if (request.IsBlocked is null)
+        if (request?.IsBlocked is null)
         {
             return ResultHelper.Validation("IsBlocked value must be provided.");
         }
@@ -108,6 +106,7 @@ public class UserService(
         }
 
         await unitOfWork.CommitTransactionAsync();
+
         return NoValueResult.Value;
     }
 }

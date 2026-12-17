@@ -68,16 +68,6 @@ public static class FirefightersArticleHelper
         return [.. links];
     }
 
-    private static bool IsNewsletter(MimeMessage message)
-    {
-        return message.From.Mailboxes.Any(mailbox => string.Equals(mailbox.Address, Sender, StringComparison.OrdinalIgnoreCase)) && string.Equals(message.Subject, Subject, StringComparison.Ordinal);
-    }
-
-    private static bool IsSubscriptionLink(string value)
-    {
-        return subscriptionLinks.Any(part => value.Contains(part, StringComparison.OrdinalIgnoreCase));
-    }
-
     public static string NormalizeUrl(string value)
     {
         if (!UrlHelper.TryCreateHttpsUri(value, out var uri)
@@ -122,6 +112,16 @@ public static class FirefightersArticleHelper
         }
 
         return HtmlHelper.GetPlainText(articleContent);
+    }
+
+    private static bool IsNewsletter(MimeMessage message)
+    {
+        return message.From.Mailboxes.Any(mailbox => string.Equals(mailbox.Address, Sender, StringComparison.OrdinalIgnoreCase)) && string.Equals(message.Subject, Subject, StringComparison.Ordinal);
+    }
+
+    private static bool IsSubscriptionLink(string value)
+    {
+        return subscriptionLinks.Any(part => value.Contains(part, StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool IsPressSpokesperson(HtmlNode paragraph)
