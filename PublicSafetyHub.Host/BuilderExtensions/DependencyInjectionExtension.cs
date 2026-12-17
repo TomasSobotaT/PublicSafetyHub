@@ -41,6 +41,14 @@ public static class DependencyInjectionExtension
             services.RegisterHostedServices();
         }
 
+        public void RegisterTools()
+        {
+            services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
+            services.TryAddScoped<IArticleSearchTool, ArticleSearchTool>();
+            services.TryAddScoped<IArticleStatisticsTool, ArticleStatisticsTool>();
+            services.TryAddScoped<IEmailTool, EmailTool>();
+        }
+
         private void RegisterConfigurations(IConfiguration configuration)
         {
             services.AddConfiguration<IArmyArticleImportOptions, ArmyArticleImportOptions>(configuration, validate: false);
@@ -100,14 +108,6 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IPoliceArticleImportService, PoliceArticleImportService>();
             services.TryAddScoped<IFirefightersArticleImportService, FirefightersArticleImportService>();
             services.TryAddScoped<ITokenService, TokenService>();
-        }
-
-        public void RegisterTools()
-        {
-            services.TryAddScoped<IDocumentSearchTool, DocumentSearchTool>();
-            services.TryAddScoped<IArticleSearchTool, ArticleSearchTool>();
-            services.TryAddScoped<IArticleStatisticsTool, ArticleStatisticsTool>();
-            services.TryAddScoped<IEmailTool, EmailTool>();
         }
 
         private void RegisterRepositories()

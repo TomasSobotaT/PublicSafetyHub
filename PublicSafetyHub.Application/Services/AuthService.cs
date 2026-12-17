@@ -47,36 +47,6 @@ public class AuthService(
             : CreateAuthorizationTransaction(request);
     }
 
-    private AuthorizationFlowResult ValidateAuthorizationRequest(OpenIddictRequest request)
-    {
-        var client = authOptions.Clients.SingleOrDefault(client => client.Enabled && string.Equals(client.ClientId, request.ClientId, StringComparison.Ordinal));
-
-        if (client is null)
-        {
-            return AuthorizationFlowResult.Failure(Errors.UnauthorizedClient, "The client is not enabled.");
-        }
-
-        if (string.IsNullOrWhiteSpace(request.RedirectUri) || request.GetParameters().Any(parameter => parameter.Key is "username" or "password" or "email" or "transaction_id" or "intent" or "confirm_password"))
-        {
-            return AuthorizationFlowResult.Failure(Errors.InvalidRequest, "A redirect_uri is required and credentials must only be submitted in the authorization POST body.");
-        }
-
-        if (!request.HasScope(AuthConstants.ApiScope) || request.GetScopes().Any(scope => !client.Scopes.Contains(scope, StringComparer.Ordinal)))
-        {
-            return AuthorizationFlowResult.Failure(Errors.InvalidScope, "The API scope is required and all requested scopes must be allowed for this client.");
-        }
-
-
-        if (request.ClientId == AuthConstants.WebClientId && !request.HasScope(Scopes.OfflineAccess))
-        {
-            return AuthorizationFlowResult.Failure(Errors.InvalidScope, "The web OAuth client requires the offline_access scope for session renewal.");
-        }
-
-        return request.HasPromptValue(PromptValues.None)
-            ? AuthorizationFlowResult.Failure(Errors.LoginRequired, "Interactive authentication is required.")
-            : null;
-    }
-
     public async Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync()
     {
         var submission = httpUserContext.GetAuthorizationSubmission();
@@ -116,47 +86,6 @@ public class AuthService(
         }
 
         return AuthorizationFlowResult.Success(login.Value);
-    }
-
-    private ApplicationResult<AuthorizationFlowResult> CreateAuthorizationTransaction(OpenIddictRequest request)
-    {
-        var id = authTransactionService.CreateTransaction(request);
-
-        if (id is null)
-        {
-            return ResultHelper.Unavailable("Authorization is temporarily unavailable. Please try again later.");
-        }
-
-        return AuthorizationFlowResult.Interaction(id);
-    }
-
-    private async Task<ApplicationResult<NoValueResult>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
-    {
-        var validationResult = await registerUserRequestValidator.ValidateAsync(registerUserRequest);
-
-        if (!validationResult.IsValid)
-        {
-            return ResultHelper.Validation(validationResult.Errors[0].ErrorMessage);
-        }
-
-        var email = registerUserRequest.Email.Trim();
-        var normalizedEmail = userManager.NormalizeEmail(email);
-        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
-
-        if (emailExists)
-        {
-            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
-        var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
-        var result = await userRepository.CreateUserAsync(user, registerUserRequest.Password);
-
-        if (!result.Succeeded)
-        {
-            return MapIdentityErrors(result);
-        }
-
-        return await emailService.SendEmailConfirmationAsync(user);
     }
 
     public async Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode)
@@ -205,27 +134,6 @@ public class AuthService(
         }
 
         return NoValueResult.Value;
-    }
-
-    private static bool TryDecodeEmailConfirmationToken(string confirmationCode, out string confirmationToken)
-    {
-        confirmationToken = null;
-
-        if (string.IsNullOrWhiteSpace(confirmationCode))
-        {
-            return false;
-        }
-
-        try
-        {
-            var tokenBytes = WebEncoders.Base64UrlDecode(confirmationCode);
-            confirmationToken = Encoding.UTF8.GetString(tokenBytes);
-            return true;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
     }
 
     public async Task<ApplicationResult<ClaimsPrincipal>> LoginAsync(string email, string password, string clientId, IEnumerable<string> scopes)
@@ -388,6 +296,76 @@ public class AuthService(
         return NoValueResult.Value;
     }
 
+    private AuthorizationFlowResult ValidateAuthorizationRequest(OpenIddictRequest request)
+    {
+        var client = authOptions.Clients.SingleOrDefault(client => client.Enabled && string.Equals(client.ClientId, request.ClientId, StringComparison.Ordinal));
+
+        if (client is null)
+        {
+            return AuthorizationFlowResult.Failure(Errors.UnauthorizedClient, "The client is not enabled.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.RedirectUri) || request.GetParameters().Any(parameter => parameter.Key is "username" or "password" or "email" or "transaction_id" or "intent" or "confirm_password"))
+        {
+            return AuthorizationFlowResult.Failure(Errors.InvalidRequest, "A redirect_uri is required and credentials must only be submitted in the authorization POST body.");
+        }
+
+        if (!request.HasScope(AuthConstants.ApiScope) || request.GetScopes().Any(scope => !client.Scopes.Contains(scope, StringComparer.Ordinal)))
+        {
+            return AuthorizationFlowResult.Failure(Errors.InvalidScope, "The API scope is required and all requested scopes must be allowed for this client.");
+        }
+
+        if (request.ClientId == AuthConstants.WebClientId && !request.HasScope(Scopes.OfflineAccess))
+        {
+            return AuthorizationFlowResult.Failure(Errors.InvalidScope, "The web OAuth client requires the offline_access scope for session renewal.");
+        }
+
+        return request.HasPromptValue(PromptValues.None)
+            ? AuthorizationFlowResult.Failure(Errors.LoginRequired, "Interactive authentication is required.")
+            : null;
+    }
+
+    private ApplicationResult<AuthorizationFlowResult> CreateAuthorizationTransaction(OpenIddictRequest request)
+    {
+        var id = authTransactionService.CreateTransaction(request);
+
+        if (id is null)
+        {
+            return ResultHelper.Unavailable("Authorization is temporarily unavailable. Please try again later.");
+        }
+
+        return AuthorizationFlowResult.Interaction(id);
+    }
+
+    private async Task<ApplicationResult<NoValueResult>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
+    {
+        var validationResult = await registerUserRequestValidator.ValidateAsync(registerUserRequest);
+
+        if (!validationResult.IsValid)
+        {
+            return ResultHelper.Validation(validationResult.Errors[0].ErrorMessage);
+        }
+
+        var email = registerUserRequest.Email.Trim();
+        var normalizedEmail = userManager.NormalizeEmail(email);
+        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
+
+        if (emailExists)
+        {
+            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+        }
+
+        var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
+        var result = await userRepository.CreateUserAsync(user, registerUserRequest.Password);
+
+        if (!result.Succeeded)
+        {
+            return MapIdentityErrors(result);
+        }
+
+        return await emailService.SendEmailConfirmationAsync(user);
+    }
+
     private async Task<ClaimsPrincipal> CreatePrincipalAsync(UserEntity user, IEnumerable<string> scopes)
     {
         var identity = new ClaimsIdentity("OpenIddict", Claims.Name, Claims.Role);
@@ -406,6 +384,27 @@ public class AuthService(
         SetClaimDestinations(principal);
 
         return principal;
+    }
+
+    private static bool TryDecodeEmailConfirmationToken(string confirmationCode, out string confirmationToken)
+    {
+        confirmationToken = null;
+
+        if (string.IsNullOrWhiteSpace(confirmationCode))
+        {
+            return false;
+        }
+
+        try
+        {
+            var tokenBytes = WebEncoders.Base64UrlDecode(confirmationCode);
+            confirmationToken = Encoding.UTF8.GetString(tokenBytes);
+            return true;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 
     private static void SetClaimDestinations(ClaimsPrincipal principal)
