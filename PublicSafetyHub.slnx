@@ -11,4 +11,5 @@
   <Project Path="PublicSafetyHub.Models/PublicSafetyHub.Models.csproj" />
   <Project Path="PublicSafetyHub.NSwagClient/PublicSafetyHub.NSwagClient.csproj" />
   <Project Path="PublicSafetyHub.Tests/PublicSafetyHub.Tests.csproj" />
+  <Project Path="PublicSafetyHub.TestsIntegration/PublicSafetyHub.TestsIntegration.csproj" />
 </Solution>
