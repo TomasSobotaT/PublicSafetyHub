@@ -51,7 +51,7 @@ public class UserService(
 
     public async Task<ApplicationResult<NoValueResult>> BlockUserAsync(int id, BlockUserRequest request)
     {
-        if (request.IsBlocked is null)
+        if (request?.IsBlocked is null)
         {
             return ResultHelper.Validation("IsBlocked value must be provided.");
         }
