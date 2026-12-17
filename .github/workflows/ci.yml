@@ -33,12 +33,50 @@ jobs:
       - name: Build
         run: dotnet build PublicSafetyHub.slnx --configuration Release --no-restore
 
-      - name: Test
-        run: dotnet test PublicSafetyHub.slnx --configuration Release --no-build
+      - name: Unit tests
+        run: dotnet test PublicSafetyHub.Tests/PublicSafetyHub.Tests.csproj --configuration Release --no-build
+
+  integration-tests:
+    name: Integration tests
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_DB: PublicSafetyHub
+          POSTGRES_USER: publicsafetyhub
+          POSTGRES_PASSWORD: publicsafetyhub_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U publicsafetyhub -d PublicSafetyHub"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore PublicSafetyHub.TestsIntegration/PublicSafetyHub.TestsIntegration.csproj
+
+      - name: Build
+        run: dotnet build PublicSafetyHub.TestsIntegration/PublicSafetyHub.TestsIntegration.csproj --configuration Release --no-restore
+
+      - name: Integration tests
+        run: dotnet test PublicSafetyHub.TestsIntegration/PublicSafetyHub.TestsIntegration.csproj --configuration Release --no-build
 
   migrate-production-database:
     name: Apply production database migrations
-    needs: build-and-test
+    needs: integration-tests
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
