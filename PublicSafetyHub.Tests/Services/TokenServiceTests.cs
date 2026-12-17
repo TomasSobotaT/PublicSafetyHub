@@ -115,8 +115,10 @@ public class TokenServiceTests
         httpUserContextMock.Setup(x => x.GetTokenRequest()).Returns(new OpenIddictRequest
         {
             ClientId = AuthConstants.WebClientId,
-            GrantType = "authorization_code"
+            GrantType = "refresh_token"
         });
+
+        webSessionServiceMock.SetupGet(x => x.HasPendingRefresh).Returns(true);
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity("OpenIddict"));
         principal.SetScopes(AuthConstants.ApiScope, "offline_access");
@@ -136,7 +138,7 @@ public class TokenServiceTests
         authServiceMock.Setup(x => x.RefreshAsync(It.IsAny<ClaimsPrincipal>(), It.IsAny<IEnumerable<string>>()))
             .ReturnsAsync(principal);
 
-        var result = await tokenService.ExchangeAsync();
+        var result = await tokenService.RefreshWebSessionAsync();
 
         Assert.True(result.IsSuccess);
     }
@@ -150,7 +152,7 @@ public class TokenServiceTests
             GrantType = "invalid_grant_type"
         });
 
-        var result = await tokenService.ExchangeAsync();
+        var result = await tokenService.RefreshWebSessionAsync();
 
         Assert.False(result.IsSuccess);
     }

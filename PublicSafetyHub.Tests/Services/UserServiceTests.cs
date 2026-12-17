@@ -30,7 +30,6 @@ public class UserServiceTests
     public UserServiceTests()
     {
         var userStoreMock = new Mock<IUserStore<UserEntity>>();
-
         userRepositoryMock = new Mock<IUserRepository>();
         mapperMock = new Mock<IMapper>();
         paginationValidatorMock = new Mock<IValidator<PaginationRequest>>();
