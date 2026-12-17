@@ -22,14 +22,14 @@
 </div>
 
 @code {
-    protected override void OnInitialized()
-    {
-        ToastService.Changed += StateHasChanged;
-    }
-
     public void Dispose()
     {
         ToastService.Changed -= StateHasChanged;
+    }
+
+    protected override void OnInitialized()
+    {
+        ToastService.Changed += StateHasChanged;
     }
 
     private static (string CssClass, string Label, string Icon) GetAppearance(ToastKind kind) => kind switch

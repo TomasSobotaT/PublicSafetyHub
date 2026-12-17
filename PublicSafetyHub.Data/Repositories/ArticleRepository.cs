@@ -126,7 +126,7 @@ public class ArticleRepository(PublicSafetyHubDbContext dbContext) : ExtendedBas
         };
     }
 
-    public Task<List<ArticleEntity>> GetArtíclesWithoutEmbeddingAsync(int lastCheckedArticleId, int count)
+    public Task<List<ArticleEntity>> GetArticlesWithoutEmbeddingAsync(int lastCheckedArticleId, int count)
     {
         return GetQueryable()
             .Where(article => article.Id > lastCheckedArticleId && article.Embedding == null)

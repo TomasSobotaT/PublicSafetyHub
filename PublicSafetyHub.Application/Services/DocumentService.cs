@@ -17,7 +17,8 @@ public class DocumentService(
     IValidator<Document> documentValidator,
     IMapper mapper,
     IEmbeddingService embeddingService,
-    IOpenAiOptions openAiOptions) : IDocumentService
+    IOpenAiOptions openAiOptions)
+    : IDocumentService
 {
     public async Task<ApplicationResult<Guid>> SaveDocumentAsync(Document document)
     {

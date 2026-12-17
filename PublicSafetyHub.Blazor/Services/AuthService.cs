@@ -29,46 +29,6 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private DateTimeOffset accessTokenExpiresAt;
     public event Action AccessTokenChanged;
 
-    private async Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync(bool storePendingLogin)
-    {
-        var state = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-        var codeVerifier = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
-        var codeChallenge = CreateCodeChallenge(codeVerifier);
-        var redirectUri = GetWebCallbackUri();
-
-        var authorizationParameters = new Dictionary<string, string>
-        {
-            ["client_id"] = WebClientId,
-            ["redirect_uri"] = redirectUri,
-            ["response_type"] = "code",
-            ["scope"] = WebScopes,
-            ["state"] = state,
-            ["code_challenge"] = codeChallenge,
-            ["code_challenge_method"] = "S256"
-        };
-
-        using var encodedParameters = new FormUrlEncodedContent(authorizationParameters);
-        var query = await encodedParameters.ReadAsStringAsync();
-        var authorizationUrl = $"{AuthorizationPath}?{query}";
-        using var response = await httpClient.GetAsync(authorizationUrl);
-        await response.EnsureApiSuccessAsync();
-
-        var transaction = await response.Content.ReadFromJsonAsync<AuthorizationTransactionResponse>();
-
-        if (string.IsNullOrWhiteSpace(transaction?.TransactionId))
-        {
-            throw new JsonException("Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.");
-        }
-
-        if (storePendingLogin)
-        {
-            var pendingAuthorization = new PendingWebAuthorization(state, codeVerifier, redirectUri);
-            await StorePendingAuthorizationAsync(pendingAuthorization);
-        }
-
-        return transaction;
-    }
-
     public async Task<WebLoginResult> SubmitWebLoginAsync(string email, string password)
     {
         var transaction = await PrepareWebAuthorizationAsync(storePendingLogin: true);
@@ -243,6 +203,46 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         sessionLock.Dispose();
     }
 
+    private async Task<AuthorizationTransactionResponse> PrepareWebAuthorizationAsync(bool storePendingLogin)
+    {
+        var state = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var codeVerifier = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var codeChallenge = CreateCodeChallenge(codeVerifier);
+        var redirectUri = GetWebCallbackUri();
+
+        var authorizationParameters = new Dictionary<string, string>
+        {
+            ["client_id"] = WebClientId,
+            ["redirect_uri"] = redirectUri,
+            ["response_type"] = "code",
+            ["scope"] = WebScopes,
+            ["state"] = state,
+            ["code_challenge"] = codeChallenge,
+            ["code_challenge_method"] = "S256"
+        };
+
+        using var encodedParameters = new FormUrlEncodedContent(authorizationParameters);
+        var query = await encodedParameters.ReadAsStringAsync();
+        var authorizationUrl = $"{AuthorizationPath}?{query}";
+        using var response = await httpClient.GetAsync(authorizationUrl);
+        await response.EnsureApiSuccessAsync();
+
+        var transaction = await response.Content.ReadFromJsonAsync<AuthorizationTransactionResponse>();
+
+        if (string.IsNullOrWhiteSpace(transaction?.TransactionId))
+        {
+            throw new JsonException("Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.");
+        }
+
+        if (storePendingLogin)
+        {
+            var pendingAuthorization = new PendingWebAuthorization(state, codeVerifier, redirectUri);
+            await StorePendingAuthorizationAsync(pendingAuthorization);
+        }
+
+        return transaction;
+    }
+
     private async Task StorePendingAuthorizationAsync(PendingWebAuthorization pendingAuthorization)
     {
         var pendingAuthorizationJson = JsonSerializer.Serialize(pendingAuthorization, JsonSerializerOptions.Web);
@@ -286,13 +286,6 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     private string GetWebCallbackUri()
     {
         return new Uri(httpClient.BaseAddress, WebCallbackPath).AbsoluteUri;
-    }
-
-    private static string CreateCodeChallenge(string codeVerifier)
-    {
-        var verifierBytes = Encoding.ASCII.GetBytes(codeVerifier);
-        var verifierHash = SHA256.HashData(verifierBytes);
-        return Base64Url.EncodeToString(verifierHash);
     }
 
     private async Task<string> RefreshAccessTokenAsync()
@@ -345,6 +338,13 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         {
             AccessTokenChanged?.Invoke();
         }
+    }
+
+    private static string CreateCodeChallenge(string codeVerifier)
+    {
+        var verifierBytes = Encoding.ASCII.GetBytes(codeVerifier);
+        var verifierHash = SHA256.HashData(verifierBytes);
+        return Base64Url.EncodeToString(verifierHash);
     }
 
     private static HttpRequestMessage CreateSessionRequest(string path)
