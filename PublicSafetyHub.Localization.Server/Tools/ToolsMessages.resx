@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Articles_SearchTextInvalid" xml:space="preserve">
+    <value>Vyhledávaný text je povinný a může mít nejvýše {0} znaků.</value>
+  </data>
+  <data name="Articles_SearchTextTooLong" xml:space="preserve">
+    <value>Vyhledávaný text může mít nejvýše {0} znaků.</value>
+  </data>
+  <data name="Email_LoginRequired" xml:space="preserve">
+    <value>Pro odeslání e-mailu se přihlaste.</value>
+  </data>
+  <data name="Email_ApiAccessRequired" xml:space="preserve">
+    <value>K odeslání e-mailu je potřeba platný přístup k API.</value>
+  </data>
+  <data name="Email_RoleRequired" xml:space="preserve">
+    <value>K odeslání e-mailu je potřeba role PowerUser nebo Admin.</value>
+  </data>
+  <data name="Email_SmtpDisabled" xml:space="preserve">
+    <value>Odesílání e-mailů přes SMTP není povoleno.</value>
+  </data>
+  <data name="Email_OutcomeUnknown" xml:space="preserve">
+    <value>Výsledek odeslání přes SMTP je neznámý. Odeslání automaticky neopakujte, server mohl e-mail přijmout.</value>
+  </data>
+  <data name="Email_Rejected" xml:space="preserve">
+    <value>Server SMTP e-mail nepřijal.</value>
+  </data>
+</root>

@@ -5,6 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddPostgreSqlLogging();
 builder.Services.AddGlobalExceptionHandling();
+builder.Services.AddLocalizationRegistration();
 builder.Services.AddControllers();
 builder.Services.AddOpenApiRegistration();
 builder.Services.AddDatabase(builder.Configuration, builder.Environment);
@@ -17,6 +18,7 @@ builder.Services.AddOpenSearchRegistration();
 
 var app = builder.Build();
 
+app.UseRequestLocalization();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 

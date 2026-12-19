@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Validation;
 using System.Net.Mail;
 using FluentValidation;
 using PublicSafetyHub.AI.AIModels.Email;
@@ -7,19 +9,19 @@ namespace PublicSafetyHub.Application.Validators;
 
 public class SendEmailRequestValidator : AbstractValidator<SendEmailRequest>
 {
-    public SendEmailRequestValidator()
+    public SendEmailRequestValidator(IStringLocalizer<ValidationMessages> localizer)
     {
         RuleFor(request => request.To)
-            .NotEmpty()
-            .MaximumLength(EmailConstants.MaxAddressLength)
+            .NotEmpty().WithMessage(_ => localizer["Common_Required"])
+            .MaximumLength(EmailConstants.MaxAddressLength).WithMessage(_ => localizer["Common_MaxLength"])
             .Must(IsSingleAddress)
-            .WithMessage("To must be a single valid email address without a display name.");
+            .WithMessage(_ => localizer["Email_Recipient"]);
 
         RuleFor(request => request.Subject)
-            .NotEmpty()
-            .MaximumLength(EmailConstants.MaxSubjectLength)
+            .NotEmpty().WithMessage(_ => localizer["Common_Required"])
+            .MaximumLength(EmailConstants.MaxSubjectLength).WithMessage(_ => localizer["Common_MaxLength"])
             .Must(subject => !string.IsNullOrWhiteSpace(subject))
-            .WithMessage("Subject must not contain line breaks or null characters.");
+            .WithMessage(_ => localizer["Email_Subject"]);
     }
 
     private static bool IsSingleAddress(string email)

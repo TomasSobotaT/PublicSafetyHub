@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using PublicSafetyHub.Application.Services.Interfaces;
@@ -16,19 +18,19 @@ public class ChatMessageService(
     IUserContext userContext,
     IMapper mapper,
     IValidator<PaginationRequest> paginationRequestValidator,
-    IValidator<ChatMessageFilter> chatMessageFilterValidator)
+    IValidator<ChatMessageFilter> chatMessageFilterValidator, IStringLocalizer<ApiMessages> localizer)
     : IChatMessageService
 {
     public async Task<ApplicationResult<PagedResult<ChatMessage>>> GetChatMessagesAsync(Guid conversationId, FilteredRequest<ChatMessageFilter> filteredRequest)
     {
         if (!TryGetConversationOwner(out var userId, out var anonymousOwnerId))
         {
-            return ResultHelper.Unauthorized("A verified conversation owner is required.");
+            return ResultHelper.Unauthorized(localizer["Chat_OwnerRequired"]);
         }
 
         if (conversationId == Guid.Empty || filteredRequest is null)
         {
-            return ResultHelper.Validation("ConversationId and pagination are required.");
+            return ResultHelper.Validation(localizer["Chat_IdAndPaginationRequired"]);
         }
 
         var paginationValidation = await paginationRequestValidator.ValidateAsync(filteredRequest);
@@ -81,7 +83,7 @@ public class ChatMessageService(
 
         if (!ownsConversation)
         {
-            return ResultHelper.NotFound("Conversation was not found.");
+            return ResultHelper.NotFound(localizer["Chat_NotFound"]);
         }
 
         return null;

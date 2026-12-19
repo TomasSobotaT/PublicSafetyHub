@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Tools;
 using System.ComponentModel;
 using PublicSafetyHub.AI.AIModels.ArticleStatistics;
 using PublicSafetyHub.AI.AIModels.Tools;
@@ -10,7 +12,7 @@ using PublicSafetyHub.Models.Articles;
 
 namespace PublicSafetyHub.Application.Tools;
 
-public class ArticleStatisticsTool(IArticleService articleService) : IArticleStatisticsTool
+public class ArticleStatisticsTool(IArticleService articleService, IStringLocalizer<ToolsMessages> localizer) : IArticleStatisticsTool
 {
     private const int MaxSearchTextLength = 2048;
 
@@ -22,7 +24,7 @@ public class ArticleStatisticsTool(IArticleService articleService) : IArticleSta
         {
             return new ArticleCountResponse
             {
-                Error = ResultHelper.Validation($"SearchText must not exceed {MaxSearchTextLength} characters."),
+                Error = ResultHelper.Validation(localizer["Articles_SearchTextTooLong", MaxSearchTextLength]),
             };
         }
 

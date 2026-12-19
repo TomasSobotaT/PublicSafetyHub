@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using PublicSafetyHub.Application.Services.Interfaces;
@@ -17,14 +19,14 @@ public class DocumentService(
     IValidator<Document> documentValidator,
     IMapper mapper,
     IEmbeddingService embeddingService,
-    IOpenAiOptions openAiOptions)
+    IOpenAiOptions openAiOptions, IStringLocalizer<ApiMessages> localizer)
     : IDocumentService
 {
     public async Task<ApplicationResult<Guid>> SaveDocumentAsync(Document document)
     {
         if (document is null)
         {
-            return ResultHelper.Validation("Document is required.");
+            return ResultHelper.Validation(localizer["Documents_Required"]);
         }
 
         var validation = await documentValidator.ValidateAsync(document);
@@ -36,14 +38,14 @@ public class DocumentService(
 
         if (!IsEmbeddingConfigured())
         {
-            return ResultHelper.Unavailable("Document embedding generation is not configured.");
+            return ResultHelper.Unavailable(localizer["Documents_EmbeddingUnavailable"]);
         }
 
         var embeddingInput = $"Title: {document.Title.Trim()}\n\n{document.Body.Trim()}";
 
         if (embeddingService.GetTokenCount(embeddingInput) > EmbeddingConstants.MaxInputTokens)
         {
-            return ResultHelper.Validation($"Document embedding input must not exceed {EmbeddingConstants.MaxInputTokens} tokens.");
+            return ResultHelper.Validation(localizer["Documents_EmbeddingTooLong", EmbeddingConstants.MaxInputTokens]);
         }
 
         var embedding = await embeddingService.GenerateAsync(embeddingInput);
@@ -65,12 +67,12 @@ public class DocumentService(
     {
         if (string.IsNullOrWhiteSpace(searchText) || searchText.Length > 2048)
         {
-            return ResultHelper.Validation("Search text is required and must not exceed 2048 characters.");
+            return ResultHelper.Validation(localizer["Documents_SearchTextInvalid"]);
         }
 
         if (limit < 1 || limit > 100)
         {
-            return ResultHelper.Validation("Search limit must be between 1 and 100.");
+            return ResultHelper.Validation(localizer["Documents_SearchLimitInvalid"]);
         }
 
         var normalizedSearchText = searchText.Trim();
@@ -80,19 +82,19 @@ public class DocumentService(
         {
             if (!IsEmbeddingConfigured())
             {
-                return ResultHelper.Unavailable("Semantic document search is not configured.");
+                return ResultHelper.Unavailable(localizer["Documents_SearchUnavailable"]);
             }
 
             if (embeddingService.GetTokenCount(normalizedSearchText) > EmbeddingConstants.MaxInputTokens)
             {
-                return ResultHelper.Validation($"Search text must not exceed {EmbeddingConstants.MaxInputTokens} tokens for semantic search.");
+                return ResultHelper.Validation(localizer["Documents_SearchTooLong", EmbeddingConstants.MaxInputTokens]);
             }
 
             queryEmbedding = await embeddingService.GenerateAsync(normalizedSearchText);
 
             if (queryEmbedding.All(value => value == 0))
             {
-                return ResultHelper.Unavailable("Semantic document search could not generate a usable query embedding.");
+                return ResultHelper.Unavailable(localizer["Documents_QueryEmbeddingFailed"]);
             }
         }
 

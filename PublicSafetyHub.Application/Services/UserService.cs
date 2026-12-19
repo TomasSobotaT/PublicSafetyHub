@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
@@ -23,7 +25,7 @@ public class UserService(
     IOpenIddictAuthorizationManager authorizationManager,
     IOpenIddictTokenManager tokenManager,
     IUnitOfWork unitOfWork,
-    IUserContext userContext)
+    IUserContext userContext, IStringLocalizer<ApiMessages> localizer)
     : IUserService
 {
     public async Task<ApplicationResult<PagedResult<User>>> GetUsersAsync(FilteredRequest<UserFilter> request)
@@ -37,7 +39,7 @@ public class UserService(
 
         if (request.Filter?.SearchValue?.Length > 256)
         {
-            return ResultHelper.Validation("SearchValue must not exceed 256 characters.");
+            return ResultHelper.Validation(localizer["Users_SearchTooLong"]);
         }
 
         var specification = request.Filter is null
@@ -51,7 +53,7 @@ public class UserService(
     {
         if (request?.IsBlocked is null)
         {
-            return ResultHelper.Validation("IsBlocked value must be provided.");
+            return ResultHelper.Validation(localizer["Users_BlockStatusRequired"]);
         }
 
         return await ChangeUserStateAsync(id, isBlocked: request.IsBlocked.Value, delete: false);
@@ -68,14 +70,14 @@ public class UserService(
 
         if (currentUserId.HasValue && currentUserId.Value == id && (isBlocked || delete))
         {
-            return ResultHelper.Validation("You cannot block or delete your own account through user administration.");
+            return ResultHelper.Validation(localizer["Users_OwnAccountChangeForbidden"]);
         }
 
         var user = await userRepository.GetAsync(id);
 
         if (user is null)
         {
-            return ResultHelper.NotFound("User was not found.");
+            return ResultHelper.NotFound(localizer["Users_NotFound"]);
         }
 
         await unitOfWork.BeginTransactionAsync();
@@ -97,7 +99,7 @@ public class UserService(
             if (!result.Succeeded)
             {
                 await unitOfWork.RollbackTransactionAsync();
-                return ResultHelper.Validation("The account has changed. Please retry the request.");
+                return ResultHelper.Validation(localizer["Users_AccountChanged"]);
             }
 
             var subject = user.Id.ToString();

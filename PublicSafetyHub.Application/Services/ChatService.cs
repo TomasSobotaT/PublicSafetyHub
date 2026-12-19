@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Api;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.Agents.AI;
@@ -35,24 +37,24 @@ public class ChatService(
     IChatMessageRepository chatMessageRepository,
     IChatAgentSessionRepository chatAgentSessionRepository,
     IUnitOfWork unitOfWork,
-    PartitionedRateLimiter<Guid> conversationRunLimiter)
+    PartitionedRateLimiter<Guid> conversationRunLimiter, IStringLocalizer<ApiMessages> localizer)
     : IChatService
 {
     public async Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest)
     {
         if (chatRequest is null || string.IsNullOrWhiteSpace(chatRequest.Question))
         {
-            return ResultHelper.Validation("Question is required.");
+            return ResultHelper.Validation(localizer["Chat_QuestionRequired"]);
         }
 
         if (chatRequest.ConversationId == Guid.Empty)
         {
-            return ResultHelper.Validation("ConversationId must not be empty.");
+            return ResultHelper.Validation(localizer["Chat_IdEmpty"]);
         }
 
         if (!TryGetConversationOwner(out var userId, out var anonymousOwnerId))
         {
-            return ResultHelper.Unauthorized("A verified conversation owner is required.");
+            return ResultHelper.Unauthorized(localizer["Chat_OwnerRequired"]);
         }
 
         var question = chatRequest.Question.Trim();
@@ -76,7 +78,7 @@ public class ChatService(
 
         if (!conversationRunLease.IsAcquired)
         {
-            return ResultHelper.Conflict("This conversation is already processing a question. Wait for it to finish.");
+            return ResultHelper.Conflict(localizer["Chat_AlreadyProcessing"]);
         }
 
         var lastSequence = await chatMessageRepository.GetLastChatMessageSequenceAsync(conversationId);
@@ -88,7 +90,7 @@ public class ChatService(
 
         if (string.IsNullOrWhiteSpace(response.Text))
         {
-            return ResultHelper.Unavailable("The agent did not return an answer.");
+            return ResultHelper.Unavailable(localizer["Chat_NoAnswer"]);
         }
 
         var sources = GetChatSources(response);
@@ -141,7 +143,7 @@ public class ChatService(
 
         if (!ownsConversation)
         {
-            return ResultHelper.NotFound("Conversation was not found.");
+            return ResultHelper.NotFound(localizer["Chat_NotFound"]);
         }
 
         return conversation;

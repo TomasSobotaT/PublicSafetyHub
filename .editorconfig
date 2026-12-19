@@ -115,3 +115,8 @@ dotnet_diagnostic.CA2208.severity = warning
 csharp_style_prefer_primary_constructors = true:warning
 # Report opportunities to use primary constructors as warnings.
 dotnet_diagnostic.IDE0290.severity = warning
+
+[PublicSafetyHub.Data/Migrations/**.cs]
+dotnet_diagnostic.IDE0005.severity = none
+dotnet_diagnostic.IDE0161.severity = none
+dotnet_diagnostic.IDE0300.severity = none

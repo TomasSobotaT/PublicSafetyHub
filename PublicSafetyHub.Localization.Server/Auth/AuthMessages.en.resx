@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Register_EmailAlreadyRegistered" xml:space="preserve">
+    <value>An account with this email already exists.</value>
+  </data>
+  <data name="Register_AccountChanged" xml:space="preserve">
+    <value>The account has changed. Please retry the request.</value>
+  </data>
+  <data name="Register_AccountRequirements" xml:space="preserve">
+    <value>The request does not meet the account requirements.</value>
+  </data>
+  <data name="Register_EmailRequired" xml:space="preserve">
+    <value>Email is required.</value>
+  </data>
+  <data name="Register_EmailMaxLength" xml:space="preserve">
+    <value>Email must not exceed {MaxLength} characters.</value>
+  </data>
+  <data name="Register_EmailInvalid" xml:space="preserve">
+    <value>Email must be a valid email address.</value>
+  </data>
+  <data name="Register_PasswordRequired" xml:space="preserve">
+    <value>Password is required.</value>
+  </data>
+  <data name="Register_PasswordMinLength" xml:space="preserve">
+    <value>Password must contain at least {MinLength} characters.</value>
+  </data>
+  <data name="Register_PasswordMaxLength" xml:space="preserve">
+    <value>Password must not exceed {MaxLength} characters.</value>
+  </data>
+  <data name="Register_ConfirmPasswordRequired" xml:space="preserve">
+    <value>Password confirmation is required.</value>
+  </data>
+  <data name="Register_ConfirmPasswordMaxLength" xml:space="preserve">
+    <value>Password confirmation must not exceed {MaxLength} characters.</value>
+  </data>
+  <data name="Register_PasswordsMustMatch" xml:space="preserve">
+    <value>Passwords must match.</value>
+  </data>
+  <data name="Authorization_InvalidRequest" xml:space="preserve">
+    <value>Invalid authorization request.</value>
+  </data>
+  <data name="Authorization_Unavailable" xml:space="preserve">
+    <value>Authorization is temporarily unavailable. Please try again later.</value>
+  </data>
+  <data name="Login_InvalidCredentials" xml:space="preserve">
+    <value>Invalid credentials or session.</value>
+  </data>
+  <data name="Login_ConfirmationRequired" xml:space="preserve">
+    <value>Confirm your email before signing in.</value>
+  </data>
+  <data name="Email_InvalidConfirmationLink" xml:space="preserve">
+    <value>The email confirmation link is invalid or has expired.</value>
+  </data>
+  <data name="Session_Changed" xml:space="preserve">
+    <value>The session has changed. Please retry signing out.</value>
+  </data>
+  <data name="Account_DeleteFailed" xml:space="preserve">
+    <value>The account could not be deleted. Check your password.</value>
+  </data>
+  <data name="Email_SendUnverified" xml:space="preserve">
+    <value>Sending the confirmation email could not be verified. Please try again later.</value>
+  </data>
+  <data name="Identity_DefaultError" xml:space="preserve">
+    <value>An unknown failure has occurred.</value>
+  </data>
+  <data name="Identity_InvalidEmail" xml:space="preserve">
+    <value>Email '{0}' is invalid.</value>
+  </data>
+  <data name="Identity_InvalidUserName" xml:space="preserve">
+    <value>Username '{0}' is invalid, can only contain letters or digits.</value>
+  </data>
+  <data name="Identity_DuplicateEmail" xml:space="preserve">
+    <value>Email '{0}' is already taken.</value>
+  </data>
+  <data name="Identity_DuplicateUserName" xml:space="preserve">
+    <value>Username '{0}' is already taken.</value>
+  </data>
+  <data name="Identity_PasswordTooShort" xml:space="preserve">
+    <value>Passwords must be at least {0} characters.</value>
+  </data>
+  <data name="Identity_PasswordRequiresUniqueChars" xml:space="preserve">
+    <value>Passwords must use at least {0} different characters.</value>
+  </data>
+  <data name="Identity_PasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>Passwords must have at least one non alphanumeric character.</value>
+  </data>
+  <data name="Identity_PasswordRequiresDigit" xml:space="preserve">
+    <value>Passwords must have at least one digit ('0'-'9').</value>
+  </data>
+  <data name="Identity_PasswordRequiresLower" xml:space="preserve">
+    <value>Passwords must have at least one lowercase ('a'-'z').</value>
+  </data>
+  <data name="Identity_PasswordRequiresUpper" xml:space="preserve">
+    <value>Passwords must have at least one uppercase ('A'-'Z').</value>
+  </data>
+</root>

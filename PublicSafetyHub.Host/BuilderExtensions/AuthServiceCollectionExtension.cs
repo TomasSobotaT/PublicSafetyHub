@@ -43,6 +43,7 @@ public static class AuthServiceCollectionExtension
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddRoles<IdentityRole<int>>()
+            .AddErrorDescriber<LocalizedIdentityErrorDescriber>()
             .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<PublicSafetyHubDbContext>();

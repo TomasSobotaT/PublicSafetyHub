@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Articles_DateOrder" xml:space="preserve">
+    <value>Začátek období zveřejnění nesmí být později než jeho konec.</value>
+  </data>
+  <data name="Chat_BeforeSequence" xml:space="preserve">
+    <value>BeforeSequence musí být větší než nula.</value>
+  </data>
+  <data name="Chat_AfterSequence" xml:space="preserve">
+    <value>AfterSequence nesmí být záporné.</value>
+  </data>
+  <data name="Chat_SequenceConflict" xml:space="preserve">
+    <value>BeforeSequence a AfterSequence nelze použít současně.</value>
+  </data>
+  <data name="Logs_DateFromUtc" xml:space="preserve">
+    <value>DateFrom musí být čas v UTC s příponou Z.</value>
+  </data>
+  <data name="Logs_DateToUtc" xml:space="preserve">
+    <value>DateTo musí být čas v UTC s příponou Z.</value>
+  </data>
+  <data name="Logs_DateOrder" xml:space="preserve">
+    <value>Začátek období nesmí být později než jeho konec.</value>
+  </data>
+  <data name="Pagination_PageNumber" xml:space="preserve">
+    <value>Číslo stránky musí být alespoň 1.</value>
+  </data>
+  <data name="Pagination_PageSize" xml:space="preserve">
+    <value>Velikost stránky musí být od 1 do 100.</value>
+  </data>
+  <data name="Pagination_Offset" xml:space="preserve">
+    <value>Požadovaná stránka překračuje maximální podporovaný posun.</value>
+  </data>
+  <data name="Documents_Url" xml:space="preserve">
+    <value>URL musí být absolutní adresa HTTP nebo HTTPS bez přihlašovacích údajů.</value>
+  </data>
+  <data name="Email_Recipient" xml:space="preserve">
+    <value>Příjemce musí být jedna platná e-mailová adresa bez zobrazovaného jména.</value>
+  </data>
+  <data name="Email_Subject" xml:space="preserve">
+    <value>Předmět nesmí obsahovat nové řádky ani nulové znaky.</value>
+  </data>
+  <data name="Import_TitleRequired" xml:space="preserve">
+    <value>Titulek je povinný.</value>
+  </data>
+  <data name="Import_TitleLength" xml:space="preserve">
+    <value>Titulek může mít nejvýše 400 znaků.</value>
+  </data>
+  <data name="Import_DescriptionRequired" xml:space="preserve">
+    <value>Popis je povinný.</value>
+  </data>
+  <data name="Import_OriginUrlRequired" xml:space="preserve">
+    <value>Adresa zdroje je povinná.</value>
+  </data>
+  <data name="Import_OriginUrlLength" xml:space="preserve">
+    <value>Adresa zdroje může mít nejvýše 2048 znaků.</value>
+  </data>
+  <data name="Import_OriginUrlInvalid" xml:space="preserve">
+    <value>Adresa zdroje musí být absolutní URL.</value>
+  </data>
+  <data name="Import_ContentRequired" xml:space="preserve">
+    <value>Obsah je povinný.</value>
+  </data>
+  <data name="Import_PublishedAtPeriodRequired" xml:space="preserve">
+    <value>Datum zveřejnění je nutné k určení období importu.</value>
+  </data>
+  <data name="Import_PublishedAtRequired" xml:space="preserve">
+    <value>Datum zveřejnění je povinné.</value>
+  </data>
+  <data name="Common_Required" xml:space="preserve">
+    <value>Pole {PropertyName} je povinné.</value>
+  </data>
+  <data name="Common_MaxLength" xml:space="preserve">
+    <value>Pole {PropertyName} může mít nejvýše {MaxLength} znaků.</value>
+  </data>
+  <data name="Common_UnsupportedValue" xml:space="preserve">
+    <value>Pole {PropertyName} obsahuje nepodporovanou hodnotu.</value>
+  </data>
+</root>

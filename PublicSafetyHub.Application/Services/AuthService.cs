@@ -5,6 +5,7 @@ using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Localization;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
@@ -13,6 +14,7 @@ using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Repositories;
+using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -34,7 +36,8 @@ public class AuthService(
     IAuthTransactionService authTransactionService,
     IEmailService emailService,
     IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
-    PartitionedRateLimiter<int> emailConfirmationRateLimiter)
+    PartitionedRateLimiter<int> emailConfirmationRateLimiter,
+    IStringLocalizer<AuthMessages> localizer)
     : IAuthService
 {
     public ApplicationResult<AuthorizationFlowResult> PrepareAuthorization()
@@ -53,7 +56,7 @@ public class AuthService(
 
         if (submission is null || submission.Intent is not ("login" or "register"))
         {
-            return ResultHelper.Validation("Invalid authorization request.");
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
 
         var request = httpUserContext.GetTokenRequest();
@@ -90,7 +93,7 @@ public class AuthService(
 
     public async Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode)
     {
-        const string invalidLinkMessage = "The email confirmation link is invalid or has expired.";
+        var invalidLinkMessage = localizer["Email_InvalidConfirmationLink"];
 
         if (!int.TryParse(userId, out var parsedUserId) || parsedUserId <= 0 || !TryDecodeEmailConfirmationToken(confirmationCode, out var confirmationToken))
         {
@@ -140,7 +143,7 @@ public class AuthService(
     {
         if (string.IsNullOrWhiteSpace(email) || email.Length > 256 || string.IsNullOrWhiteSpace(password) || password.Length > 128)
         {
-            return ResultHelper.Unauthorized("Invalid credentials or session.");
+            return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
         var normalizedEmail = userManager.NormalizeEmail(email.Trim());
@@ -148,19 +151,19 @@ public class AuthService(
 
         if (user is null || user.IsDeleted || user.IsBlocked)
         {
-            return ResultHelper.Unauthorized("Invalid credentials or session.");
+            return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
         var result = await signInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true);
 
         if (!result.Succeeded)
         {
-            return ResultHelper.Unauthorized("Invalid credentials or session.");
+            return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
         if (!user.EmailConfirmed)
         {
-            return ResultHelper.Forbidden("Confirm your email before signing in.", EmailConfirmationStatus.RequiredErrorCode);
+            return ResultHelper.Forbidden(localizer["Login_ConfirmationRequired"], EmailConfirmationStatus.RequiredErrorCode);
         }
 
         var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");
@@ -223,14 +226,14 @@ public class AuthService(
 
         if (!userId.HasValue || sessionId is null)
         {
-            return ResultHelper.Unauthorized("Invalid credentials or session.");
+            return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
         var authorization = await authorizationManager.FindByIdAsync(sessionId);
 
         if (authorization is null || await authorizationManager.GetSubjectAsync(authorization) != userId.Value.ToString())
         {
-            return ResultHelper.Unauthorized("Invalid credentials or session.");
+            return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
         await unitOfWork.BeginTransactionAsync();
@@ -239,7 +242,7 @@ public class AuthService(
         {
             await unitOfWork.RollbackTransactionAsync();
 
-            return ResultHelper.Validation("The session has changed. Please retry signing out.");
+            return ResultHelper.Validation(localizer["Session_Changed"]);
         }
 
         await tokenManager.RevokeByAuthorizationIdAsync(sessionId);
@@ -261,21 +264,21 @@ public class AuthService(
 
         if (!userId.HasValue)
         {
-            return ResultHelper.Unauthorized("Invalid credentials or session.");
+            return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
         var user = await userRepository.GetAsync(userId.Value);
 
         if (user is null || user.IsDeleted)
         {
-            return ResultHelper.Unauthorized("Invalid credentials or session.");
+            return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
         var passwordResult = await signInManager.CheckPasswordSignInAsync(user, deleteUserRequest.Password, lockoutOnFailure: true);
 
         if (!passwordResult.Succeeded)
         {
-            return ResultHelper.Validation("The account could not be deleted. Check your password.");
+            return ResultHelper.Validation(localizer["Account_DeleteFailed"]);
         }
 
         await unitOfWork.BeginTransactionAsync();
@@ -331,7 +334,7 @@ public class AuthService(
 
         if (id is null)
         {
-            return ResultHelper.Unavailable("Authorization is temporarily unavailable. Please try again later.");
+            return ResultHelper.Unavailable(localizer["Authorization_Unavailable"]);
         }
 
         return AuthorizationFlowResult.Interaction(id);
@@ -352,7 +355,7 @@ public class AuthService(
 
         if (emailExists)
         {
-            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
         var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
@@ -418,19 +421,19 @@ public class AuthService(
         });
     }
 
-    private static ApplicationError MapIdentityErrors(IdentityResult result)
+    private ApplicationError MapIdentityErrors(IdentityResult result)
     {
         if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
         {
-            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
         if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))
         {
-            return ResultHelper.Validation("The account has changed. Please retry the request.");
+            return ResultHelper.Validation(localizer["Register_AccountChanged"]);
         }
 
-        var message = result.Errors.Select(error => error.Description).FirstOrDefault() ?? "The request does not meet the account requirements.";
+        var message = result.Errors.Select(error => error.Description).FirstOrDefault() ?? localizer["Register_AccountRequirements"];
 
         return ResultHelper.Validation(message);
     }
