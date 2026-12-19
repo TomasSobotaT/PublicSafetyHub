@@ -52,19 +52,18 @@ public class LogFilterValidatorTests
         ]
     ];
 
-    [Theory]
-    [InlineData(null, null, "TestCategory", "TestSearchValue", "TestTraceId")]
-    public void LogFilter_WhenRequestIsValid_ShouldNotHaveValidationErrors(DateTime? dateFrom, DateTime? dateTo, string category, string searchValue, string traceId)
+    [Fact]
+    public void LogFilter_WhenRequestIsValid_ShouldNotHaveValidationErrors()
     {
         var validator = new LogFilterValidator();
         var filter = new LogFilter
         {
             Levels = ["Information", "Warning"],
-            DateFrom = dateFrom,
-            DateTo = dateTo,
-            Category = category,
-            SearchValue = searchValue,
-            TraceId = traceId
+            DateFrom = null,
+            DateTo = null,
+            Category = "TestCategory",
+            SearchValue = "TestSearchValue",
+            TraceId = "TestTraceId"
         };
 
         var result = validator.Validate(filter);
@@ -74,13 +73,7 @@ public class LogFilterValidatorTests
 
     [Theory]
     [MemberData(nameof(InvalidValidInputs))]
-    public void LogFilter_WhenRequestIsInvalid_ShouldHaveValidationErrors(
-        string[] levels,
-        DateTime? dateFrom,
-        DateTime? dateTo,
-        string category,
-        string searchValue,
-        string traceId)
+    public void LogFilter_WhenRequestIsInvalid_ShouldHaveValidationErrors(string[] levels, DateTime? dateFrom, DateTime? dateTo, string category, string searchValue, string traceId)
     {
         var validator = new LogFilterValidator();
         var filter = new LogFilter
