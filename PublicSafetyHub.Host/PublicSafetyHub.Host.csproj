@@ -6,7 +6,7 @@
     <UserSecretsId>PublicSafetyHub.Host-local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="PublicSafetyHub.TestsIntegration" />
+    <InternalsVisibleTo Include="PublicSafetyHub.Test.Integration" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
