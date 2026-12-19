@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Models.Chat;
 using Xunit;
@@ -15,7 +16,7 @@ public class ChatMessageFilterValidatorTests
     [InlineData(0L, 0L)]
     public void ChatMessageFilter_WhenRequestIsInvalid_ShouldNotPassValidation(long? beforeSequence, long? afterSequence)
     {
-        var validator = new ChatMessageFilterValidator();
+        var validator = new ChatMessageFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ChatMessageFilter
         {
             BeforeSequence = beforeSequence,
@@ -33,7 +34,7 @@ public class ChatMessageFilterValidatorTests
     [InlineData(null, null)]
     public void ChatMessageFilter_WhenRequestIsValid_ShouldPassValidation(long? beforeSequence, long? afterSequence)
     {
-        var validator = new ChatMessageFilterValidator();
+        var validator = new ChatMessageFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ChatMessageFilter
         {
             BeforeSequence = beforeSequence,

@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Integration.IntegrationModels;
 using Xunit;
@@ -16,7 +17,7 @@ public class FirefightersArticleValidatorTests
     [InlineData("Test title", "Test content", "https://example.com/article", false)]
     public void FirefightersArticle_WhenRequestIsInvalid_ShouldNotPassValidation(string title, string content, string originUrl, bool hasPublishedAt)
     {
-        var validator = new FirefightersArticleValidator();
+        var validator = new FirefightersArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new FirefightersArticle
         {
             Title = title,
@@ -35,7 +36,7 @@ public class FirefightersArticleValidatorTests
     [InlineData(10, 2049)]
     public void FirefightersArticle_WhenTitleOrUrlIsTooLong_ShouldNotPassValidation(int titleLength, int urlPathLength)
     {
-        var validator = new FirefightersArticleValidator();
+        var validator = new FirefightersArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new FirefightersArticle
         {
             Title = new string('a', titleLength),
@@ -52,7 +53,7 @@ public class FirefightersArticleValidatorTests
     [Fact]
     public void FirefightersArticle_WhenRequestIsValid_ShouldPassValidation()
     {
-        var validator = new FirefightersArticleValidator();
+        var validator = new FirefightersArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new FirefightersArticle
         {
             Title = "Test title",

@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Auth;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -34,7 +35,8 @@ public class EmailServiceTests
             userManagerMock.Object,
             authOptionsMock.Object,
             emailRepositoryMock.Object,
-            loggerMock.Object);
+            loggerMock.Object,
+            TestLocalizer.Create<AuthMessages>());
     }
 
     [Fact]

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using PublicSafetyHub.Application.Services.Interfaces;
@@ -14,7 +16,7 @@ public class LogService(
     ILogRepository logRepository,
     IMapper mapper,
     IValidator<PaginationRequest> paginationRequestValidator,
-    IValidator<LogFilter> logFilterValidator) : ILogService
+    IValidator<LogFilter> logFilterValidator, IStringLocalizer<ApiMessages> localizer) : ILogService
 {
     public async Task<ApplicationResult<PagedResult<Log>>> GetLogsAsync(FilteredRequest<LogFilter> request)
     {
@@ -51,7 +53,7 @@ public class LogService(
 
         if (request.Filter?.SearchValue?.Length > 512)
         {
-            return ResultHelper.Validation("SearchValue must not exceed 512 characters.");
+            return ResultHelper.Validation(localizer["Logs_SearchTooLong"]);
         }
 
         return await logRepository.GetCategoriesAsync(request.Filter?.SearchValue, request);
@@ -61,7 +63,7 @@ public class LogService(
     {
         var logEntity = await logRepository.GetAsync(id);
         return logEntity is null
-            ? ResultHelper.NotFound("Log was not found.")
+            ? ResultHelper.NotFound(localizer["Logs_NotFound"])
             : mapper.Map<Log>(logEntity);
     }
 }

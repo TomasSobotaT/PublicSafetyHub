@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Integration.IntegrationModels;
 using Xunit;
@@ -16,7 +17,7 @@ public class PoliceArticleValidatorTests
     [InlineData("Test title", "Test content", "https://example.com/article", false)]
     public void PoliceArticle_WhenRequestIsInvalid_ShouldNotPassValidation(string title, string content, string originUrl, bool hasPublishedAt)
     {
-        var validator = new PoliceArticleValidator();
+        var validator = new PoliceArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new PoliceArticle
         {
             Title = title,
@@ -35,7 +36,7 @@ public class PoliceArticleValidatorTests
     [InlineData(10, 2049)]
     public void PoliceArticle_WhenTitleOrUrlIsTooLong_ShouldNotPassValidation(int titleLength, int urlPathLength)
     {
-        var validator = new PoliceArticleValidator();
+        var validator = new PoliceArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new PoliceArticle
         {
             Title = new string('a', titleLength),
@@ -52,7 +53,7 @@ public class PoliceArticleValidatorTests
     [Fact]
     public void PoliceArticle_WhenRequestIsValid_ShouldPassValidation()
     {
-        var validator = new PoliceArticleValidator();
+        var validator = new PoliceArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new PoliceArticle
         {
             Title = "Test title",

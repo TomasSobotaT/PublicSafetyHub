@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Tools;
 using System.ComponentModel;
 using FluentValidation;
 using PublicSafetyHub.AI.AIModels.Email;
@@ -15,7 +17,7 @@ public class EmailTool(
     IEmailRepository emailRepository,
     IValidator<SendEmailRequest> sendEmailRequestValidator,
     IUserContext userContext,
-    IEmailOptions emailOptions) : IEmailTool
+    IEmailOptions emailOptions, IStringLocalizer<ToolsMessages> localizer) : IEmailTool
 {
     public async Task<SendEmailResponse> SendEmailAsync(
         [Description("One recipient email address, without a display name, at most 254 characters.")] string to,
@@ -26,17 +28,17 @@ public class EmailTool(
 
         if (!userId.HasValue)
         {
-            return new SendEmailResponse { Error = ResultHelper.Unauthorized("Sign in to send email.") };
+            return new SendEmailResponse { Error = ResultHelper.Unauthorized(localizer["Email_LoginRequired"]) };
         }
 
         if (!userContext.IsAuthenticated())
         {
-            return new SendEmailResponse { Error = ResultHelper.Forbidden("Valid API access is required to send email.") };
+            return new SendEmailResponse { Error = ResultHelper.Forbidden(localizer["Email_ApiAccessRequired"]) };
         }
 
         if (!userContext.IsInAnyRole(UserRole.PowerUser, UserRole.Admin))
         {
-            return new SendEmailResponse { Error = ResultHelper.Forbidden("The PowerUser or Admin role is required to send email.") };
+            return new SendEmailResponse { Error = ResultHelper.Forbidden(localizer["Email_RoleRequired"]) };
         }
 
         var request = new SendEmailRequest { To = to, Subject = subject, Body = body };
@@ -49,7 +51,7 @@ public class EmailTool(
 
         if (!emailOptions.Smtp.Enabled)
         {
-            return new SendEmailResponse { Error = ResultHelper.Unavailable("SMTP email sending is not enabled.") };
+            return new SendEmailResponse { Error = ResultHelper.Unavailable(localizer["Email_SmtpDisabled"]) };
         }
 
         var status = await emailRepository.SendEmailAsync(to, subject, body);
@@ -60,8 +62,8 @@ public class EmailTool(
             Error = status switch
             {
                 EmailSendStatus.Accepted => null,
-                EmailSendStatus.Unknown => ResultHelper.Unavailable("The SMTP outcome is unknown. Do not retry automatically; the server may have accepted the email."),
-                _ => ResultHelper.Unavailable("The email was not accepted by the SMTP server."),
+                EmailSendStatus.Unknown => ResultHelper.Unavailable(localizer["Email_OutcomeUnknown"]),
+                _ => ResultHelper.Unavailable(localizer["Email_Rejected"]),
             },
         };
     }

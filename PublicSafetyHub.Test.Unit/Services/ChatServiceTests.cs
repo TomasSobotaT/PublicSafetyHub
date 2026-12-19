@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Api;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.Agents.AI;
@@ -75,7 +76,8 @@ public sealed class ChatServiceTests : IDisposable
             chatMessageRepositoryMock.Object,
             chatAgentSessionRepositoryMock.Object,
             unitOfWorkMock.Object,
-            conversationRunLimiter);
+            conversationRunLimiter,
+            TestLocalizer.Create<ApiMessages>());
     }
 
     public void Dispose()

@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using Moq;
@@ -40,7 +41,8 @@ public class ChatMessageServiceTests
             userContextMock.Object,
             mapperMock.Object,
             paginationRequestValidatorMock.Object,
-            chatMessageFilterValidatorMock.Object);
+            chatMessageFilterValidatorMock.Object,
+            TestLocalizer.Create<ApiMessages>());
     }
 
     [Fact]
@@ -107,7 +109,7 @@ public class ChatMessageServiceTests
         var result = await chatMessageService.GetChatMessagesAsync(conversationId, request);
 
         chatConversationRepositoryMock.Verify(x => x.GetAsync(It.IsAny<Guid>()), Times.Never);
-       
+
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
     }
@@ -134,7 +136,7 @@ public class ChatMessageServiceTests
         var result = await chatMessageService.GetChatMessagesAsync(conversationId, request);
 
         chatMessageRepositoryMock.Verify(x => x.GetPagedAsync(It.IsAny<ISpecification<ChatMessageEntity>>(), It.IsAny<PaginationRequest>(), It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
-       
+
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.NotFound, result.Error.Type);
     }

@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Models.Logging;
 using Xunit;
@@ -55,7 +56,7 @@ public class LogFilterValidatorTests
     [Fact]
     public void LogFilter_WhenRequestIsValid_ShouldNotHaveValidationErrors()
     {
-        var validator = new LogFilterValidator();
+        var validator = new LogFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var filter = new LogFilter
         {
             Levels = ["Information", "Warning"],
@@ -75,7 +76,7 @@ public class LogFilterValidatorTests
     [MemberData(nameof(InvalidValidInputs))]
     public void LogFilter_WhenRequestIsInvalid_ShouldHaveValidationErrors(string[] levels, DateTime? dateFrom, DateTime? dateTo, string category, string searchValue, string traceId)
     {
-        var validator = new LogFilterValidator();
+        var validator = new LogFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var filter = new LogFilter
         {
             Levels = levels,

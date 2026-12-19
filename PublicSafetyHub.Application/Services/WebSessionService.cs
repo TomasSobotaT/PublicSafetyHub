@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Auth;
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
@@ -14,7 +16,7 @@ public class WebSessionService(
     IOpenIddictAuthorizationManager authorizationManager,
     IWebSessionRepository webSessionRepository,
     IOpenIddictTokenManager tokenManager,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork, IStringLocalizer<AuthMessages> localizer)
     : IWebSessionService
 {
     private WebSessionEntity refreshingSessionEntity;
@@ -112,7 +114,7 @@ public class WebSessionService(
         if (authorization is not null && !await authorizationManager.TryRevokeAsync(authorization))
         {
             await unitOfWork.RollbackTransactionAsync();
-            return ResultHelper.Conflict("The session has changed. Please retry signing out.");
+            return ResultHelper.Conflict(localizer["Session_Changed"]);
         }
 
         await tokenManager.RevokeByAuthorizationIdAsync(authorizationId);

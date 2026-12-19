@@ -40,4 +40,61 @@
   <data name="Register_PasswordsMustMatch" xml:space="preserve">
     <value>Hesla se musí shodovat.</value>
   </data>
+  <data name="Authorization_InvalidRequest" xml:space="preserve">
+    <value>Neplatný požadavek na autorizaci.</value>
+  </data>
+  <data name="Authorization_Unavailable" xml:space="preserve">
+    <value>Autorizace je dočasně nedostupná. Zkuste to později.</value>
+  </data>
+  <data name="Login_InvalidCredentials" xml:space="preserve">
+    <value>Neplatné přihlašovací údaje nebo relace.</value>
+  </data>
+  <data name="Login_ConfirmationRequired" xml:space="preserve">
+    <value>Před přihlášením potvrďte svůj e-mail.</value>
+  </data>
+  <data name="Email_InvalidConfirmationLink" xml:space="preserve">
+    <value>Odkaz pro potvrzení e-mailu je neplatný nebo vypršel.</value>
+  </data>
+  <data name="Session_Changed" xml:space="preserve">
+    <value>Relace se změnila. Zkuste se odhlásit znovu.</value>
+  </data>
+  <data name="Account_DeleteFailed" xml:space="preserve">
+    <value>Účet se nepodařilo smazat. Zkontrolujte heslo.</value>
+  </data>
+  <data name="Email_SendUnverified" xml:space="preserve">
+    <value>Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později.</value>
+  </data>
+  <data name="Identity_DefaultError" xml:space="preserve">
+    <value>Došlo k neznámé chybě.</value>
+  </data>
+  <data name="Identity_InvalidEmail" xml:space="preserve">
+    <value>E-mail „{0}“ není platný.</value>
+  </data>
+  <data name="Identity_InvalidUserName" xml:space="preserve">
+    <value>Uživatelské jméno „{0}“ není platné. Může obsahovat pouze písmena a číslice.</value>
+  </data>
+  <data name="Identity_DuplicateEmail" xml:space="preserve">
+    <value>E-mail „{0}“ už je obsazený.</value>
+  </data>
+  <data name="Identity_DuplicateUserName" xml:space="preserve">
+    <value>Uživatelské jméno „{0}“ už je obsazené.</value>
+  </data>
+  <data name="Identity_PasswordTooShort" xml:space="preserve">
+    <value>Heslo musí mít alespoň {0} znaků.</value>
+  </data>
+  <data name="Identity_PasswordRequiresUniqueChars" xml:space="preserve">
+    <value>Heslo musí obsahovat alespoň {0} různých znaků.</value>
+  </data>
+  <data name="Identity_PasswordRequiresNonAlphanumeric" xml:space="preserve">
+    <value>Heslo musí obsahovat alespoň jeden znak, který není písmeno ani číslice.</value>
+  </data>
+  <data name="Identity_PasswordRequiresDigit" xml:space="preserve">
+    <value>Heslo musí obsahovat alespoň jednu číslici (0–9).</value>
+  </data>
+  <data name="Identity_PasswordRequiresLower" xml:space="preserve">
+    <value>Heslo musí obsahovat alespoň jedno malé písmeno (a–z).</value>
+  </data>
+  <data name="Identity_PasswordRequiresUpper" xml:space="preserve">
+    <value>Heslo musí obsahovat alespoň jedno velké písmeno (A–Z).</value>
+  </data>
 </root>

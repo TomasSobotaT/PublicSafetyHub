@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Models.Auth.Requests;
 using Xunit;
@@ -13,7 +14,7 @@ public class DeleteUserRequestValidatorTests
     [InlineData(" ")]
     public void DeleteUserRequest_WhenRequestIsInvalid_ShouldNotPassValidation(string password)
     {
-        var validator = new DeleteUserRequestValidator();
+        var validator = new DeleteUserRequestValidator(TestLocalizer.Create<AuthMessages>());
         var request = new DeleteUserRequest
         {
             Password = password
@@ -27,7 +28,7 @@ public class DeleteUserRequestValidatorTests
     [Fact]
     public void DeleteUserRequest_WhenPasswordIsTooLong_ShouldNotPassValidation()
     {
-        var validator = new DeleteUserRequestValidator();
+        var validator = new DeleteUserRequestValidator(TestLocalizer.Create<AuthMessages>());
         var request = new DeleteUserRequest
         {
             Password = new string('a', 129)
@@ -41,7 +42,7 @@ public class DeleteUserRequestValidatorTests
     [Fact]
     public void DeleteUserRequest_WhenRequestIsValid_ShouldPassValidation()
     {
-        var validator = new DeleteUserRequestValidator();
+        var validator = new DeleteUserRequestValidator(TestLocalizer.Create<AuthMessages>());
         var request = new DeleteUserRequest
         {
             Password = new string('a', 128)

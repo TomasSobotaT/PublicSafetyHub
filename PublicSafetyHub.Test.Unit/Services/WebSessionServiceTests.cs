@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Auth;
 using Moq;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services;
@@ -28,7 +29,8 @@ public class WebSessionServiceTests
             authorizationManagerMock.Object,
             webSessionRepositoryMock.Object,
             tokenManagerMock.Object,
-            unitOfWorkMock.Object);
+            unitOfWorkMock.Object,
+            TestLocalizer.Create<AuthMessages>());
     }
 
     [Fact]

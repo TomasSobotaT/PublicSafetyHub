@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Models.Documents;
 using Xunit;
@@ -16,7 +17,7 @@ public class DocumentValidatorTests
     [InlineData("Test title", "Test content", "ftp://example.com/document")]
     public void Document_WhenRequestIsInvalid_ShouldNotPassValidation(string title, string body, string url)
     {
-        var validator = new DocumentValidator();
+        var validator = new DocumentValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new Document
         {
             Title = title,
@@ -34,7 +35,7 @@ public class DocumentValidatorTests
     [InlineData(10, 2049)]
     public void Document_WhenTitleOrUrlIsTooLong_ShouldNotPassValidation(int titleLength, int urlPathLength)
     {
-        var validator = new DocumentValidator();
+        var validator = new DocumentValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new Document
         {
             Title = new string('a', titleLength),
@@ -52,7 +53,7 @@ public class DocumentValidatorTests
     [InlineData("https://example.com/article")]
     public void Document_WhenRequestIsValid_ShouldPassValidation(string url)
     {
-        var validator = new DocumentValidator();
+        var validator = new DocumentValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new Document
         {
             Title = "Test title",

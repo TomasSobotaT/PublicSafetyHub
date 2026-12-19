@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Base.Filtering;
 using Xunit;
@@ -9,7 +10,7 @@ public class PaginationRequestValidatorTests
     [Fact]
     public void Validate_WhenOffsetExceedsIntMaxValue_ReturnsValidationError()
     {
-        var validator = new PaginationRequestValidator();
+        var validator = new PaginationRequestValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new PaginationRequest
         {
             PageNumber = int.MaxValue,

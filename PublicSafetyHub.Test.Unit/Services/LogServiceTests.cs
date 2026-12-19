@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Api;
 using System.Linq.Expressions;
 using AutoMapper;
 using FluentValidation;
@@ -34,7 +35,8 @@ public class LogServiceTests
             logRepositoryMock.Object,
             mapperMock.Object,
             paginationRequestValidatorMock.Object,
-            logFilterValidatorMock.Object);
+            logFilterValidatorMock.Object,
+            TestLocalizer.Create<ApiMessages>());
     }
 
     [Fact]

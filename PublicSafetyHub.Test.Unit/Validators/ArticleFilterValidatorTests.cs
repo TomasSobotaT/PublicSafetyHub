@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Models.Articles;
 using Xunit;
@@ -15,7 +16,7 @@ public class ArticleFilterValidatorTests
     [InlineData("Police", "1")]
     public void ArticleFilter_WhenRequestIsInvalid_ShouldNotPassValidation(string type, string searchMode)
     {
-        var validator = new ArticleFilterValidator();
+        var validator = new ArticleFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ArticleFilter
         {
             Type = type,
@@ -33,7 +34,7 @@ public class ArticleFilterValidatorTests
     [InlineData("police", "fulltext")]
     public void ArticleFilter_WhenRequestIsValid_ShouldPassValidation(string type, string searchMode)
     {
-        var validator = new ArticleFilterValidator();
+        var validator = new ArticleFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ArticleFilter
         {
             Type = type,
@@ -48,7 +49,7 @@ public class ArticleFilterValidatorTests
     [Fact]
     public void ArticleFilter_WhenPublishedRangeIsReversed_ShouldNotPassValidation()
     {
-        var validator = new ArticleFilterValidator();
+        var validator = new ArticleFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ArticleFilter
         {
             PublishedFrom = new DateOnly(2026, 12, 2),
@@ -65,7 +66,7 @@ public class ArticleFilterValidatorTests
     [InlineData(false)]
     public void ArticleFilter_WhenOnlyOnePublishedDateIsSet_ShouldPassValidation(bool hasPublishedFrom)
     {
-        var validator = new ArticleFilterValidator();
+        var validator = new ArticleFilterValidator(TestLocalizer.Create<ValidationMessages>());
         var date = new DateOnly(2026, 12, 1);
         var request = new ArticleFilter
         {

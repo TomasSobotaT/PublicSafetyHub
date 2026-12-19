@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Integration.IntegrationModels;
 using Xunit;
@@ -15,7 +16,7 @@ public class ArmyArticleValidatorTests
     [InlineData("Test title", "Test content", "articles/1")]
     public void ArmyArticle_WhenRequestIsInvalid_ShouldNotPassValidation(string title, string content, string originUrl)
     {
-        var validator = new ArmyArticleValidator();
+        var validator = new ArmyArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ArmyArticle
         {
             Title = title,
@@ -33,7 +34,7 @@ public class ArmyArticleValidatorTests
     [InlineData(10, 2049)]
     public void ArmyArticle_WhenTitleOrUrlIsTooLong_ShouldNotPassValidation(int titleLength, int urlPathLength)
     {
-        var validator = new ArmyArticleValidator();
+        var validator = new ArmyArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ArmyArticle
         {
             Title = new string('a', titleLength),
@@ -49,7 +50,7 @@ public class ArmyArticleValidatorTests
     [Fact]
     public void ArmyArticle_WhenRequestIsValid_ShouldPassValidation()
     {
-        var validator = new ArmyArticleValidator();
+        var validator = new ArmyArticleValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new ArmyArticle
         {
             Title = "Test title",

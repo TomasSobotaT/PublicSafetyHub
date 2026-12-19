@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using FluentValidation.Results;
@@ -40,7 +41,8 @@ public class ArticleServiceTests
             paginationValidatorMock.Object,
             articleFilterValidatorMock.Object,
             embeddingServiceMock.Object,
-            openAiOptionsMock.Object);
+            openAiOptionsMock.Object,
+            TestLocalizer.Create<ApiMessages>());
     }
 
     [Fact]

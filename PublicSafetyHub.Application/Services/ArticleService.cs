@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using Pgvector;
@@ -22,7 +24,7 @@ public class ArticleService(
     IValidator<PaginationRequest> paginationRequestValidator,
     IValidator<ArticleFilter> articleFilterValidator,
     IEmbeddingService embeddingService,
-    IOpenAiOptions openAiOptions) : IArticleService
+    IOpenAiOptions openAiOptions, IStringLocalizer<ApiMessages> localizer) : IArticleService
 {
     public async Task<ApplicationResult<Article>> GetArticleByIdAsync(int id)
     {
@@ -30,7 +32,7 @@ public class ArticleService(
 
         if (article is null)
         {
-            return ResultHelper.NotFound("Article was not found.");
+            return ResultHelper.NotFound(localizer["Articles_NotFound"]);
         }
 
         var result = mapper.Map<Article>(article);
@@ -63,21 +65,21 @@ public class ArticleService(
         {
             if (string.IsNullOrWhiteSpace(openAiOptions.ApiKey) || string.IsNullOrWhiteSpace(openAiOptions.EmbeddingModel))
             {
-                return ResultHelper.Unavailable("Semantic search is not configured.");
+                return ResultHelper.Unavailable(localizer["Articles_SearchUnavailable"]);
             }
 
             var searchValue = specification.SearchValue.Trim();
 
             if (embeddingService.GetTokenCount(searchValue) > EmbeddingConstants.MaxInputTokens)
             {
-                return ResultHelper.Validation($"SearchValue must not exceed {EmbeddingConstants.MaxInputTokens} tokens for semantic search.");
+                return ResultHelper.Validation(localizer["Articles_SearchTooLong", EmbeddingConstants.MaxInputTokens]);
             }
 
             var vector = await embeddingService.GenerateAsync(searchValue);
 
             if (vector.All(value => value == 0))
             {
-                return ResultHelper.Unavailable("Semantic search could not generate a usable query embedding.");
+                return ResultHelper.Unavailable(localizer["Articles_QueryEmbeddingFailed"]);
             }
 
             specification.QueryEmbedding = new Vector(vector);

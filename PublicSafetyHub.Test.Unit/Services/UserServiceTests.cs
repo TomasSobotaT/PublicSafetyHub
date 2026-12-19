@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
@@ -49,7 +50,8 @@ public class UserServiceTests
             authorizationManagerMock.Object,
             tokenManagerMock.Object,
             unitOfWorkMock.Object,
-            userContextMock.Object);
+            userContextMock.Object,
+            TestLocalizer.Create<ApiMessages>());
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Validation;
 using PublicSafetyHub.AI.AIModels.Email;
 using PublicSafetyHub.Application.Validators;
 using Xunit;
@@ -14,7 +15,7 @@ public class SendEmailRequestValidatorTest
     [InlineData("test@example.com", "", "Test Body")]
     public void SendEmail_WhenRequestIsInValid_ShouldNotPassValidation(string to, string subject, string body)
     {
-        var validator = new SendEmailRequestValidator();
+        var validator = new SendEmailRequestValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new SendEmailRequest
         {
             To = to,
@@ -31,7 +32,7 @@ public class SendEmailRequestValidatorTest
     [Fact]
     public void SendEmail_WhenRequestIsValid_ShouldPassValidation()
     {
-        var validator = new SendEmailRequestValidator();
+        var validator = new SendEmailRequestValidator(TestLocalizer.Create<ValidationMessages>());
         var request = new SendEmailRequest
         {
             To = "test@example.com",

@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Application.Validators;
 using PublicSafetyHub.Models.Auth.Requests;
 using Xunit;
@@ -14,7 +15,7 @@ public class ResendEmailConfirmationRequestValidatorTests
     [InlineData("invalid-email")]
     public void ResendEmailConfirmationRequest_WhenRequestIsInvalid_ShouldNotPassValidation(string email)
     {
-        var validator = new ResendEmailConfirmationRequestValidator();
+        var validator = new ResendEmailConfirmationRequestValidator(TestLocalizer.Create<AuthMessages>());
         var request = new ResendEmailConfirmationRequest
         {
             Email = email
@@ -28,7 +29,7 @@ public class ResendEmailConfirmationRequestValidatorTests
     [Fact]
     public void ResendEmailConfirmationRequest_WhenEmailIsTooLong_ShouldNotPassValidation()
     {
-        var validator = new ResendEmailConfirmationRequestValidator();
+        var validator = new ResendEmailConfirmationRequestValidator(TestLocalizer.Create<AuthMessages>());
         var request = new ResendEmailConfirmationRequest
         {
             Email = new string('a', 245) + "@example.com"
@@ -42,7 +43,7 @@ public class ResendEmailConfirmationRequestValidatorTests
     [Fact]
     public void ResendEmailConfirmationRequest_WhenRequestIsValid_ShouldPassValidation()
     {
-        var validator = new ResendEmailConfirmationRequestValidator();
+        var validator = new ResendEmailConfirmationRequestValidator(TestLocalizer.Create<AuthMessages>());
         var request = new ResendEmailConfirmationRequest
         {
             Email = "test@example.com"

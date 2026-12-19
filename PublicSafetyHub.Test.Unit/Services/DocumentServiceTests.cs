@@ -1,3 +1,4 @@
+using PublicSafetyHub.Localization.Server.Api;
 using AutoMapper;
 using FluentValidation;
 using Moq;
@@ -35,7 +36,8 @@ public class DocumentServiceTests
             documentValidatorMock.Object,
             mapperMock.Object,
             embeddingServiceMock.Object,
-            openAiOptionsMock.Object);
+            openAiOptionsMock.Object,
+            TestLocalizer.Create<ApiMessages>());
 
     }
 

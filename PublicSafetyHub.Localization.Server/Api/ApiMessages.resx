@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Articles_NotFound" xml:space="preserve">
+    <value>Článek se nepodařilo najít.</value>
+  </data>
+  <data name="Articles_SearchUnavailable" xml:space="preserve">
+    <value>Sémantické vyhledávání není nastaveno.</value>
+  </data>
+  <data name="Articles_SearchTooLong" xml:space="preserve">
+    <value>Vyhledávaný text může mít při sémantickém vyhledávání nejvýše {0} tokenů.</value>
+  </data>
+  <data name="Articles_QueryEmbeddingFailed" xml:space="preserve">
+    <value>Pro sémantické vyhledávání se nepodařilo vytvořit reprezentaci dotazu.</value>
+  </data>
+  <data name="Chat_OwnerRequired" xml:space="preserve">
+    <value>Je vyžadován ověřený vlastník konverzace.</value>
+  </data>
+  <data name="Chat_IdAndPaginationRequired" xml:space="preserve">
+    <value>Identifikátor konverzace a stránkování jsou povinné.</value>
+  </data>
+  <data name="Chat_NotFound" xml:space="preserve">
+    <value>Konverzaci se nepodařilo najít.</value>
+  </data>
+  <data name="Chat_QuestionRequired" xml:space="preserve">
+    <value>Otázka je povinná.</value>
+  </data>
+  <data name="Chat_IdEmpty" xml:space="preserve">
+    <value>Identifikátor konverzace nesmí být prázdný.</value>
+  </data>
+  <data name="Chat_AlreadyProcessing" xml:space="preserve">
+    <value>V konverzaci se právě zpracovává otázka. Počkejte na dokončení.</value>
+  </data>
+  <data name="Chat_NoAnswer" xml:space="preserve">
+    <value>Asistent nevrátil odpověď.</value>
+  </data>
+  <data name="Documents_Required" xml:space="preserve">
+    <value>Dokument je povinný.</value>
+  </data>
+  <data name="Documents_EmbeddingUnavailable" xml:space="preserve">
+    <value>Vytváření reprezentací dokumentů není nastaveno.</value>
+  </data>
+  <data name="Documents_EmbeddingTooLong" xml:space="preserve">
+    <value>Vstup pro vytvoření reprezentace dokumentu může mít nejvýše {0} tokenů.</value>
+  </data>
+  <data name="Documents_SearchTextInvalid" xml:space="preserve">
+    <value>Vyhledávaný text je povinný a může mít nejvýše 2048 znaků.</value>
+  </data>
+  <data name="Documents_SearchLimitInvalid" xml:space="preserve">
+    <value>Limit výsledků musí být od 1 do 100.</value>
+  </data>
+  <data name="Documents_SearchUnavailable" xml:space="preserve">
+    <value>Sémantické vyhledávání dokumentů není nastaveno.</value>
+  </data>
+  <data name="Documents_SearchTooLong" xml:space="preserve">
+    <value>Vyhledávaný text může mít při sémantickém vyhledávání nejvýše {0} tokenů.</value>
+  </data>
+  <data name="Documents_QueryEmbeddingFailed" xml:space="preserve">
+    <value>Pro sémantické vyhledávání dokumentů se nepodařilo vytvořit reprezentaci dotazu.</value>
+  </data>
+  <data name="Logs_SearchTooLong" xml:space="preserve">
+    <value>Vyhledávaný text může mít nejvýše 512 znaků.</value>
+  </data>
+  <data name="Logs_NotFound" xml:space="preserve">
+    <value>Záznam se nepodařilo najít.</value>
+  </data>
+  <data name="Users_SearchTooLong" xml:space="preserve">
+    <value>Vyhledávaný text může mít nejvýše 256 znaků.</value>
+  </data>
+  <data name="Users_BlockStatusRequired" xml:space="preserve">
+    <value>Je nutné uvést stav blokování IsBlocked.</value>
+  </data>
+  <data name="Users_OwnAccountChangeForbidden" xml:space="preserve">
+    <value>Ve správě uživatelů nemůžete zablokovat ani smazat vlastní účet.</value>
+  </data>
+  <data name="Users_NotFound" xml:space="preserve">
+    <value>Uživatele se nepodařilo najít.</value>
+  </data>
+  <data name="Users_AccountChanged" xml:space="preserve">
+    <value>Účet se mezitím změnil. Zkuste požadavek zopakovat.</value>
+  </data>
+</root>
