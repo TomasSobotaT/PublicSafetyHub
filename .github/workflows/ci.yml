@@ -34,7 +34,7 @@ jobs:
         run: dotnet build PublicSafetyHub.slnx --configuration Release --no-restore
 
       - name: Unit tests
-        run: dotnet test PublicSafetyHub.Tests/PublicSafetyHub.Tests.csproj --configuration Release --no-build
+        run: dotnet test PublicSafetyHub.Test.Unit/PublicSafetyHub.Test.Unit.csproj --configuration Release --no-build
 
   integration-tests:
     name: Integration tests
@@ -66,13 +66,13 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Restore
-        run: dotnet restore PublicSafetyHub.TestsIntegration/PublicSafetyHub.TestsIntegration.csproj
+        run: dotnet restore PublicSafetyHub.Test.Integration/PublicSafetyHub.Test.Integration.csproj
 
       - name: Build
-        run: dotnet build PublicSafetyHub.TestsIntegration/PublicSafetyHub.TestsIntegration.csproj --configuration Release --no-restore
+        run: dotnet build PublicSafetyHub.Test.Integration/PublicSafetyHub.Test.Integration.csproj --configuration Release --no-restore
 
       - name: Integration tests
-        run: dotnet test PublicSafetyHub.TestsIntegration/PublicSafetyHub.TestsIntegration.csproj --configuration Release --no-build
+        run: dotnet test PublicSafetyHub.Test.Integration/PublicSafetyHub.Test.Integration.csproj --configuration Release --no-build
 
   migrate-production-database:
     name: Apply production database migrations

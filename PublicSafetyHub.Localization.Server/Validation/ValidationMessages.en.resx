@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Articles_DateOrder" xml:space="preserve">
+    <value>PublishedFrom must not be later than PublishedTo.</value>
+  </data>
+  <data name="Chat_BeforeSequence" xml:space="preserve">
+    <value>BeforeSequence must be greater than zero.</value>
+  </data>
+  <data name="Chat_AfterSequence" xml:space="preserve">
+    <value>AfterSequence must not be negative.</value>
+  </data>
+  <data name="Chat_SequenceConflict" xml:space="preserve">
+    <value>BeforeSequence and AfterSequence cannot be combined.</value>
+  </data>
+  <data name="Logs_DateFromUtc" xml:space="preserve">
+    <value>DateFrom must be a UTC timestamp with a Z suffix.</value>
+  </data>
+  <data name="Logs_DateToUtc" xml:space="preserve">
+    <value>DateTo must be a UTC timestamp with a Z suffix.</value>
+  </data>
+  <data name="Logs_DateOrder" xml:space="preserve">
+    <value>DateFrom must not be later than DateTo.</value>
+  </data>
+  <data name="Pagination_PageNumber" xml:space="preserve">
+    <value>PageNumber must be at least 1.</value>
+  </data>
+  <data name="Pagination_PageSize" xml:space="preserve">
+    <value>PageSize must be between 1 and 100.</value>
+  </data>
+  <data name="Pagination_Offset" xml:space="preserve">
+    <value>The requested page exceeds the maximum supported offset.</value>
+  </data>
+  <data name="Documents_Url" xml:space="preserve">
+    <value>Url must be an absolute HTTP or HTTPS URL without credentials.</value>
+  </data>
+  <data name="Email_Recipient" xml:space="preserve">
+    <value>To must be a single valid email address without a display name.</value>
+  </data>
+  <data name="Email_Subject" xml:space="preserve">
+    <value>Subject must not contain line breaks or null characters.</value>
+  </data>
+  <data name="Import_TitleRequired" xml:space="preserve">
+    <value>Title is required.</value>
+  </data>
+  <data name="Import_TitleLength" xml:space="preserve">
+    <value>Title must not exceed 400 characters.</value>
+  </data>
+  <data name="Import_DescriptionRequired" xml:space="preserve">
+    <value>Description is required.</value>
+  </data>
+  <data name="Import_OriginUrlRequired" xml:space="preserve">
+    <value>OriginUrl is required.</value>
+  </data>
+  <data name="Import_OriginUrlLength" xml:space="preserve">
+    <value>OriginUrl must not exceed 2048 characters.</value>
+  </data>
+  <data name="Import_OriginUrlInvalid" xml:space="preserve">
+    <value>OriginUrl must be an absolute URL.</value>
+  </data>
+  <data name="Import_ContentRequired" xml:space="preserve">
+    <value>Content is required.</value>
+  </data>
+  <data name="Import_PublishedAtPeriodRequired" xml:space="preserve">
+    <value>PublishedAt is required to determine the import period.</value>
+  </data>
+  <data name="Import_PublishedAtRequired" xml:space="preserve">
+    <value>PublishedAt is required.</value>
+  </data>
+  <data name="Common_Required" xml:space="preserve">
+    <value>{PropertyName} is required.</value>
+  </data>
+  <data name="Common_MaxLength" xml:space="preserve">
+    <value>{PropertyName} must not exceed {MaxLength} characters.</value>
+  </data>
+  <data name="Common_UnsupportedValue" xml:space="preserve">
+    <value>{PropertyName} contains an unsupported value.</value>
+  </data>
+</root>

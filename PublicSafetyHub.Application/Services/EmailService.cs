@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Auth;
 using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
@@ -18,7 +20,7 @@ public class EmailService(
     UserManager<UserEntity> userManager,
     IAuthOptions authOptions,
     IEmailRepository emailRepository,
-    ILogger<EmailService> logger)
+    ILogger<EmailService> logger, IStringLocalizer<AuthMessages> localizer)
     : IEmailService
 {
     public async Task<ApplicationResult<NoValueResult>> SendEmailConfirmationAsync(UserEntity user)
@@ -38,7 +40,7 @@ public class EmailService(
 
         logger.LogWarning("Confirmation email for user {UserId} could not be confirmed by SMTP. Status: {Status}.", user.Id, sendStatus);
 
-        return ResultHelper.Unavailable("Sending the confirmation email could not be verified. Please try again later.", EmailConfirmationStatus.SendFailedErrorCode);
+        return ResultHelper.Unavailable(localizer["Email_SendUnverified"], EmailConfirmationStatus.SendFailedErrorCode);
     }
 
     private async Task<string> CreateEmailConfirmationUrlAsync(UserEntity user)

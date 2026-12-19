@@ -6,7 +6,7 @@
     <UserSecretsId>PublicSafetyHub.Host-local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="PublicSafetyHub.TestsIntegration" />
+    <InternalsVisibleTo Include="PublicSafetyHub.Test.Integration" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
@@ -29,6 +29,7 @@
     <ProjectReference Include="..\PublicSafetyHub.AI\PublicSafetyHub.AI.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.Application\PublicSafetyHub.Application.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.Integration\PublicSafetyHub.Integration.csproj" />
+    <ProjectReference Include="..\PublicSafetyHub.Localization.Server\PublicSafetyHub.Localization.Server.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.Data\PublicSafetyHub.Data.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.Core\PublicSafetyHub.Core.csproj" />
   </ItemGroup>

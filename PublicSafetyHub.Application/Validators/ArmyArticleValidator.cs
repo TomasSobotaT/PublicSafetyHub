@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Validation;
 using FluentValidation;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Integration.IntegrationModels;
@@ -6,21 +8,21 @@ namespace PublicSafetyHub.Application.Validators;
 
 public class ArmyArticleValidator : AbstractValidator<ArmyArticle>
 {
-    public ArmyArticleValidator()
+    public ArmyArticleValidator(IStringLocalizer<ValidationMessages> localizer)
     {
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(article => article.Title)
-            .NotEmpty().WithMessage("Title is required.")
-            .MaximumLength(400).WithMessage("Title must not exceed 400 characters.");
+            .NotEmpty().WithMessage(_ => localizer["Import_TitleRequired"])
+            .MaximumLength(400).WithMessage(_ => localizer["Import_TitleLength"]);
 
         RuleFor(article => article.Description)
-            .NotEmpty().WithMessage("Description is required.");
+            .NotEmpty().WithMessage(_ => localizer["Import_DescriptionRequired"]);
 
         RuleFor(article => article.OriginUrl)
-            .NotEmpty().WithMessage("OriginUrl is required.")
-            .MaximumLength(2048).WithMessage("OriginUrl must not exceed 2048 characters.")
+            .NotEmpty().WithMessage(_ => localizer["Import_OriginUrlRequired"])
+            .MaximumLength(2048).WithMessage(_ => localizer["Import_OriginUrlLength"])
             .Must(UrlHelper.IsAbsoluteUrl)
-            .WithMessage("OriginUrl must be an absolute URL.");
+            .WithMessage(_ => localizer["Import_OriginUrlInvalid"]);
     }
 }

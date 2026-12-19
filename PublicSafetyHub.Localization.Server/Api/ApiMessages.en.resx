@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Articles_NotFound" xml:space="preserve">
+    <value>Article was not found.</value>
+  </data>
+  <data name="Articles_SearchUnavailable" xml:space="preserve">
+    <value>Semantic search is not configured.</value>
+  </data>
+  <data name="Articles_SearchTooLong" xml:space="preserve">
+    <value>SearchValue must not exceed {0} tokens for semantic search.</value>
+  </data>
+  <data name="Articles_QueryEmbeddingFailed" xml:space="preserve">
+    <value>Semantic search could not generate a usable query embedding.</value>
+  </data>
+  <data name="Chat_OwnerRequired" xml:space="preserve">
+    <value>A verified conversation owner is required.</value>
+  </data>
+  <data name="Chat_IdAndPaginationRequired" xml:space="preserve">
+    <value>ConversationId and pagination are required.</value>
+  </data>
+  <data name="Chat_NotFound" xml:space="preserve">
+    <value>Conversation was not found.</value>
+  </data>
+  <data name="Chat_QuestionRequired" xml:space="preserve">
+    <value>Question is required.</value>
+  </data>
+  <data name="Chat_IdEmpty" xml:space="preserve">
+    <value>ConversationId must not be empty.</value>
+  </data>
+  <data name="Chat_AlreadyProcessing" xml:space="preserve">
+    <value>This conversation is already processing a question. Wait for it to finish.</value>
+  </data>
+  <data name="Chat_NoAnswer" xml:space="preserve">
+    <value>The agent did not return an answer.</value>
+  </data>
+  <data name="Documents_Required" xml:space="preserve">
+    <value>Document is required.</value>
+  </data>
+  <data name="Documents_EmbeddingUnavailable" xml:space="preserve">
+    <value>Document embedding generation is not configured.</value>
+  </data>
+  <data name="Documents_EmbeddingTooLong" xml:space="preserve">
+    <value>Document embedding input must not exceed {0} tokens.</value>
+  </data>
+  <data name="Documents_SearchTextInvalid" xml:space="preserve">
+    <value>Search text is required and must not exceed 2048 characters.</value>
+  </data>
+  <data name="Documents_SearchLimitInvalid" xml:space="preserve">
+    <value>Search limit must be between 1 and 100.</value>
+  </data>
+  <data name="Documents_SearchUnavailable" xml:space="preserve">
+    <value>Semantic document search is not configured.</value>
+  </data>
+  <data name="Documents_SearchTooLong" xml:space="preserve">
+    <value>Search text must not exceed {0} tokens for semantic search.</value>
+  </data>
+  <data name="Documents_QueryEmbeddingFailed" xml:space="preserve">
+    <value>Semantic document search could not generate a usable query embedding.</value>
+  </data>
+  <data name="Logs_SearchTooLong" xml:space="preserve">
+    <value>SearchValue must not exceed 512 characters.</value>
+  </data>
+  <data name="Logs_NotFound" xml:space="preserve">
+    <value>Log was not found.</value>
+  </data>
+  <data name="Users_SearchTooLong" xml:space="preserve">
+    <value>SearchValue must not exceed 256 characters.</value>
+  </data>
+  <data name="Users_BlockStatusRequired" xml:space="preserve">
+    <value>IsBlocked value must be provided.</value>
+  </data>
+  <data name="Users_OwnAccountChangeForbidden" xml:space="preserve">
+    <value>You cannot block or delete your own account through user administration.</value>
+  </data>
+  <data name="Users_NotFound" xml:space="preserve">
+    <value>User was not found.</value>
+  </data>
+  <data name="Users_AccountChanged" xml:space="preserve">
+    <value>The account has changed. Please retry the request.</value>
+  </data>
+</root>
