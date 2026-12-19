@@ -7,6 +7,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
+    <ProjectReference Include="..\PublicSafetyHub.Localization.Client\PublicSafetyHub.Localization.Client.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.Models\PublicSafetyHub.Models.csproj" />
   </ItemGroup>
 </Project>
