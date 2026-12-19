@@ -4,6 +4,7 @@ using PublicSafetyHub.AI.Services.Interfaces;
 using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Repositories;
 using Xunit;
@@ -64,6 +65,30 @@ public class ArticleEmbeddingServiceTests
         unitOfWorkMock.Verify(uow => uow.SaveChangesAsync(), Times.Once);
 
         Assert.Equal(2, lastCheckedArticleId);
+    }
+
+    [Fact]
+    public async Task GenerateBatchAsync_ShouldReturnLastCheckedIdWithoutSaving_WhenAllArticlesAreInvalidAsync()
+    {
+        var entities = new List<ArticleEntity>
+        {
+            new() { Id = 3, Title = " ", Content = "Content 3" },
+            new() { Id = 5, Title = "Title 5", Content = "Content 5" }
+        };
+
+        articleEmbeddingOptionsMock.Setup(options => options.BatchSize).Returns(10);
+        articleRepositoryMock.Setup(repo => repo.GetArticlesWithoutEmbeddingAsync(2, 10))
+            .ReturnsAsync(entities);
+        embeddingServiceMock.Setup(service => service.GetTokenCount(It.IsAny<string>()))
+            .Returns(EmbeddingConstants.MaxInputTokens + 1);
+
+        var lastCheckedArticleId = await articleEmbeddingService.GenerateBatchAsync(2);
+
+        embeddingServiceMock.Verify(service => service.GenerateAsync(It.IsAny<IReadOnlyDictionary<int, string>>()), Times.Never);
+        articleRepositoryMock.Verify(repo => repo.Update(It.IsAny<ArticleEntity>()), Times.Never);
+        unitOfWorkMock.Verify(uow => uow.SaveChangesAsync(), Times.Never);
+
+        Assert.Equal(5, lastCheckedArticleId);
     }
 
     [Fact]

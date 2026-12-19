@@ -1,7 +1,9 @@
+using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Moq;
+using PublicSafetyHub.AI.AIModels.ArticleSearch;
 using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services;
@@ -10,6 +12,7 @@ using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Entities;
+using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Models.Chat;
 using Xunit;
@@ -110,6 +113,78 @@ public sealed class ChatServiceTests : IDisposable
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Test AI answer", result.Value.Answer);
+    }
+
+    [Fact]
+    public async Task AskAsync_WhenToolResultAndCitationShareUrl_ReturnsUniqueSourcesAndSavesThemWithAnswerAsync()
+    {
+        const string sharedUrl = "https://example.com/articles/1";
+        const string toolOnlyUrl = "https://example.com/articles/2";
+        const string callId = "search-articles";
+
+        var searchResult = new ArticleSearchResponse
+        {
+            Articles =
+            [
+                new SearchArticle { Title = "Test Article", Url = sharedUrl },
+                new SearchArticle { Title = "Another Article", Url = toolOnlyUrl }
+            ]
+        };
+
+        var answer = new TextContent("Test AI answer")
+        {
+            Annotations = [new CitationAnnotation { Title = "Test Citation", Url = new Uri(sharedUrl) }]
+        };
+
+        var response = new AiChatMessage(ChatRole.Assistant,
+        [
+            answer,
+            new FunctionCallContent(callId, "SearchArticles"),
+            new FunctionResultContent(callId, JsonSerializer.SerializeToElement(searchResult, AIJsonUtilities.DefaultOptions))
+        ]);
+
+        var chatClientMock = new Mock<IChatClient>();
+        chatClientMock
+            .Setup(x => x.GetResponseAsync(It.IsAny<IEnumerable<AiChatMessage>>(), It.IsAny<AiChatOptions>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AiChatResponse(response));
+
+        searchAgentMock
+            .Setup(x => x.CreateAgent(It.IsAny<IEnumerable<IAgentTool>>(), It.IsAny<bool>()))
+            .Returns(new ChatClientAgent(chatClientMock.Object));
+
+        chatOptionsMock.SetupGet(x => x.MaxQueryLength).Returns(16000);
+        userContextMock.Setup(x => x.IsAuthenticated()).Returns(true);
+        userContextMock.Setup(x => x.GetUserId()).Returns(1);
+
+        var savedMessages = new List<ChatMessageEntity>();
+        chatMessageRepositoryMock.Setup(x => x.AddAsync(It.IsAny<ChatMessageEntity>()))
+            .Callback<ChatMessageEntity>(savedMessages.Add)
+            .Returns(Task.CompletedTask);
+
+        var request = new ChatRequest
+        {
+            Question = "Jaké jsou novinky u hasičů?"
+        };
+
+        var result = await chatService.AskAsync(request);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value.Sources.Count);
+        var sharedSource = Assert.Single(result.Value.Sources, source => source.Url == sharedUrl);
+        Assert.Equal("Test Citation", sharedSource.Title);
+        Assert.Contains(result.Value.Sources, source => source.Url == toolOnlyUrl);
+
+        var savedQuestion = Assert.Single(savedMessages, message => message.Role == ChatMessageRole.User);
+        var savedAnswer = Assert.Single(savedMessages, message => message.Role == ChatMessageRole.Assistant);
+
+        Assert.Null(savedQuestion.SourcesJson);
+        Assert.Equal(result.Value.AnswerMessageId, savedAnswer.Id);
+
+        var savedSources = JsonSerializer.Deserialize<List<ChatSource>>(savedAnswer.SourcesJson, JsonSerializerOptions.Web);
+
+        Assert.Equal(result.Value.Sources.Select(source => (source.Title, source.Url)), savedSources.Select(source => (source.Title, source.Url)));
+
+        unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Once);
     }
 
     [Fact]
