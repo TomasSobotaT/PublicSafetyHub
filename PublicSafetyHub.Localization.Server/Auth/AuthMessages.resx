@@ -7,4 +7,37 @@
   <data name="Register_EmailAlreadyRegistered" xml:space="preserve">
     <value>Účet s tímto e-mailem již existuje.</value>
   </data>
+  <data name="Register_AccountChanged" xml:space="preserve">
+    <value>Účet se mezitím změnil. Zkuste požadavek zopakovat.</value>
+  </data>
+  <data name="Register_AccountRequirements" xml:space="preserve">
+    <value>Požadavek nesplňuje požadavky na účet.</value>
+  </data>
+  <data name="Register_EmailRequired" xml:space="preserve">
+    <value>E-mail je povinný.</value>
+  </data>
+  <data name="Register_EmailMaxLength" xml:space="preserve">
+    <value>E-mail může mít nejvýše {MaxLength} znaků.</value>
+  </data>
+  <data name="Register_EmailInvalid" xml:space="preserve">
+    <value>Zadejte platnou e-mailovou adresu.</value>
+  </data>
+  <data name="Register_PasswordRequired" xml:space="preserve">
+    <value>Heslo je povinné.</value>
+  </data>
+  <data name="Register_PasswordMinLength" xml:space="preserve">
+    <value>Heslo musí mít alespoň {MinLength} znaků.</value>
+  </data>
+  <data name="Register_PasswordMaxLength" xml:space="preserve">
+    <value>Heslo může mít nejvýše {MaxLength} znaků.</value>
+  </data>
+  <data name="Register_ConfirmPasswordRequired" xml:space="preserve">
+    <value>Potvrzení hesla je povinné.</value>
+  </data>
+  <data name="Register_ConfirmPasswordMaxLength" xml:space="preserve">
+    <value>Potvrzení hesla může mít nejvýše {MaxLength} znaků.</value>
+  </data>
+  <data name="Register_PasswordsMustMatch" xml:space="preserve">
+    <value>Hesla se musí shodovat.</value>
+  </data>
 </root>

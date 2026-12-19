@@ -7,4 +7,37 @@
   <data name="Register_EmailAlreadyRegistered" xml:space="preserve">
     <value>An account with this email already exists.</value>
   </data>
+  <data name="Register_AccountChanged" xml:space="preserve">
+    <value>The account has changed. Please retry the request.</value>
+  </data>
+  <data name="Register_AccountRequirements" xml:space="preserve">
+    <value>The request does not meet the account requirements.</value>
+  </data>
+  <data name="Register_EmailRequired" xml:space="preserve">
+    <value>Email is required.</value>
+  </data>
+  <data name="Register_EmailMaxLength" xml:space="preserve">
+    <value>Email must not exceed {MaxLength} characters.</value>
+  </data>
+  <data name="Register_EmailInvalid" xml:space="preserve">
+    <value>Email must be a valid email address.</value>
+  </data>
+  <data name="Register_PasswordRequired" xml:space="preserve">
+    <value>Password is required.</value>
+  </data>
+  <data name="Register_PasswordMinLength" xml:space="preserve">
+    <value>Password must contain at least {MinLength} characters.</value>
+  </data>
+  <data name="Register_PasswordMaxLength" xml:space="preserve">
+    <value>Password must not exceed {MaxLength} characters.</value>
+  </data>
+  <data name="Register_ConfirmPasswordRequired" xml:space="preserve">
+    <value>Password confirmation is required.</value>
+  </data>
+  <data name="Register_ConfirmPasswordMaxLength" xml:space="preserve">
+    <value>Password confirmation must not exceed {MaxLength} characters.</value>
+  </data>
+  <data name="Register_PasswordsMustMatch" xml:space="preserve">
+    <value>Passwords must match.</value>
+  </data>
 </root>

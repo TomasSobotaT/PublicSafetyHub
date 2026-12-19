@@ -1,28 +1,30 @@
 using FluentValidation;
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 
 namespace PublicSafetyHub.Application.Validators;
 
 public class RegisterUserRequestValidator : AbstractValidator<RegisterUserRequest>
 {
-    public RegisterUserRequestValidator()
+    public RegisterUserRequestValidator(IStringLocalizer<AuthMessages> localizer)
     {
         ClassLevelCascadeMode = CascadeMode.Stop;
         RuleLevelCascadeMode = CascadeMode.Stop;
 
         RuleFor(registerUserRequest => registerUserRequest.Email)
-            .NotEmpty().WithMessage("Email is required.")
-            .MaximumLength(256).WithMessage("Email must not exceed 256 characters.")
-            .EmailAddress().WithMessage("Email must be a valid email address.");
+            .NotEmpty().WithMessage(_ => localizer["Register_EmailRequired"])
+            .MaximumLength(256).WithMessage(_ => localizer["Register_EmailMaxLength"])
+            .EmailAddress().WithMessage(_ => localizer["Register_EmailInvalid"]);
 
         RuleFor(registerUserRequest => registerUserRequest.Password)
-            .NotEmpty().WithMessage("Password is required.")
-            .MinimumLength(12).WithMessage("Password must contain at least 12 characters.")
-            .MaximumLength(128).WithMessage("Password must not exceed 128 characters.");
+            .NotEmpty().WithMessage(_ => localizer["Register_PasswordRequired"])
+            .MinimumLength(12).WithMessage(_ => localizer["Register_PasswordMinLength"])
+            .MaximumLength(128).WithMessage(_ => localizer["Register_PasswordMaxLength"]);
 
         RuleFor(registerUserRequest => registerUserRequest.ConfirmPassword)
-            .NotEmpty().WithMessage("Password confirmation is required.")
-            .MaximumLength(128).WithMessage("Password confirmation must not exceed 128 characters.")
-            .Equal(registerUserRequest => registerUserRequest.Password, StringComparer.Ordinal).WithMessage("Passwords must match.");
+            .NotEmpty().WithMessage(_ => localizer["Register_ConfirmPasswordRequired"])
+            .MaximumLength(128).WithMessage(_ => localizer["Register_ConfirmPasswordMaxLength"])
+            .Equal(registerUserRequest => registerUserRequest.Password, StringComparer.Ordinal).WithMessage(_ => localizer["Register_PasswordsMustMatch"]);
     }
 }

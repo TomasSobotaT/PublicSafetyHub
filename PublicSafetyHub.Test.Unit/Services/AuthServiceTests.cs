@@ -7,6 +7,9 @@ using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services;
@@ -17,6 +20,7 @@ using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Repositories;
+using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
 using Xunit;
@@ -73,6 +77,7 @@ public sealed class AuthServiceTests : IDisposable
                 QueueLimit = 0
             }));
 
+        var localizerFactory = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance);
         authService = new AuthService(
             userManagerMock.Object,
             signInManagerMock.Object,
@@ -88,7 +93,8 @@ public sealed class AuthServiceTests : IDisposable
             authTransactionServiceMock.Object,
             emailServiceMock.Object,
             resendEmailConfirmationRequestValidatorMock.Object,
-            emailConfirmationRateLimiter);
+            emailConfirmationRateLimiter,
+            new StringLocalizer<AuthMessages>(localizerFactory));
     }
 
     public void Dispose()

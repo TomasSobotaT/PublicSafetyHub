@@ -5,6 +5,7 @@ using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Localization;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
@@ -13,6 +14,7 @@ using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Repositories;
+using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
 using static OpenIddict.Abstractions.OpenIddictConstants;
@@ -34,7 +36,7 @@ public class AuthService(
     IAuthTransactionService authTransactionService,
     IEmailService emailService,
     IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
-    PartitionedRateLimiter<int> emailConfirmationRateLimiter)
+    PartitionedRateLimiter<int> emailConfirmationRateLimiter,
     IStringLocalizer<AuthMessages> localizer)
     : IAuthService
 {
@@ -353,7 +355,7 @@ public class AuthService(
 
         if (emailExists)
         {
-            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
         var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
@@ -419,19 +421,19 @@ public class AuthService(
         });
     }
 
-    private static ApplicationError MapIdentityErrors(IdentityResult result)
+    private ApplicationError MapIdentityErrors(IdentityResult result)
     {
         if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
         {
-            return ResultHelper.Validation("An account with this email already exists.", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
         if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))
         {
-            return ResultHelper.Validation("The account has changed. Please retry the request.");
+            return ResultHelper.Validation(localizer["Register_AccountChanged"]);
         }
 
-        var message = result.Errors.Select(error => error.Description).FirstOrDefault() ?? "The request does not meet the account requirements.";
+        var message = result.Errors.Select(error => error.Description).FirstOrDefault() ?? localizer["Register_AccountRequirements"];
 
         return ResultHelper.Validation(message);
     }

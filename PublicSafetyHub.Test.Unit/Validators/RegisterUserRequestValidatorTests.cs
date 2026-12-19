@@ -1,4 +1,8 @@
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using PublicSafetyHub.Application.Validators;
+using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 using Xunit;
 
@@ -8,13 +12,14 @@ namespace PublicSafetyHub.Test.Unit.Validators;
 [Trait("Feature", "Validators")]
 public class RegisterUserRequestValidatorTests
 {
+    private readonly RegisterUserRequestValidator validator = new(new StringLocalizer<AuthMessages>(new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)));
+
     [Theory]
     [InlineData("invalid-email", "TestPassword", "TestPassword")]
     [InlineData("test@example.com", "TestPassword", null)]
     [InlineData("test@example.com", "TestPassword", "testPassword")]
     public void RegisterUserRequest_WhenRequestIsInvalid_ShouldNotPassValidation(string email, string password, string confirmPassword)
     {
-        var validator = new RegisterUserRequestValidator();
         var request = new RegisterUserRequest
         {
             Email = email,
@@ -32,7 +37,6 @@ public class RegisterUserRequestValidatorTests
     [InlineData(129)]
     public void RegisterUserRequest_WhenPasswordLengthIsOutsideLimits_ShouldNotPassValidation(int length)
     {
-        var validator = new RegisterUserRequestValidator();
         var password = new string('a', length);
         var request = new RegisterUserRequest
         {
@@ -51,7 +55,6 @@ public class RegisterUserRequestValidatorTests
     [InlineData(128)]
     public void RegisterUserRequest_WhenPasswordLengthIsWithinLimits_ShouldPassValidation(int length)
     {
-        var validator = new RegisterUserRequestValidator();
         var password = new string('a', length);
         var request = new RegisterUserRequest
         {
