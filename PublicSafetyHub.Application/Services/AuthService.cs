@@ -35,6 +35,7 @@ public class AuthService(
     IEmailService emailService,
     IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
     PartitionedRateLimiter<int> emailConfirmationRateLimiter)
+    IStringLocalizer<AuthMessages> localizer)
     : IAuthService
 {
     public ApplicationResult<AuthorizationFlowResult> PrepareAuthorization()
