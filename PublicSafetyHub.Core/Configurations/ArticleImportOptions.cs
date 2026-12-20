@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace PublicSafetyHub.Core.Configurations;
 
 public class ArticleImportOptions : IArticleImportOptions
@@ -6,5 +8,6 @@ public class ArticleImportOptions : IArticleImportOptions
 
     public TimeOnly EveningTime { get; set; }
 
+    [Required]
     public string TimeZoneId { get; set; }
 }
