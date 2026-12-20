@@ -1,10 +1,13 @@
 @inherits LocalizedComponent<AuthMessages>
+@using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
 @inject IToastService ToastService
 @inject ILanguageService LanguageService
+@inject IJSRuntime JsRuntime
 
 <div class="account-menu">
     <button class="account-toggle" type="button" aria-label="@Localizer["Account_Menu"].Value" popovertarget="account-menu-panel">
@@ -12,10 +15,31 @@
     </button>
 
     <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="@Localizer["Account_Label"].Value" role="group">
-        <div class="account-language">
+        <div class="account-preference">
             <span>@Localizer["Account_Language"]</span>
             <ToggleSwitch IsOn="@(LanguageService.Language == English)" IsOnChanged="ChangeLanguageAsync"
-                          OffLabel="CZ" OnLabel="EN" AriaLabel="@Localizer["Account_English"].Value" />
+                          AriaLabel="@Localizer["Account_English"].Value">
+                <OffContent>CZ</OffContent>
+                <OnContent>EN</OnContent>
+            </ToggleSwitch>
+        </div>
+        <div class="account-preference">
+            <span>@Localizer["Account_DarkMode"]</span>
+            <ToggleSwitch IsOn="useDarkTheme" IsOnChanged="ChangeThemeAsync" AriaLabel="@Localizer["Account_DarkMode"].Value">
+                <OffContent>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+                    </svg>
+                </OffContent>
+                <OnContent>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z" />
+                    </svg>
+                </OnContent>
+            </ToggleSwitch>
         </div>
         <AuthorizeView>
             <Authorized>
@@ -36,10 +60,22 @@
     private const string Czech = "cs-CZ";
     private const string English = "en-GB";
     private bool isLoggingOut;
+    private bool useDarkTheme;
+
+    protected override async Task OnInitializedAsync()
+    {
+        useDarkTheme = await JsRuntime.InvokeAsync<bool>("publicSafetyHubTheme.isDark");
+    }
 
     private Task ChangeLanguageAsync(bool useEnglish)
     {
         return LanguageService.ChangeLanguageAsync(useEnglish ? English : Czech);
+    }
+
+    private async Task ChangeThemeAsync(bool useDark)
+    {
+        await JsRuntime.InvokeVoidAsync("publicSafetyHubTheme.setDark", useDark);
+        useDarkTheme = useDark;
     }
 
     private void OpenLogin()
@@ -75,4 +111,3 @@
         }
     }
 }
-@using PublicSafetyHub.Blazor.Helpers

@@ -11,27 +11,27 @@
     block-size: 1.625rem;
     border: 1px solid transparent;
     border-radius: .3125rem;
-    color: #536076;
+    color: var(--color-text-muted);
     text-decoration: none;
     transition: color .15s ease, background-color .15s ease, border-color .15s ease;
 }
 
 .article-share-link:hover {
-    border-color: #c9dff3;
-    background: #edf5fc;
+    border-color: var(--color-border-accent-hover);
+    background: var(--color-surface-hover);
     color: var(--color-accent);
 }
 
 .article-share-link:focus-visible {
-    background: #edf5fc;
+    background: var(--color-surface-hover);
     color: var(--color-accent);
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
 
 .article-share-link:active {
-    background: #dbeeff;
-    color: #004b91;
+    background: var(--color-accent-surface-active);
+    color: var(--color-accent-strong);
 }
 
 @media (pointer: coarse) {

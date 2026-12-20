@@ -1,5 +1,5 @@
 .category-navigation {
-    background: #fcfbfe;
+    background: var(--color-surface-navigation);
     padding-inline: 1.25rem;
 }
 
@@ -10,7 +10,7 @@
     max-inline-size: 70rem;
     margin: 0 auto;
     padding: 0;
-    border-block-end: 1px solid #d5d5df;
+    border-block-end: 1px solid var(--color-border);
     overflow-x: auto;
     list-style: none;
 }
@@ -39,7 +39,7 @@
 }
 
 .category-link:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: -3px;
 }
 

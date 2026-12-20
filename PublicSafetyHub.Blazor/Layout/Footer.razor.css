@@ -1,7 +1,7 @@
 .site-footer {
     padding-block: 1.5rem;
     color: var(--color-on-brand);
-    background: linear-gradient(90deg, var(--color-accent), #0045a2);
+    background: var(--footer-gradient);
 }
 
 .footer-content {
@@ -43,7 +43,7 @@
 }
 
 .footer-author a:hover {
-    color: #dbeeff;
+    color: var(--color-on-brand-hover);
 }
 
 .footer-author a:focus-visible {

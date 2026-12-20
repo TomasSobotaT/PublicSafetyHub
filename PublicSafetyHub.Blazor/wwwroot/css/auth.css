@@ -2,7 +2,7 @@
     inline-size: min(calc(100% - 2rem), 28rem);
     margin: clamp(2rem, 6vw, 4rem) auto;
     padding: clamp(1.25rem, 5vw, 2rem);
-    border: 1px solid #d5dce7;
+    border: 1px solid var(--color-border-panel);
     border-block-start: 3px solid var(--color-accent);
     border-radius: .5rem;
     background: var(--color-surface);
@@ -37,28 +37,28 @@
 
 .auth-submit:disabled {
     background: var(--color-accent);
-    color: var(--color-on-brand);
+    color: var(--color-on-accent);
 }
 
 .auth-form .form-control:focus {
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 .1875rem #0062b526;
+    box-shadow: var(--shadow-focus);
 }
 
 .auth-submit {
     inline-size: 100%;
     background: var(--color-accent);
-    color: var(--color-on-brand);
+    color: var(--color-on-accent);
     font-weight: 600;
 }
 
 .auth-submit:hover,
 .auth-submit:focus-visible {
-    background: #004b91;
-    color: var(--color-on-brand);
+    background: var(--color-accent-hover);
+    color: var(--color-on-accent);
 }
 
 .auth-submit:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 3px;
 }

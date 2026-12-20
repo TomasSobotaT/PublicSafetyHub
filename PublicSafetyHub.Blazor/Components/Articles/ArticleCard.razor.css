@@ -2,14 +2,14 @@
     display: grid;
     gap: .75rem;
     padding-block: 1.125rem;
-    border-block-end: 1px solid #d5d5df;
+    border-block-end: 1px solid var(--color-border);
     color: var(--color-text);
     overflow-wrap: anywhere;
 }
 
 .article-meta {
     font-size: .875rem;
-    color: #536076;
+    color: var(--color-text-muted);
 }
 
 .article-meta-text {
@@ -36,7 +36,7 @@
 
 .article-thumbnail-fallback {
     padding: .75rem;
-    background: #008fcf;
+    background: var(--color-thumbnail-surface);
     object-fit: contain;
 }
 
@@ -62,7 +62,7 @@
 
 .article-content {
     margin: .375rem 0 0;
-    color: #536076;
+    color: var(--color-text-muted);
     white-space: pre-line;
 }
 
