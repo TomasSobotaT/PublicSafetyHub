@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components.WebAssembly.Http;
 using Microsoft.JSInterop;
+using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Localization.Client.Auth;
 using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Blazor.Services.Interfaces;
@@ -14,7 +16,7 @@ using PublicSafetyHub.Models.Auth.Responses;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : IAuthService, IDisposable
+public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILanguageService languageService, IStringLocalizer<AuthMessages> Localizer) : IAuthService, IDisposable
 {
     private const string AuthorizationPath = "connect/authorize";
     private const string WebClientId = "public-safety-hub-web";
@@ -47,7 +49,11 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         var requestOptions = new
         {
             method = "POST",
-            headers = new Dictionary<string, string> { ["Content-Type"] = "application/x-www-form-urlencoded" },
+            headers = new Dictionary<string, string>
+            {
+                ["Content-Type"] = "application/x-www-form-urlencoded",
+                ["Accept-Language"] = languageService.Language
+            },
             body,
             mode = "same-origin",
             credentials = "same-origin",
@@ -61,7 +67,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         if ((int)status >= 400)
         {
             var errorBody = await response.InvokeAsync<string>("text");
-            var message = ApiErrorHelper.GetMessage(errorBody);
+            var message = ApiErrorHelper.GetMessage(errorBody, Localizer["Request_Failed"]);
             var errorCode = ApiErrorHelper.GetCode(errorBody);
             return new WebLoginResult(Callback: null, ErrorMessage: message, ErrorCode: errorCode);
         }
@@ -73,7 +79,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
             return new WebLoginResult(Callback: callback, ErrorMessage: null);
         }
 
-        throw new HttpRequestException("Host nevrátil očekávanou návratovou adresu přihlášení.");
+        throw new HttpRequestException(Localizer["Login_CallbackMissing"].Value);
     }
 
     public async Task RegisterAsync(RegisterUserRequest request)
@@ -93,14 +99,14 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         using var submission = new HttpRequestMessage(HttpMethod.Post, AuthorizationPath) { Content = form };
         submission.SetBrowserRequestOption("redirect", "error");
         using var response = await httpClient.SendAsync(submission);
-        await response.EnsureApiSuccessAsync();
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
     }
 
     public async Task ResendEmailConfirmationAsync(string email)
     {
         var request = new ResendEmailConfirmationRequest { Email = email.Trim() };
         using var response = await httpClient.PostAsJsonAsync(ResendConfirmationPath, request);
-        await response.EnsureApiSuccessAsync();
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
     }
 
     public async Task<WebLoginCompletionResult> CompleteWebLoginAsync(string code, string state)
@@ -114,14 +120,14 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
 
             if (!IsMatchingAuthorization(pendingAuthorization, state))
             {
-                return new WebLoginCompletionResult("Přihlašovací pokus už neplatí. Přihlaste se znovu.");
+                return new WebLoginCompletionResult(Localizer["Login_AttemptExpired"].Value);
             }
 
             await jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", PendingAuthorizationStorageKey);
 
             if (string.IsNullOrWhiteSpace(code))
             {
-                return new WebLoginCompletionResult("Přihlášení nebylo dokončeno. Zkuste to znovu.");
+                return new WebLoginCompletionResult(Localizer["Login_NotCompleted"].Value);
             }
 
             var tokenParameters = new Dictionary<string, string>
@@ -141,13 +147,13 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
             if (!response.IsSuccessStatusCode)
             {
                 var errorBody = await response.Content.ReadAsStringAsync();
-                return new WebLoginCompletionResult(ApiErrorHelper.GetMessage(errorBody));
+                return new WebLoginCompletionResult(ApiErrorHelper.GetMessage(errorBody, Localizer["Request_Failed"]));
             }
 
             var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
             var storedToken = StoreAccessToken(token, requestStartedAt);
 
-            return new WebLoginCompletionResult(storedToken is null ? "Přihlášení vypršelo. Zkuste to znovu." : null);
+            return new WebLoginCompletionResult(storedToken is null ? Localizer["Login_SessionExpired"].Value : null);
         }
         finally
         {
@@ -186,7 +192,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         {
             using var request = CreateSessionRequest($"{WebAuthPath}logout");
             using var response = await httpClient.SendAsync(request);
-            await response.EnsureApiSuccessAsync();
+            await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
 
             accessToken = null;
             accessTokenExpiresAt = default;
@@ -225,13 +231,13 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         var query = await encodedParameters.ReadAsStringAsync();
         var authorizationUrl = $"{AuthorizationPath}?{query}";
         using var response = await httpClient.GetAsync(authorizationUrl);
-        await response.EnsureApiSuccessAsync();
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
 
         var transaction = await response.Content.ReadFromJsonAsync<AuthorizationTransactionResponse>();
 
         if (string.IsNullOrWhiteSpace(transaction?.TransactionId))
         {
-            throw new JsonException("Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.");
+            throw new JsonException(Localizer["Login_TransactionMissing"].Value);
         }
 
         if (storePendingLogin)
@@ -313,7 +319,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
             }
         }
 
-        await response.EnsureApiSuccessAsync();
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
 
         var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
         return StoreAccessToken(token, refreshStartedAt);
@@ -323,7 +329,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
     {
         if (token is null || string.IsNullOrWhiteSpace(token.AccessToken) || token.ExpiresIn <= 0)
         {
-            throw new JsonException("Odpověď serveru neobsahuje access token s platnou dobou platnosti.");
+            throw new JsonException(Localizer["Login_TokenMissing"].Value);
         }
 
         accessTokenExpiresAt = requestStartedAt.AddSeconds(token.ExpiresIn);

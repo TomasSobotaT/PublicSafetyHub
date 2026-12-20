@@ -7,6 +7,7 @@ using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
@@ -59,7 +60,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     {
         var result = await authService.ConfirmEmailAsync(userId, confirmationCode);
         var confirmationQueryValue = result.IsSuccess ? EmailConfirmationStatus.Confirmed : EmailConfirmationStatus.Invalid;
-        return LocalRedirect($"/prihlaseni?{EmailConfirmationStatus.QueryParameter}={confirmationQueryValue}");
+        return LocalRedirect($"{AccountUrlHelper.Login}?{EmailConfirmationStatus.QueryParameter}={confirmationQueryValue}");
     }
 
     [AllowAnonymous]

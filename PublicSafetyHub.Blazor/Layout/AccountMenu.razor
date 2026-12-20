@@ -1,40 +1,55 @@
+@inherits LocalizedComponent<AuthMessages>
+@using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
 @inject IToastService ToastService
+@inject ILanguageService LanguageService
 
 <div class="account-menu">
-    <button class="account-toggle" type="button" aria-label="Uživatelské menu" popovertarget="account-menu-panel">
+    <button class="account-toggle" type="button" aria-label="@Localizer["Account_Menu"].Value" popovertarget="account-menu-panel">
         <span class="account-icon" aria-hidden="true"></span>
     </button>
 
-    <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="Uživatelský účet" role="group">
+    <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="@Localizer["Account_Label"].Value" role="group">
+        <div class="account-language">
+            <span>@Localizer["Account_Language"]</span>
+            <ToggleSwitch IsOn="@(LanguageService.Language == English)" IsOnChanged="ChangeLanguageAsync"
+                          OffLabel="CZ" OnLabel="EN" AriaLabel="@Localizer["Account_English"].Value" />
+        </div>
         <AuthorizeView>
             <Authorized>
                 <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
-                        disabled="@isLoggingOut" @onclick="LogoutAsync">Odhlásit se</button>
+                        disabled="@isLoggingOut" @onclick="LogoutAsync">@Localizer["Account_Logout"]</button>
             </Authorized>
             <NotAuthorized>
                 <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
-                        @onclick="OpenLogin">Přihlásit se</button>
+                        @onclick="OpenLogin">@Localizer["Login_Submit"]</button>
                 <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
-                        @onclick="OpenRegistration">Registrovat se</button>
+                        @onclick="OpenRegistration">@Localizer["Account_Register"]</button>
             </NotAuthorized>
         </AuthorizeView>
     </div>
 </div>
 
 @code {
+    private const string Czech = "cs-CZ";
+    private const string English = "en-GB";
     private bool isLoggingOut;
+
+    private Task ChangeLanguageAsync(bool useEnglish)
+    {
+        return LanguageService.ChangeLanguageAsync(useEnglish ? English : Czech);
+    }
 
     private void OpenLogin()
     {
-        Navigation.NavigateTo("prihlaseni");
+        Navigation.NavigateTo(AccountUrlHelper.Login);
     }
 
     private void OpenRegistration()
     {
-        Navigation.NavigateTo("registrace");
+        Navigation.NavigateTo(AccountUrlHelper.Register);
     }
 
     private async Task LogoutAsync()
@@ -52,7 +67,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            ToastService.ShowError("Odhlášení se nepodařilo. Zkuste to znovu.");
+            ToastService.ShowError(Localizer["Account_LogoutFailed"]);
         }
         finally
         {
@@ -60,3 +75,4 @@
         }
     }
 }
+@using PublicSafetyHub.Blazor.Helpers

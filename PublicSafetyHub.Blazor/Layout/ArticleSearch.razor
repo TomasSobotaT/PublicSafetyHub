@@ -1,3 +1,4 @@
+@inherits LocalizedComponent<ArticlesMessages>
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Helpers
 @inject NavigationManager navigationManager
@@ -5,9 +6,9 @@
 <div class="article-search-bar">
     <form class="article-search" role="search" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
         <div class="article-search-field">
-            <input class="form-control" type="search" aria-label="Hledat v článcích" placeholder="Hledat v článcích…"
+            <input class="form-control" type="search" aria-label="@Localizer["Search_Label"].Value" placeholder="@Localizer["Search_Placeholder"].Value"
                    @bind="searchText" @bind:event="oninput" />
-            <button class="btn article-search-submit" type="submit" aria-label="Spustit hledání">
+            <button class="btn article-search-submit" type="submit" aria-label="@Localizer["Search_Submit"].Value">
                 <span class="search-icon" aria-hidden="true"></span>
             </button>
         </div>
@@ -15,7 +16,7 @@
 
     <button class="article-filter-toggle @(HasAppliedFilter ? "is-active" : null)"
             type="button"
-            aria-label="@(HasAppliedFilter ? "Filtry hledání (aktivní filtr)" : "Filtry hledání")"
+            aria-label="@Localizer[HasAppliedFilter ? "Search_ActiveFilters" : "Search_Filters"].Value"
             aria-haspopup="dialog"
             aria-expanded="@(isFilterOpen ? "true" : "false")"
             @ref="filterButtonElement"
@@ -31,29 +32,29 @@
     </button>
 </div>
 
-<SiteDialog IsOpen="isFilterOpen" Title="Filtry hledání" OnClose="CloseFilterDialog" ReturnFocusElement="filterButtonElement">
+<SiteDialog IsOpen="isFilterOpen" Title="@Localizer["Search_Filters"].Value" OnClose="CloseFilterDialog" ReturnFocusElement="filterButtonElement">
     <form class="article-filter-form" @onsubmit="ApplyFilter" @onsubmit:preventDefault>
         <div>
-            <label class="form-label" for="filter-search-input">Hledat v článcích</label>
-            <input class="form-control" id="filter-search-input" type="search" placeholder="Hledat v článcích…"
+            <label class="form-label" for="filter-search-input">@Localizer["Search_Label"]</label>
+            <input class="form-control" id="filter-search-input" type="search" placeholder="@Localizer["Search_Placeholder"].Value"
                    @bind="dialogSearchText" @bind:event="oninput" />
         </div>
 
         <fieldset class="filter-fieldset">
-            <legend class="form-label">Režim hledání</legend>
+            <legend class="form-label">@Localizer["Search_Mode"]</legend>
             <div class="filter-mode-list">
                 <label class="filter-mode-option">
                     <input type="checkbox" @bind="dialogUseFullText" />
                     <span class="filter-mode-text">
-                        <span class="filter-mode-title">Fulltext</span>
-                        <span class="filter-mode-description">@FullTextDescription</span>
+                        <span class="filter-mode-title">@Localizer["Search_FullText"]</span>
+                        <span class="filter-mode-description">@Localizer["Search_FullTextDescription"]</span>
                     </span>
                 </label>
                 <label class="filter-mode-option">
                     <input type="checkbox" @bind="dialogUseSemantic" />
                     <span class="filter-mode-text">
-                        <span class="filter-mode-title">Sémantické</span>
-                        <span class="filter-mode-description">@SemanticDescription</span>
+                        <span class="filter-mode-title">@Localizer["Search_Semantic"]</span>
+                        <span class="filter-mode-description">@Localizer["Search_SemanticDescription"]</span>
                     </span>
                 </label>
             </div>
@@ -61,14 +62,14 @@
 
         <div class="filter-date-grid">
             <div>
-                <label class="form-label" for="filter-published-from">Publikováno od</label>
+                <label class="form-label" for="filter-published-from">@Localizer["Search_PublishedFrom"]</label>
                 <input class="form-control" id="filter-published-from" type="date"
                        max="@ArticleListUrlHelper.FormatDate(dialogPublishedTo)"
                        @bind="dialogPublishedFrom" @bind:format="yyyy-MM-dd"
                        @bind:after="ClearValidationMessage" />
             </div>
             <div>
-                <label class="form-label" for="filter-published-to">Publikováno do</label>
+                <label class="form-label" for="filter-published-to">@Localizer["Search_PublishedTo"]</label>
                 <input class="form-control" id="filter-published-to" type="date"
                        min="@ArticleListUrlHelper.FormatDate(dialogPublishedFrom)"
                        @bind="dialogPublishedTo" @bind:format="yyyy-MM-dd"
@@ -76,24 +77,22 @@
             </div>
         </div>
 
-        @if (!string.IsNullOrWhiteSpace(validationMessage))
+        @if (hasInvalidDateRange)
         {
-            <p class="filter-validation-error" role="alert">@validationMessage</p>
+            <p class="filter-validation-error" role="alert">@Localizer["Search_InvalidDateRange"]</p>
         }
 
         <div class="filter-actions">
-            <button class="btn filter-btn-primary" type="submit">Aplikovat</button>
-            <button class="btn filter-btn-secondary" type="button" @onclick="CloseFilterDialog">Zavřít</button>
-            <button class="btn filter-btn-clear" type="button" @onclick="ClearFilter">Smazat filtry</button>
+            <button class="btn filter-btn-primary" type="submit">@Localizer["Search_Apply"]</button>
+            <button class="btn filter-btn-secondary" type="button" @onclick="CloseFilterDialog">@Localizer["Search_Close"]</button>
+            <button class="btn filter-btn-clear" type="button" @onclick="ClearFilter">@Localizer["Search_Clear"]</button>
         </div>
     </form>
 </SiteDialog>
 
 @code {
-    private const string FullTextDescription = "Hledá zadaná slova v titulku a textu článku.";
-    private const string SemanticDescription = "Hledá podle významu. Může najít článek, který používá jiná slova.";
 
-    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.CategoryParameterName)]
     private string CategorySlug { get; set; }
 
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
@@ -120,7 +119,8 @@
     private bool dialogUseSemantic;
     private DateOnly? dialogPublishedFrom;
     private DateOnly? dialogPublishedTo;
-    private string validationMessage;
+    private bool hasInvalidDateRange;
+    private (string Category, string Query, string Mode, string From, string To)? appliedQuery;
 
     private bool HasAppliedFilter =>
         !string.IsNullOrWhiteSpace(SearchQuery)
@@ -130,6 +130,14 @@
 
     protected override void OnParametersSet()
     {
+        var query = (CategorySlug, SearchQuery, SearchModeQuery, PublishedFromQuery, PublishedToQuery);
+        if (appliedQuery == query)
+        {
+            return;
+        }
+
+        // Překreslení po změně jazyka zachová rozepsaný text hledání.
+        appliedQuery = query;
         searchText = SearchQuery ?? string.Empty;
         appliedSearchMode = ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
         appliedPublishedFrom = ArticleListUrlHelper.ParseDate(PublishedFromQuery);
@@ -143,19 +151,19 @@
         dialogUseSemantic = appliedSearchMode is ArticleListUrlHelper.Semantic or ArticleListUrlHelper.Hybrid;
         dialogPublishedFrom = appliedPublishedFrom;
         dialogPublishedTo = appliedPublishedTo;
-        validationMessage = null;
+        hasInvalidDateRange = false;
         isFilterOpen = true;
     }
 
     private void CloseFilterDialog()
     {
-        validationMessage = null;
+        hasInvalidDateRange = false;
         isFilterOpen = false;
     }
 
     private void ClearValidationMessage()
     {
-        validationMessage = null;
+        hasInvalidDateRange = false;
     }
 
     private void SubmitSearch()
@@ -169,7 +177,7 @@
     private void ClearFilter()
     {
         searchText = string.Empty;
-        validationMessage = null;
+        hasInvalidDateRange = false;
         isFilterOpen = false;
 
         var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
@@ -180,7 +188,7 @@
     {
         if (dialogPublishedFrom.HasValue && dialogPublishedTo.HasValue && dialogPublishedFrom.Value > dialogPublishedTo.Value)
         {
-            validationMessage = "Datum „Publikováno od“ nesmí být pozdější než datum „Publikováno do“.";
+            hasInvalidDateRange = true;
             return;
         }
 
@@ -197,7 +205,7 @@
         };
 
         searchText = dialogSearchText?.Trim() ?? string.Empty;
-        validationMessage = null;
+        hasInvalidDateRange = false;
         isFilterOpen = false;
 
         var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);

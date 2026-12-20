@@ -4,12 +4,12 @@
     <loc>https://publicsafetyhub.runasp.net/</loc>
   </url>
   <url>
-    <loc>https://publicsafetyhub.runasp.net/?kategorie=policie</loc>
+    <loc>https://publicsafetyhub.runasp.net/?category=police</loc>
   </url>
   <url>
-    <loc>https://publicsafetyhub.runasp.net/?kategorie=hasici</loc>
+    <loc>https://publicsafetyhub.runasp.net/?category=firefighters</loc>
   </url>
   <url>
-    <loc>https://publicsafetyhub.runasp.net/?kategorie=armada</loc>
+    <loc>https://publicsafetyhub.runasp.net/?category=army</loc>
   </url>
 </urlset>

@@ -59,10 +59,10 @@
     box-shadow: 0 .5rem 1.5rem #07153426;
 }
 
-@supports (position-area: block-end span-inline-start) {
+@supports (position-area: bottom span-left) {
     .account-panel {
         inset: auto;
-        position-area: block-end span-inline-start;
+        position-area: bottom span-left;
         justify-self: end;
         margin: .5rem 0 0;
     }
@@ -79,6 +79,16 @@
             justify-self: center;
         }
     }
+}
+
+.account-language {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .5rem 1rem;
+    border-block-end: 1px solid #d5d5df;
+    font-weight: 600;
 }
 
 .account-action {

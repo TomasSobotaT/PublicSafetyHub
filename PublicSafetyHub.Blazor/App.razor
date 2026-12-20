@@ -1,14 +1,45 @@
-<Router AppAssembly="@typeof(App).Assembly">
-    <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
-    </Found>
-    <NotFound>
-        <LayoutView Layout="@typeof(MainLayout)">
-            <div class="not-found">
-                <img class="not-found-image" src="images/system/404.webp" alt="Stránka nenalezena" width="1024" height="683" />
-                <a href="/">Na úvod</a>
-            </div>
-        </LayoutView>
-    </NotFound>
-</Router>
+@inherits LocalizedComponent<SiteMessages>
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@implements IDisposable
+@inject ILanguageService LanguageService
+@inject IToastService ToastService
+
+<CascadingValue Name="UiLanguage" Value="@LanguageService.Language">
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>@Localizer["Page_Title", Localizer["NotFound_Title"].Value]</PageTitle>
+            <LayoutView Layout="@typeof(MainLayout)">
+                <div class="not-found">
+                    <img class="not-found-image" src="images/system/404.webp" alt="@Localizer["NotFound_Title"].Value" width="1024" height="683" />
+                    <a href="/">@Localizer["NotFound_Home"]</a>
+                </div>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingValue>
+
+@code {
+    protected override void OnInitialized()
+    {
+        LanguageService.LanguageChanged += OnLanguageChanged;
+    }
+
+    public void Dispose()
+    {
+        LanguageService.LanguageChanged -= OnLanguageChanged;
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (ToastService.Current is not null)
+        {
+            ToastService.Dismiss();
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+}

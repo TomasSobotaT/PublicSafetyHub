@@ -54,9 +54,9 @@ Při `intent=register` server vytvoří účet s `EmailConfirmed = false` a vrá
 
 ### Povinné potvrzení e-mailu při registraci
 
-Host registruje token providery Identity a obsluhuje `GET /api/v1/auth/confirm-email?userId=…&confirmationCode=…`. Parametr `confirmationCode` obsahuje token Identity zakódovaný jako Base64URL z jeho UTF-8 bajtů. Identity ověří účel, platnost a vazbu tokenu na účet. Host přesměruje na `/prihlaseni` s výsledným stavem pro toast.
+Host registruje token providery Identity a obsluhuje `GET /api/v1/auth/confirm-email?userId=…&confirmationCode=…`. Parametr `confirmationCode` obsahuje token Identity zakódovaný jako Base64URL z jeho UTF-8 bajtů. Identity ověří účel, platnost a vazbu tokenu na účet. Host přesměruje na `/login` s výsledným stavem pro toast.
 
-1. Formulář `/registrace` odešle e-mail, heslo a potvrzení hesla v nové jednorázové transakci. Po uložení nepotvrzeného účtu `EmailService` vytvoří časově omezený odkaz z `AuthOptions:Issuer` a předá zprávu existujícímu SMTP odesílání. Po přijetí zprávy SMTP serverem stránka vyzve uživatele ke kontrole pošty. Při neúspěšném nebo nejasném odeslání vrátí Host HTTP 503 s kódem `email_confirmation_send_failed`. Účet zůstane uložený a stránka nabídne nové odeslání odkazu.
+1. Formulář `/register` odešle e-mail, heslo a potvrzení hesla v nové jednorázové transakci. Po uložení nepotvrzeného účtu `EmailService` vytvoří časově omezený odkaz z `AuthOptions:Issuer` a předá zprávu existujícímu SMTP odesílání. Po přijetí zprávy SMTP serverem stránka vyzve uživatele ke kontrole pošty. Při neúspěšném nebo nejasném odeslání vrátí Host HTTP 503 s kódem `email_confirmation_send_failed`. Účet zůstane uložený a stránka nabídne nové odeslání odkazu.
 2. Po ověření správného hesla vrátí místní přihlášení nepotvrzenému účtu HTTP 403 s kódem `email_confirmation_required`. Blazor nabídne nové odeslání po odmítnutém přihlášení i po návratu z neplatného potvrzovacího odkazu. Autorizační kód vznikne až po potvrzení adresy a novém přihlášení.
 3. Po potvrzení adresy může uživatel zahájit nové přihlášení. Potvrzovací odkaz má vlastní token. Původní krátkodobá OAuth transakce byla spotřebována při odeslání registrace.
 
@@ -66,7 +66,7 @@ Anonymní `POST /api/v1/auth/resend-confirmation` přijímá JSON s polem `email
 
 Samotné ověření hesla proběhne bez Identity cookie. Ochranu POSTu proti CSRF zajišťuje přesný `Origin` a náhodná serverová transakce s krátkou platností a atomickým spotřebováním. Odpovědi mají `no-store` a zákaz vložení do rámce. Cookie webové relace vzniká až při výměně kódu webovým klientem.
 
-Blazor má webovou přihlašovací stránku `/prihlaseni` na originu issueru. `GET /connect/authorize` vrací JSON s transakcí. Blazor odešle přihlašovací POST přes `fetch`. Při chybě ponechá uživatele ve formuláři a při úspěchu přejde na `/authentication/login-callback`. Tam ověří `state`, spotřebuje uložený pokus a vymění kód za access token. Token uloží do paměti, prohlížeč přijme cookie webové relace a Blazor nahradí návratovou adresu v historii úvodní stránkou. Napojení nativního klienta je samostatný krok.
+Blazor má webovou přihlašovací stránku `/login` na originu issueru. `GET /connect/authorize` vrací JSON s transakcí. Blazor odešle přihlašovací POST přes `fetch`. Při chybě ponechá uživatele ve formuláři a při úspěchu přejde na `/authentication/login-callback`. Tam ověří `state`, spotřebuje uložený pokus a vymění kód za access token. Token uloží do paměti, prohlížeč přijme cookie webové relace a Blazor nahradí návratovou adresu v historii úvodní stránkou. Napojení nativního klienta je samostatný krok.
 
 Pro S256 se `code_verifier` vytvoří jako Base64URL bez výplně z 32 kryptograficky náhodných bajtů. `code_challenge` je Base64URL bez výplně z výsledku SHA‑256 nad ASCII textem verifieru. Při zahájení autorizace klient posílá challenge, při výměně kódu původní verifier. [PKCE, RFC 7636](https://www.rfc-editor.org/rfc/rfc7636.html#section-4.1) · [Nativní přihlášení, RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html#section-6)
 

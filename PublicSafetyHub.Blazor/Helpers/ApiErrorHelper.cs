@@ -4,9 +4,9 @@ namespace PublicSafetyHub.Blazor.Helpers;
 
 public static class ApiErrorHelper
 {
-    public static string GetMessage(string responseBody)
+    public static string GetMessage(string responseBody, string fallbackMessage)
     {
-        return ReadMessage(responseBody) ?? "Došlo k chybě.";
+        return ReadMessage(responseBody) ?? fallbackMessage;
     }
 
     public static string GetCode(string responseBody)

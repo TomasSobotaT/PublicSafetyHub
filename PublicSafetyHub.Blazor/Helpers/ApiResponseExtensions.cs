@@ -6,7 +6,7 @@ public static class ApiResponseExtensions
 {
     extension(HttpResponseMessage response)
     {
-        public async Task EnsureApiSuccessAsync()
+        public async Task EnsureApiSuccessAsync(string fallbackMessage)
         {
             if (response.IsSuccessStatusCode)
             {
@@ -14,7 +14,7 @@ public static class ApiResponseExtensions
             }
 
             var responseBody = await response.Content.ReadAsStringAsync();
-            var message = ApiErrorHelper.GetMessage(responseBody);
+            var message = ApiErrorHelper.GetMessage(responseBody, fallbackMessage);
             var code = ApiErrorHelper.GetCode(responseBody);
             throw new ApiResponseException(response.StatusCode, message, code);
         }

@@ -1,3 +1,4 @@
+@inherits LocalizedComponent<ArticlesMessages>
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Models.Articles
 
@@ -6,11 +7,11 @@
 
     @if (IsLoading && Articles.Count == 0)
     {
-        <LoadingIndicator Message="Načítám články…" />
+        <LoadingIndicator Message="@Localizer["List_Loading"].Value" />
     }
     else if (!LoadFailed && Articles.Count == 0)
     {
-        <p>@(IsSearching ? "Žádné články neodpovídají zvoleným filtrům." : "Zatím tu nejsou žádné články.")</p>
+        <p>@(IsSearching ? Localizer["List_NoMatches"].Value : Localizer["List_Empty"].Value)</p>
     }
 
     @foreach (var article in Articles)
@@ -23,18 +24,18 @@
         <div class="mt-4 text-center">
             @if (LoadFailed)
             {
-                <p role="alert">@(Articles.Count == 0 ? "Články se nepodařilo načíst." : "Další články se nepodařilo načíst.")</p>
+                <p role="alert">@(Articles.Count == 0 ? Localizer["List_LoadFailed"].Value : Localizer["List_LoadMoreFailed"].Value)</p>
             }
 
             <button type="button" class="btn btn-outline-primary px-4 py-2"
                     @onclick="LoadMore" disabled="@IsLoading">
-                @(LoadFailed ? "Zkusit znovu" : "Načíst další")
+                @(LoadFailed ? Localizer["List_Retry"].Value : Localizer["List_LoadMore"].Value)
             </button>
 
             @if (IsLoading)
             {
                 <div class="d-flex justify-content-center mt-2">
-                    <LoadingIndicator Message="Načítám další články…" />
+                    <LoadingIndicator Message="@Localizer["List_LoadingMore"].Value" />
                 </div>
             }
         </div>

@@ -1,16 +1,17 @@
+@inherits LocalizedComponent<SiteMessages>
 <footer class="site-footer">
     <div class="footer-content">
         <div>
             <p class="footer-brand">
                 <img class="footer-logo" src="images/system/Logo-dark.svg" alt="" width="64" height="77" />
-                <span>Státní složky</span>
+                <span>@Localizer["Brand_Name"]</span>
             </p>
-            <p>Nezávislý přehled zpráv Policie ČR, hasičů a Armády ČR.</p>
+            <p>@Localizer["Footer_Description"]</p>
         </div>
         <div class="footer-author">
-            <p>Autor projektu</p>
+            <p>@Localizer["Footer_Author"]</p>
             <a href="https://tsobota.cz/" target="_blank" rel="noopener" referrerpolicy="strict-origin-when-cross-origin">
-                Tomáš Sobota<span class="visually-hidden"> (otevře se v nové kartě nebo okně)</span>
+                Tomáš Sobota<span class="visually-hidden"> @Localizer["Link_NewTab"]</span>
             </a>
         </div>
     </div>

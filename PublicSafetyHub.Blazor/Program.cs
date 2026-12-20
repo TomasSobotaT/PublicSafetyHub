@@ -1,20 +1,16 @@
-using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using PublicSafetyHub.Blazor;
-using PublicSafetyHub.Blazor.Services;
-using PublicSafetyHub.Blazor.Services.Interfaces;
+using PublicSafetyHub.Blazor.BuilderExtensions;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
 builder.RootComponents.Add<App>("#app");
+builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
-builder.Services.AddScoped<IArticlesService, ArticlesService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IToastService, ToastService>();
+builder.Services.AddDependencyInjectionRegistration(builder.HostEnvironment.BaseAddress);
 
-builder.Services.AddAuthorizationCore();
-builder.Services.AddScoped<AuthenticationStateProvider, WebAuthenticationStateService>();
-builder.Services.AddCascadingAuthenticationState();
+var host = builder.Build();
 
-await builder.Build().RunAsync();
+await host.InitializeLocalizationAsync();
+await host.RunAsync();

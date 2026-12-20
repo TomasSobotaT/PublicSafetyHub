@@ -7,4 +7,145 @@
   <data name="Login_Submit" xml:space="preserve">
     <value>Sign in</value>
   </data>
+  <data name="Account_Menu" xml:space="preserve">
+    <value>User menu</value>
+  </data>
+  <data name="Account_Label" xml:space="preserve">
+    <value>User account</value>
+  </data>
+  <data name="Account_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Account_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Account_Logout" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Account_Register" xml:space="preserve">
+    <value>Register</value>
+  </data>
+  <data name="Account_LogoutFailed" xml:space="preserve">
+    <value>Sign-out failed. Try again.</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Login_Submitting" xml:space="preserve">
+    <value>Signing in…</value>
+  </data>
+  <data name="Login_Failed" xml:space="preserve">
+    <value>Sign-in failed. Try again.</value>
+  </data>
+  <data name="Login_ConfirmationRequired" xml:space="preserve">
+    <value>Confirm your email before signing in.</value>
+  </data>
+  <data name="Login_CallbackTitle" xml:space="preserve">
+    <value>Completing sign-in</value>
+  </data>
+  <data name="Login_CallbackLoading" xml:space="preserve">
+    <value>Completing sign-in…</value>
+  </data>
+  <data name="Login_CallbackMissing" xml:space="preserve">
+    <value>The server did not return the expected sign-in callback address.</value>
+  </data>
+  <data name="Login_AttemptExpired" xml:space="preserve">
+    <value>This sign-in attempt has expired. Sign in again.</value>
+  </data>
+  <data name="Login_NotCompleted" xml:space="preserve">
+    <value>Sign-in was not completed. Try again.</value>
+  </data>
+  <data name="Login_SessionExpired" xml:space="preserve">
+    <value>Your sign-in session has expired. Try again.</value>
+  </data>
+  <data name="Login_TransactionMissing" xml:space="preserve">
+    <value>The sign-in response does not contain an authorization transaction ID.</value>
+  </data>
+  <data name="Login_TokenMissing" xml:space="preserve">
+    <value>The server response does not contain an access token with a valid expiry.</value>
+  </data>
+  <data name="Form_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Form_Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Form_HidePassword" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="Form_ShowPassword" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="Confirmation_Sending" xml:space="preserve">
+    <value>Sending request…</value>
+  </data>
+  <data name="Confirmation_Resend" xml:space="preserve">
+    <value>Resend confirmation email</value>
+  </data>
+  <data name="Confirmation_Confirmed" xml:space="preserve">
+    <value>Your email has been confirmed. You can now sign in.</value>
+  </data>
+  <data name="Confirmation_LinkInvalid" xml:space="preserve">
+    <value>The confirmation link is invalid or has expired.</value>
+  </data>
+  <data name="Confirmation_EmailRequired" xml:space="preserve">
+    <value>Enter the email address you used to register.</value>
+  </data>
+  <data name="Confirmation_CheckInbox" xml:space="preserve">
+    <value>If your account is awaiting confirmation, check your inbox.</value>
+  </data>
+  <data name="Confirmation_SendUnverified" xml:space="preserve">
+    <value>We couldn't verify that the confirmation email was sent. Try again later.</value>
+  </data>
+  <data name="Confirmation_SendFailed" xml:space="preserve">
+    <value>We couldn't verify that the confirmation email was sent.</value>
+  </data>
+  <data name="Confirmation_ResendFailed" xml:space="preserve">
+    <value>We couldn't request a confirmation email. Try again.</value>
+  </data>
+  <data name="Register_Title" xml:space="preserve">
+    <value>Registration</value>
+  </data>
+  <data name="Register_EmailMayNotHaveArrived" xml:space="preserve">
+    <value>Your account has been created. The confirmation email may not have been sent. If it doesn't arrive, request a new one.</value>
+  </data>
+  <data name="Register_CheckInboxBeforeAddress" xml:space="preserve">
+    <value>Check the inbox for</value>
+  </data>
+  <data name="Register_CheckInboxAfterAddress" xml:space="preserve">
+    <value>and follow the link in the email to confirm your address.</value>
+  </data>
+  <data name="Register_GoToLogin" xml:space="preserve">
+    <value>Go to sign-in</value>
+  </data>
+  <data name="Register_PasswordHint" xml:space="preserve">
+    <value>Use at least 12 characters, including an uppercase letter, a lowercase letter, a digit and a special character.</value>
+  </data>
+  <data name="Register_ConfirmPassword" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Register_Submitting" xml:space="preserve">
+    <value>Creating your account…</value>
+  </data>
+  <data name="Register_HasAccount" xml:space="preserve">
+    <value>I already have an account</value>
+  </data>
+  <data name="Register_GeneratePassword" xml:space="preserve">
+    <value>Generate a password</value>
+  </data>
+  <data name="Register_PasswordsMismatch" xml:space="preserve">
+    <value>The passwords do not match.</value>
+  </data>
+  <data name="Register_Created" xml:space="preserve">
+    <value>Your account has been created. Confirm your email.</value>
+  </data>
+  <data name="Register_EmailAlreadyRegistered" xml:space="preserve">
+    <value>An account with this email already exists.</value>
+  </data>
+  <data name="Register_Failed" xml:space="preserve">
+    <value>Registration failed. Try again.</value>
+  </data>
+  <data name="Request_Failed" xml:space="preserve">
+    <value>Something went wrong.</value>
+  </data>
 </root>

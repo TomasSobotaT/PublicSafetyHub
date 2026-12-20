@@ -1,4 +1,6 @@
-@page "/registrace"
+@inherits LocalizedComponent<AuthMessages>
+@using PublicSafetyHub.Blazor.Helpers
+@attribute [Route(AccountUrlHelper.Register)]
 @using System.Security.Cryptography
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Common
@@ -8,43 +10,44 @@
 @using PublicSafetyHub.Models.Auth.Responses
 @inject IAuthService AuthService
 @inject IToastService ToastService
+@inject IStringLocalizer<SiteMessages> siteLocalizer
 
-<PageTitle>Registrace | Státní složky</PageTitle>
+<PageTitle>@siteLocalizer["Page_Title", Localizer["Register_Title"].Value]</PageTitle>
 
 <section class="auth-panel" aria-labelledby="register-title">
-    <h1 id="register-title">Registrace</h1>
+    <h1 id="register-title">@Localizer["Register_Title"]</h1>
 
     @if (accountCreated)
     {
         <div class="auth-form">
             @if (confirmationEmailFailed)
             {
-                <p class="mb-0">Účet je vytvořený. Potvrzovací e-mail se možná nepodařilo odeslat. Pokud nedorazí, vyžádejte si nový.</p>
+                <p class="mb-0">@Localizer["Register_EmailMayNotHaveArrived"]</p>
             }
             else
             {
-                <p class="mb-0">Zkontrolujte schránku <strong class="text-break">@registration.Email</strong> a potvrďte adresu odkazem v e-mailu.</p>
+                <p class="mb-0">@Localizer["Register_CheckInboxBeforeAddress"] <strong class="text-break">@registration.Email</strong> @Localizer["Register_CheckInboxAfterAddress"]</p>
             }
-            <a href="prihlaseni">Přejít na přihlášení</a>
+            <a href="@AccountUrlHelper.Login">@Localizer["Register_GoToLogin"]</a>
         </div>
     }
     else
     {
         <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
             <div>
-                <label class="form-label" for="register-email">E-mail</label>
+                <label class="form-label" for="register-email">@Localizer["Form_Email"]</label>
                 <input class="form-control" id="register-email" name="email" type="email" autocomplete="username"
                        @bind="registration.Email" @bind:event="oninput" disabled="@IsFormBusy" maxlength="256" required />
             </div>
             <div>
-                <label class="form-label" for="register-password">Heslo</label>
+                <label class="form-label" for="register-password">@Localizer["Form_Password"]</label>
                 <PasswordField Id="register-password" name="password" autocomplete="new-password"
                                @bind-Value="registration.Password" Disabled="@IsFormBusy"
                                aria-describedby="register-password-hint" minlength="12" maxlength="128" required />
-                <div class="form-text" id="register-password-hint">Alespoň 12 znaků, malé a velké písmeno, číslice a speciální znak.</div>
+                <div class="form-text" id="register-password-hint">@Localizer["Register_PasswordHint"]</div>
             </div>
             <div>
-                <label class="form-label" for="register-confirm-password">Potvrzení hesla</label>
+                <label class="form-label" for="register-confirm-password">@Localizer["Register_ConfirmPassword"]</label>
                 <PasswordField Id="register-confirm-password" name="confirm_password" autocomplete="new-password"
                                @bind-Value="registration.ConfirmPassword" Disabled="@IsFormBusy" maxlength="128" required />
             </div>
@@ -52,17 +55,17 @@
                 @if (isSubmitting)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span class="visually-hidden">Vytvářím účet…</span>
+                    <span class="visually-hidden">@Localizer["Register_Submitting"]</span>
                 }
                 else
                 {
-                    <span>Registrovat se</span>
+                    <span>@Localizer["Account_Register"]</span>
                 }
             </button>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary py-2" href="prihlaseni">Už mám účet</a>
+                <a class="btn btn-outline-secondary py-2" href="@AccountUrlHelper.Login">@Localizer["Register_HasAccount"]</a>
                 <button class="btn btn-outline-primary ms-auto py-2" type="button" disabled="@IsFormBusy" @onclick="GeneratePassword">
-                    Vygenerovat heslo
+                    @Localizer["Register_GeneratePassword"]
                 </button>
             </div>
         </form>
@@ -75,11 +78,11 @@
             @if (isResending)
             {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span class="visually-hidden">Odesílám žádost…</span>
+                <span class="visually-hidden">@Localizer["Confirmation_Sending"]</span>
             }
             else
             {
-                <span>Poslat potvrzovací e-mail znovu</span>
+                <span>@Localizer["Confirmation_Resend"]</span>
             }
         </button>
     }
@@ -122,7 +125,7 @@
 
         if (!string.Equals(registration.Password, registration.ConfirmPassword, StringComparison.Ordinal))
         {
-            ToastService.ShowError("Zadaná hesla se neshodují.");
+            ToastService.ShowError(Localizer["Register_PasswordsMismatch"].Value);
             return;
         }
 
@@ -133,17 +136,17 @@
         {
             await AuthService.RegisterAsync(registration);
             ShowAccountCreated(confirmationFailed: false);
-            ToastService.ShowSuccess("Účet je vytvořený. Potvrďte svůj e-mail.");
+            ToastService.ShowSuccess(Localizer["Register_Created"].Value);
         }
         catch (ApiResponseException exception) when (exception.Code == EmailConfirmationStatus.SendFailedErrorCode)
         {
             ShowAccountCreated(confirmationFailed: true);
-            ToastService.ShowError("Odeslání potvrzovacího e-mailu se nepodařilo ověřit.");
+            ToastService.ShowError(Localizer["Confirmation_SendFailed"].Value);
         }
         catch (ApiResponseException exception) when (exception.Code == EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode)
         {
             emailAlreadyRegistered = true;
-            ToastService.ShowError("Účet s tímto e-mailem už existuje.");
+            ToastService.ShowError(Localizer["Register_EmailAlreadyRegistered"].Value);
         }
         catch (ApiResponseException exception)
         {
@@ -151,7 +154,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
-            ToastService.ShowError("Registraci se nepodařilo dokončit. Zkuste to znovu.");
+            ToastService.ShowError(Localizer["Register_Failed"].Value);
         }
         finally
         {
@@ -176,7 +179,7 @@
 
         if (string.IsNullOrWhiteSpace(registration.Email))
         {
-            ToastService.ShowError("Zadejte e-mail, který jste použili při registraci.");
+            ToastService.ShowError(Localizer["Confirmation_EmailRequired"].Value);
             return;
         }
 
@@ -184,19 +187,19 @@
         try
         {
             await AuthService.ResendEmailConfirmationAsync(registration.Email);
-            ToastService.ShowInfo("Pokud účet ještě čeká na potvrzení, zkontrolujte svou e-mailovou schránku.");
+            ToastService.ShowInfo(Localizer["Confirmation_CheckInbox"].Value);
         }
         catch (ApiResponseException exception)
         {
             var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
-                ? "Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později."
+                ? Localizer["Confirmation_SendUnverified"].Value
                 : exception.Message;
 
             ToastService.ShowError(message);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            ToastService.ShowError("Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.");
+            ToastService.ShowError(Localizer["Confirmation_ResendFailed"].Value);
         }
         finally
         {

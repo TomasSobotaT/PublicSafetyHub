@@ -1,4 +1,6 @@
-@page "/prihlaseni"
+@inherits LocalizedComponent<AuthMessages>
+@using PublicSafetyHub.Blazor.Helpers
+@attribute [Route(AccountUrlHelper.Login)]
 @using System.Text.Json
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
@@ -8,21 +10,22 @@
 @inject IAuthService AuthService
 @inject NavigationManager Navigation
 @inject IToastService ToastService
+@inject IStringLocalizer<SiteMessages> siteLocalizer
 
-<PageTitle>Přihlášení | Státní složky</PageTitle>
+<PageTitle>@siteLocalizer["Page_Title", Localizer["Login_Title"].Value]</PageTitle>
 
 <section class="auth-panel" aria-labelledby="login-title">
-    <h1 id="login-title">Přihlášení</h1>
+    <h1 id="login-title">@Localizer["Login_Title"]</h1>
 
     <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
         <div>
-            <label class="form-label" for="login-email">E-mail</label>
+            <label class="form-label" for="login-email">@Localizer["Form_Email"]</label>
             <input class="form-control" id="login-email" name="email" type="email" autocomplete="username"
                    @bind="email" @bind:event="oninput" disabled="@IsFormBusy" required />
         </div>
 
         <div>
-            <label class="form-label" for="login-password">Heslo</label>
+            <label class="form-label" for="login-password">@Localizer["Form_Password"]</label>
             <PasswordField Id="login-password" name="password" autocomplete="current-password"
                            @bind-Value="password" Disabled="@IsFormBusy" required />
         </div>
@@ -31,11 +34,11 @@
             @if (isSubmitting)
             {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span class="visually-hidden">Přihlašuji…</span>
+                <span class="visually-hidden">@Localizer["Login_Submitting"]</span>
             }
             else
             {
-                <span>Přihlásit se</span>
+                <span>@Localizer["Login_Submit"]</span>
             }
         </button>
         @if (loginRejected || ConfirmationStatus == EmailConfirmationStatus.Invalid)
@@ -45,11 +48,11 @@
                 @if (isResendingConfirmation)
                 {
                     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span class="visually-hidden">Odesílám žádost…</span>
+                    <span class="visually-hidden">@Localizer["Confirmation_Sending"]</span>
                 }
                 else
                 {
-                    <span>Poslat potvrzovací e-mail znovu</span>
+                    <span>@Localizer["Confirmation_Resend"]</span>
                 }
             </button>
         }
@@ -73,10 +76,10 @@
         switch (ConfirmationStatus)
         {
             case EmailConfirmationStatus.Confirmed:
-                ToastService.ShowSuccess("E-mail byl potvrzen. Můžete se přihlásit.");
+                ToastService.ShowSuccess(Localizer["Confirmation_Confirmed"].Value);
                 break;
             case EmailConfirmationStatus.Invalid:
-                ToastService.ShowError("Potvrzovací odkaz je neplatný nebo vypršel.");
+                ToastService.ShowError(Localizer["Confirmation_LinkInvalid"].Value);
                 break;
         }
     }
@@ -100,7 +103,7 @@
                 // Nový odkaz si lze vyžádat i po obecném odmítnutí přihlášení, bez ověření hesla.
                 loginRejected = true;
                 var emailConfirmationRequired = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
-                var message = emailConfirmationRequired ? "Před přihlášením potvrďte svůj e-mail." : result.ErrorMessage;
+                var message = emailConfirmationRequired ? Localizer["Login_ConfirmationRequired"].Value : result.ErrorMessage;
                 ToastService.ShowError(message);
                 return;
             }
@@ -113,7 +116,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
-            ToastService.ShowError("Přihlášení se nepodařilo dokončit. Zkuste to znovu.");
+            ToastService.ShowError(Localizer["Login_Failed"].Value);
         }
         finally
         {
@@ -131,7 +134,7 @@
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            ToastService.ShowError("Zadejte e-mail, který jste použili při registraci.");
+            ToastService.ShowError(Localizer["Confirmation_EmailRequired"].Value);
             return;
         }
 
@@ -139,18 +142,18 @@
         try
         {
             await AuthService.ResendEmailConfirmationAsync(email);
-            ToastService.ShowInfo("Pokud účet ještě čeká na potvrzení, zkontrolujte svou e-mailovou schránku.");
+            ToastService.ShowInfo(Localizer["Confirmation_CheckInbox"].Value);
         }
         catch (ApiResponseException exception)
         {
             var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
-                ? "Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později."
+                ? Localizer["Confirmation_SendUnverified"].Value
                 : exception.Message;
             ToastService.ShowError(message);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
-            ToastService.ShowError("Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.");
+            ToastService.ShowError(Localizer["Confirmation_ResendFailed"].Value);
         }
         finally
         {
