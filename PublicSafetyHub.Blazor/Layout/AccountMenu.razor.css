@@ -3,7 +3,7 @@
     place-items: center;
     inline-size: 2.75rem;
     block-size: 2.75rem;
-    border: 1px solid #ffffff59;
+    border: 1px solid var(--color-brand-control-border);
     border-radius: .375rem;
     background: transparent;
     color: var(--color-on-brand);
@@ -11,8 +11,8 @@
 
 .account-toggle:hover,
 .account-menu:has(.account-panel:popover-open) .account-toggle {
-    border-color: #b6dcf8;
-    background: #ffffff19;
+    border-color: var(--color-brand-control-border-hover);
+    background: var(--color-brand-control-surface-hover);
 }
 
 .account-toggle:focus-visible {
@@ -52,11 +52,11 @@
 .account-panel {
     inline-size: min(15rem, calc(100vw - 2rem));
     padding: 0;
-    border: 1px solid #d5d5df;
+    border: 1px solid var(--color-border);
     border-radius: .375rem;
     background: var(--color-surface);
     color: var(--color-text);
-    box-shadow: 0 .5rem 1.5rem #07153426;
+    box-shadow: var(--shadow-panel);
 }
 
 @supports (position-area: bottom span-left) {
@@ -81,13 +81,13 @@
     }
 }
 
-.account-language {
+.account-preference {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: .75rem;
     padding: .5rem 1rem;
-    border-block-end: 1px solid #d5d5df;
+    border-block-end: 1px solid var(--color-border);
     font-weight: 600;
 }
 
@@ -97,9 +97,9 @@
     min-block-size: 2.75rem;
     padding: .5rem 1rem;
     border: 0;
-    border-block-end: 1px solid #d5d5df;
+    border-block-end: 1px solid var(--color-border);
     background: transparent;
-    color: #536076;
+    color: var(--color-text-muted);
     font-weight: 600;
     text-align: start;
 }
@@ -110,13 +110,13 @@
 
 .account-action:enabled:hover,
 .account-action:enabled:focus-visible {
-    background: #edf5fc;
+    background: var(--color-surface-hover);
     color: var(--color-accent);
 }
 
 .account-note {
     margin: 0;
     padding: .75rem 1rem;
-    color: #536076;
+    color: var(--color-text-muted);
     font-size: .875rem;
 }

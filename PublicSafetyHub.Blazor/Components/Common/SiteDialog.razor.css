@@ -6,17 +6,17 @@
     place-items: center;
     padding: 1rem;
     overflow-y: auto;
-    background: #07153473;
+    background: var(--color-backdrop);
 }
 
 .site-dialog {
     inline-size: min(100%, 30rem);
-    border: 1px solid #d5dce7;
+    border: 1px solid var(--color-border-panel);
     border-block-start: 3px solid var(--color-accent);
     border-radius: .5rem;
     background: var(--color-surface);
     color: var(--color-text);
-    box-shadow: 0 .75rem 2rem #07153433;
+    box-shadow: var(--shadow-dialog);
 }
 
 .site-dialog:focus {
@@ -29,7 +29,7 @@
     justify-content: space-between;
     gap: .75rem;
     padding: 1rem 1.25rem .875rem;
-    border-block-end: 1px solid #e3e8f0;
+    border-block-end: 1px solid var(--color-border-subtle);
 }
 
 .site-dialog-title {
@@ -56,12 +56,12 @@
 }
 
 .site-dialog-close:hover {
-    background: #edf5fc;
+    background: var(--color-surface-hover);
     color: var(--color-accent);
 }
 
 .site-dialog-close:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
 

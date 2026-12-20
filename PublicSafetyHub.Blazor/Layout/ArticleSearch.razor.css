@@ -26,13 +26,18 @@
     min-inline-size: 2.75rem;
     border-start-start-radius: 0;
     border-end-start-radius: 0;
-    background: #eaf3fa;
-    color: #164c79;
+    background: var(--color-search-action-surface);
+    color: var(--color-search-action);
 }
 
 .article-search-submit:hover {
-    background: #dcecf8;
-    color: #164c79;
+    background: var(--color-search-action-surface-hover);
+    color: var(--color-search-action);
+}
+
+.article-search-submit:focus-visible {
+    outline: 2px solid var(--color-on-brand);
+    outline-offset: 2px;
 }
 
 .search-icon {
@@ -62,7 +67,7 @@
     place-items: center;
     inline-size: 2.75rem;
     block-size: 2.75rem;
-    border: 1px solid #ffffff59;
+    border: 1px solid var(--color-brand-control-border);
     border-radius: .375rem;
     background: transparent;
     color: var(--color-on-brand);
@@ -70,13 +75,13 @@
 
 .article-filter-toggle:hover,
 .article-filter-toggle[aria-expanded="true"] {
-    border-color: #b6dcf8;
-    background: #ffffff19;
+    border-color: var(--color-brand-control-border-hover);
+    background: var(--color-brand-control-surface-hover);
 }
 
 .article-filter-toggle.is-active {
-    border-color: #ffffffbf;
-    background: #ffffff24;
+    border-color: var(--color-brand-control-border-active);
+    background: var(--color-brand-control-surface-active);
 }
 
 .article-filter-toggle:focus-visible {
@@ -96,7 +101,7 @@
     place-items: center;
     inline-size: 1.0625rem;
     block-size: 1.0625rem;
-    border: 2px solid #003897;
+    border: 2px solid var(--color-badge-border);
     border-radius: 50%;
     background: var(--color-surface);
     color: var(--color-accent);
@@ -122,7 +127,7 @@
 
 .article-filter-form .form-control:focus {
     border-color: var(--color-accent);
-    box-shadow: 0 0 0 .1875rem #0062b526;
+    box-shadow: var(--shadow-focus);
 }
 
 .filter-fieldset {
@@ -148,19 +153,19 @@
     align-items: flex-start;
     gap: .625rem;
     padding: .625rem .75rem;
-    border: 1px solid #d5dce7;
+    border: 1px solid var(--color-border-option);
     border-radius: .375rem;
-    background: #f8fafd;
+    background: var(--color-surface-subtle);
     cursor: pointer;
 }
 
 .filter-mode-option:hover {
-    border-color: #9fbcdb;
-    background: #f0f6fc;
+    border-color: var(--color-border-option-hover);
+    background: var(--color-surface-option-hover);
 }
 
 .filter-mode-option:has(input:focus-visible) {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
 
@@ -184,7 +189,7 @@
 
 .filter-mode-description {
     font-size: .875rem;
-    color: #4a576d;
+    color: var(--color-text-description);
 }
 
 .filter-date-grid {
@@ -196,10 +201,10 @@
 .filter-validation-error {
     margin: 0;
     padding: .625rem .75rem;
-    border: 1px solid #e5b7b7;
+    border: 1px solid var(--color-error-border);
     border-inline-start: 3px solid var(--color-error);
     border-radius: .375rem;
-    background: #fdf3f3;
+    background: var(--color-error-surface);
     color: var(--color-error);
     font-size: .9375rem;
     font-weight: 600;
@@ -211,7 +216,7 @@
     justify-content: flex-start;
     gap: .625rem;
     padding-block-start: .375rem;
-    border-block-start: 1px solid #e3e8f0;
+    border-block-start: 1px solid var(--color-border-subtle);
 }
 
 .filter-btn-primary,
@@ -224,25 +229,25 @@
 
 .filter-btn-primary {
     background: var(--color-accent);
-    color: var(--color-on-brand);
+    color: var(--color-on-accent);
 }
 
 .filter-btn-primary:hover,
 .filter-btn-primary:focus-visible {
-    background: #004b91;
-    color: var(--color-on-brand);
+    background: var(--color-accent-hover);
+    color: var(--color-on-accent);
 }
 
 .filter-btn-secondary {
-    border: 1px solid #b8c4d6;
+    border: 1px solid var(--color-border-control);
     background: var(--color-surface);
     color: var(--color-text);
 }
 
 .filter-btn-secondary:hover,
 .filter-btn-secondary:focus-visible {
-    border-color: #8ea1bc;
-    background: #f2f6fb;
+    border-color: var(--color-border-control-hover);
+    background: var(--color-surface-button-hover);
     color: var(--color-text);
 }
 
@@ -255,15 +260,15 @@
 
 .filter-btn-clear:hover,
 .filter-btn-clear:focus-visible {
-    border-color: #e5b7b7;
-    background: #fdf3f3;
+    border-color: var(--color-error-border);
+    background: var(--color-error-surface);
     color: var(--color-error);
 }
 
 .filter-btn-primary:focus-visible,
 .filter-btn-secondary:focus-visible,
 .filter-btn-clear:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }
 

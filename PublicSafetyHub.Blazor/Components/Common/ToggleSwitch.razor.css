@@ -5,7 +5,7 @@
     gap: .125rem;
     min-block-size: 2.25rem;
     padding: .125rem;
-    border: 1px solid #d5d5df;
+    border: 1px solid var(--color-border-switch);
     border-radius: 999px;
     background: var(--color-surface);
     color: var(--color-text);
@@ -25,13 +25,23 @@
     border-color: var(--color-accent);
 }
 
+.toggle-switch:has(svg) {
+    min-block-size: 2.75rem;
+}
+
 .toggle-switch[aria-checked="false"] .toggle-label:first-child,
 .toggle-switch[aria-checked="true"] .toggle-label:last-child {
     background: var(--color-accent);
-    color: #fff;
+    color: var(--color-on-accent);
+}
+
+.toggle-switch:has(svg)[aria-checked="false"] .toggle-label:first-child,
+.toggle-switch:has(svg)[aria-checked="true"] .toggle-label:last-child {
+    outline: 1px solid currentColor;
+    outline-offset: -3px;
 }
 
 .toggle-switch:focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
 }

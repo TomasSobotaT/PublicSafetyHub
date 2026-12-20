@@ -16,6 +16,9 @@
   <data name="Account_Language" xml:space="preserve">
     <value>Language</value>
   </data>
+  <data name="Account_DarkMode" xml:space="preserve">
+    <value>Dark mode</value>
+  </data>
   <data name="Account_English" xml:space="preserve">
     <value>English</value>
   </data>

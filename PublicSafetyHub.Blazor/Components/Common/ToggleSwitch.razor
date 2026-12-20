@@ -1,12 +1,12 @@
 <button class="toggle-switch" type="button" role="switch" aria-label="@AriaLabel" aria-checked="@(IsOn ? "true" : "false")" @onclick="() => IsOnChanged.InvokeAsync(!IsOn)">
-    <span class="toggle-label" aria-hidden="true">@OffLabel</span>
-    <span class="toggle-label" aria-hidden="true">@OnLabel</span>
+    <span class="toggle-label" aria-hidden="true">@OffContent</span>
+    <span class="toggle-label" aria-hidden="true">@OnContent</span>
 </button>
 
 @code {
     [Parameter] public bool IsOn { get; set; }
     [Parameter] public EventCallback<bool> IsOnChanged { get; set; }
-    [Parameter, EditorRequired] public string OffLabel { get; set; }
-    [Parameter, EditorRequired] public string OnLabel { get; set; }
+    [Parameter, EditorRequired] public RenderFragment OffContent { get; set; }
+    [Parameter, EditorRequired] public RenderFragment OnContent { get; set; }
     [Parameter, EditorRequired] public string AriaLabel { get; set; }
 }
