@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Models.Chat;
 
 namespace PublicSafetyHub.Host.Controllers;
@@ -11,6 +12,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/chat")]
 [AllowAnonymous]
+[AnonymousUserIdentity]
 public class ChatController(IChatService chatService) : ControllerBase
 {
     [HttpPost]

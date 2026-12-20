@@ -34,6 +34,7 @@ app.UseRateLimiter();
 app.UseMiddleware<AuthorizationLoginMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<AnonymousUserIdentityMiddleware>();
 app.UseOpenApi();
 app.MapControllers();
 app.MapStaticAssets().ShortCircuit();

@@ -7,6 +7,7 @@ using OpenIddict.Server.AspNetCore;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.UserContext;
 using PublicSafetyHub.Core.Enums;
+using PublicSafetyHub.Models.Users;
 
 namespace PublicSafetyHub.Application.UserContext;
 
@@ -14,8 +15,7 @@ public class UserContext(IHttpContextAccessor httpContextAccessor) : HttpUserCon
 {
     public Guid? GetAnonymousUserId()
     {
-        // TODO Reading the verified anonymous identity will be added with the cookie integration.
-        return null;
+        return HttpContext?.Features.Get<AnonymousUserIdentity>()?.UserId;
     }
 
     public bool IsInAnyRole(params UserRole[] roles)

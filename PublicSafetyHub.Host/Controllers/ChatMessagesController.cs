@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Filtering;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Models.Chat;
 
 namespace PublicSafetyHub.Host.Controllers;
@@ -12,6 +13,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/chat/conversations/{conversationId:guid}/messages")]
 [AllowAnonymous]
+[AnonymousUserIdentity]
 public class ChatMessagesController(IChatMessageService chatMessageService) : ControllerBase
 {
     [HttpGet]
