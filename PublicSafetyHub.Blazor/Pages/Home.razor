@@ -146,7 +146,7 @@
             hasMoreArticles = page.Items.Count > 0 && (long)page.PageNumber * page.PageSize < page.TotalCount;
             nextPageNumber++;
         }
-        catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.TooManyRequests)
+        catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests)
         {
             if (requestRevision == filterRevision)
             {
