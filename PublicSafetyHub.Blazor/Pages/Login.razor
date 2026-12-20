@@ -1,5 +1,6 @@
 @inherits LocalizedComponent<AuthMessages>
-@page "/prihlaseni"
+@using PublicSafetyHub.Blazor.Helpers
+@attribute [Route(AccountUrlHelper.Login)]
 @using System.Text.Json
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common

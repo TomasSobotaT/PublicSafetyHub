@@ -1,5 +1,6 @@
 @inherits LocalizedComponent<AuthMessages>
-@page "/registrace"
+@using PublicSafetyHub.Blazor.Helpers
+@attribute [Route(AccountUrlHelper.Register)]
 @using System.Security.Cryptography
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Common
@@ -27,7 +28,7 @@
             {
                 <p class="mb-0">@Localizer["Register_CheckInboxBeforeAddress"] <strong class="text-break">@registration.Email</strong> @Localizer["Register_CheckInboxAfterAddress"]</p>
             }
-            <a href="prihlaseni">@Localizer["Register_GoToLogin"]</a>
+            <a href="@AccountUrlHelper.Login">@Localizer["Register_GoToLogin"]</a>
         </div>
     }
     else
@@ -62,7 +63,7 @@
                 }
             </button>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary py-2" href="prihlaseni">@Localizer["Register_HasAccount"]</a>
+                <a class="btn btn-outline-secondary py-2" href="@AccountUrlHelper.Login">@Localizer["Register_HasAccount"]</a>
                 <button class="btn btn-outline-primary ms-auto py-2" type="button" disabled="@IsFormBusy" @onclick="GeneratePassword">
                     @Localizer["Register_GeneratePassword"]
                 </button>

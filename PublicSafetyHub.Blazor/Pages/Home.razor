@@ -28,7 +28,7 @@
     private DateOnly? currentPublishedTo;
     private int filterRevision;
 
-    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.CategoryParameterName)]
     private string CategorySlug { get; set; }
 
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]

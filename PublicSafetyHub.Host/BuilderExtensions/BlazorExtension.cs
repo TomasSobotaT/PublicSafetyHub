@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Core.Helpers;
+using PublicSafetyHub.Host.Extensions;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -28,6 +29,9 @@ public static class BlazorExtension
             Func<HttpContext, Task<IResult>> renderKnownPage = context => RenderPageAsync(context, StatusCodes.Status200OK);
             Func<HttpContext, Task<IResult>> renderMissingPage = context => RenderPageAsync(context, StatusCodes.Status404NotFound);
 
+            app.MapMethods(LegacyBlazorUrls.Login, pageMethods, renderKnownPage).ExcludeFromDescription();
+            app.MapMethods(LegacyBlazorUrls.Register, pageMethods, renderKnownPage).ExcludeFromDescription();
+
             var clientRoutes = typeof(Blazor.App).Assembly.ExportedTypes
                 .Where(type => typeof(IComponent).IsAssignableFrom(type))
                 .SelectMany(type => type.GetCustomAttributes<RouteAttribute>(inherit: false));
@@ -44,6 +48,11 @@ public static class BlazorExtension
 
             async Task<IResult> RenderPageAsync(HttpContext context, int statusCode)
             {
+                if (statusCode == StatusCodes.Status200OK && LegacyBlazorUrls.GetRedirectPath(context.Request) is string redirectPath)
+                {
+                    return Results.LocalRedirect(redirectPath, permanent: true);
+                }
+
                 var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
 
                 if (!index.Exists)
@@ -86,9 +95,9 @@ public static class BlazorExtension
     {
         var path = requestPath.Value?.TrimEnd('/');
 
-        return string.Equals(path, "/prihlaseni", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(path, "/registrace", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(path, "/authentication/login-callback", StringComparison.OrdinalIgnoreCase);
+        return string.Equals(path, AccountUrlHelper.Login, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path, AccountUrlHelper.Register, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path, AccountUrlHelper.LoginCallback, StringComparison.OrdinalIgnoreCase);
     }
 
     private static Uri GetCanonicalUrl(HttpRequest request, Uri origin)
@@ -98,7 +107,7 @@ public static class BlazorExtension
             return null;
         }
 
-        var category = request.Query["kategorie"];
+        var category = request.Query[ArticleListUrlHelper.CategoryParameterName];
 
         if (category.Count == 0 || (category.Count == 1 && string.IsNullOrWhiteSpace(category[0])))
         {
@@ -110,13 +119,8 @@ public static class BlazorExtension
             return null;
         }
 
-        return category[0]?.ToLowerInvariant() switch
-        {
-            "policie" => new Uri(origin, "/?kategorie=policie"),
-            "hasici" => new Uri(origin, "/?kategorie=hasici"),
-            "armada" => new Uri(origin, "/?kategorie=armada"),
-            _ => null
-        };
+        var slug = ArticleListUrlHelper.NormalizeCategorySlug(category[0]);
+        return slug is null ? null : new Uri(origin, $"/?{ArticleListUrlHelper.CategoryParameterName}={slug}");
     }
 
     private static Uri GetPublicOrigin(string publicOrigin)

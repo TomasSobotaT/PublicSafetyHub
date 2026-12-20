@@ -16,7 +16,7 @@
 </nav>
 
 @code {
-    [SupplyParameterFromQuery(Name = ArticleCategoryHelper.QueryParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.CategoryParameterName)]
     private string CategorySlug { get; set; }
 
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]

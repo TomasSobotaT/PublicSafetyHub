@@ -5,14 +5,26 @@ namespace PublicSafetyHub.Blazor.Helpers;
 public static class ArticleListUrlHelper
 {
     public const int PageSize = 20;
-    public const string SearchParameterName = "hledat";
-    public const string SearchModeParameterName = "rezim";
-    public const string PublishedFromParameterName = "od";
-    public const string PublishedToParameterName = "do";
+    public const string CategoryParameterName = "category";
+    public const string SearchParameterName = "search";
+    public const string SearchModeParameterName = "searchMode";
+    public const string PublishedFromParameterName = "publishedFrom";
+    public const string PublishedToParameterName = "publishedTo";
+    public const string Police = "police";
+    public const string Firefighters = "firefighters";
+    public const string Army = "army";
     public const string DateFormat = "yyyy-MM-dd";
     public const string FullText = "FullText";
     public const string Semantic = "Semantic";
     public const string Hybrid = "Hybrid";
+
+    public static string NormalizeCategorySlug(string slug) => slug?.ToLowerInvariant() switch
+    {
+        Police or "policie" => Police,
+        Firefighters or "hasici" => Firefighters,
+        Army or "armada" => Army,
+        _ => null
+    };
 
     public static string NormalizeSearchMode(string searchMode) => searchMode switch
     {

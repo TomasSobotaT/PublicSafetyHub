@@ -44,12 +44,12 @@
 
     private void OpenLogin()
     {
-        Navigation.NavigateTo("prihlaseni");
+        Navigation.NavigateTo(AccountUrlHelper.Login);
     }
 
     private void OpenRegistration()
     {
-        Navigation.NavigateTo("registrace");
+        Navigation.NavigateTo(AccountUrlHelper.Register);
     }
 
     private async Task LogoutAsync()
@@ -75,3 +75,4 @@
         }
     }
 }
+@using PublicSafetyHub.Blazor.Helpers
