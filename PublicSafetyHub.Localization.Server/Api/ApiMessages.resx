@@ -82,4 +82,16 @@
   <data name="Users_AccountChanged" xml:space="preserve">
     <value>Účet se mezitím změnil. Zkuste požadavek zopakovat.</value>
   </data>
+  <data name="AiLimit_Exceeded" xml:space="preserve">
+    <value>Vyčerpali jste hodinový limit požadavků. Zkuste to prosím později.</value>
+  </data>
+  <data name="AiLimit_ExceededWithWait" xml:space="preserve">
+    <value>Vyčerpali jste hodinový limit požadavků. Zkuste to prosím znovu za {0} min.</value>
+  </data>
+  <data name="AiLimit_Forbidden" xml:space="preserve">
+    <value>Tato funkce pro vás není dostupná.</value>
+  </data>
+  <data name="AiLimit_IdentityRequired" xml:space="preserve">
+    <value>Nepodařilo se ověřit identitu pro tento požadavek.</value>
+  </data>
 </root>

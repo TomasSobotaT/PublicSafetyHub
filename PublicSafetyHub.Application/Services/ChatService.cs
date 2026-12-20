@@ -37,6 +37,7 @@ public class ChatService(
     IChatMessageRepository chatMessageRepository,
     IChatAgentSessionRepository chatAgentSessionRepository,
     IUnitOfWork unitOfWork,
+    IAiLimitService aiLimitService,
     PartitionedRateLimiter<Guid> conversationRunLimiter, IStringLocalizer<ApiMessages> localizer)
     : IChatService
 {
@@ -86,6 +87,13 @@ public class ChatService(
 
         var mainAgent = CreateMainAgent();
         var session = await RestoreSessionAsync(mainAgent, storedSession);
+        var chatLimit = aiLimitService.TryConsumeAiLimit(AiFeature.Chat);
+
+        if (!chatLimit.IsAllowed)
+        {
+            return chatLimit.ToApplicationError(localizer);
+        }
+
         var response = await mainAgent.RunAsync(question, session);
 
         if (string.IsNullOrWhiteSpace(response.Text))

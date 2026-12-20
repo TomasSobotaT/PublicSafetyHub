@@ -19,6 +19,7 @@ public class DocumentService(
     IValidator<Document> documentValidator,
     IMapper mapper,
     IEmbeddingService embeddingService,
+    ISearchEmbeddingService searchEmbeddingService,
     IOpenAiOptions openAiOptions, IStringLocalizer<ApiMessages> localizer)
     : IDocumentService
 {
@@ -90,7 +91,14 @@ public class DocumentService(
                 return ResultHelper.Validation(localizer["Documents_SearchTooLong", EmbeddingConstants.MaxInputTokens]);
             }
 
-            queryEmbedding = await embeddingService.GenerateAsync(normalizedSearchText);
+            var embedding = await searchEmbeddingService.GetSearchEmbeddingAsync(normalizedSearchText);
+
+            if (!embedding.IsSuccess)
+            {
+                return embedding.Error;
+            }
+
+            queryEmbedding = embedding.Value;
 
             if (queryEmbedding.All(value => value == 0))
             {
@@ -99,6 +107,7 @@ public class DocumentService(
         }
 
         var documents = await documentRepository.SearchAsync(normalizedSearchText, limit, searchMode, queryEmbedding);
+
         return mapper.Map<List<Document>>(documents);
     }
 

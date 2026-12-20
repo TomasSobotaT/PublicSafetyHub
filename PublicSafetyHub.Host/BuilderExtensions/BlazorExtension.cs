@@ -1,24 +1,29 @@
+using System.Globalization;
 using System.Reflection;
+using System.Resources;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Host.Extensions;
+using PublicSafetyHub.Localization.Client.Articles;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
 public static class BlazorExtension
 {
     private const string SiteName = "Státní složky";
+    private const string SiteDescription = "Procházejte zprávy Policie ČR, hasičů a Armády ČR na jednom místě. Hledejte podle slov i významu a otevřete si původní zprávu přímo u zdroje.";
+    private static readonly ResourceManager ArticleMessages = new(typeof(ArticlesMessages));
 
     extension(WebApplication app)
     {
         public void MapBlazor()
         {
             var origin = GetPublicOrigin(app.Configuration["Seo:PublicOrigin"]);
-            var sharingMetadata = CreateSharingMetadata(origin);
-            var homeMetadata = sharingMetadata + Environment.NewLine + CreateWebsiteStructuredData(origin);
+            var sharingMetadata = ArticleCategoryHelper.Options.ToDictionary(category => category, category => CreateSharingMetadata(origin, category));
+            var websiteMetadata = CreateWebsiteStructuredData(origin);
 
             foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js", "/images" })
             {
@@ -65,8 +70,22 @@ public static class BlazorExtension
 
                 if (statusCode == StatusCodes.Status200OK)
                 {
-                    var canonicalUrl = GetCanonicalUrl(context.Request, origin);
-                    var metadata = canonicalUrl == origin ? homeMetadata : sharingMetadata;
+                    var isArticleList = context.Request.Path == "/";
+                    var slug = isArticleList ? context.Request.Query[ArticleListUrlHelper.CategoryParameterName].FirstOrDefault() : null;
+                    var category = ArticleCategoryHelper.GetCategoryFromSlug(slug);
+
+                    if (isArticleList)
+                    {
+                        html = SetArticleListTitle(html, category);
+                    }
+
+                    var canonicalUrl = GetCanonicalUrl(context.Request, origin, category);
+                    var metadata = sharingMetadata[category];
+
+                    if (canonicalUrl == origin)
+                    {
+                        metadata += Environment.NewLine + websiteMetadata;
+                    }
 
                     if (canonicalUrl is not null)
                     {
@@ -86,6 +105,18 @@ public static class BlazorExtension
         }
     }
 
+    private static string SetArticleListTitle(string html, ArticleCategoryHelper category)
+    {
+        var title = HtmlEncoder.Default.Encode(ArticleMessages.GetString(category.TitleKey, CultureInfo.GetCultureInfo("cs-CZ")));
+        var englishTitle = HtmlEncoder.Default.Encode(ArticleMessages.GetString(category.TitleKey, CultureInfo.GetCultureInfo("en-GB")));
+        var start = html.IndexOf("<title", StringComparison.Ordinal);
+        var end = html.IndexOf("</title>", StringComparison.Ordinal);
+
+        return start >= 0 && end > start
+            ? $"""{html[..start]}<title data-startup-en="{englishTitle}">{title}{html[end..]}"""
+            : html;
+    }
+
     private static bool IsSearchPage(HttpRequest request)
     {
         return request.Path == "/" && !string.IsNullOrWhiteSpace(request.Query[ArticleListUrlHelper.SearchParameterName]);
@@ -100,7 +131,7 @@ public static class BlazorExtension
             || string.Equals(path, AccountUrlHelper.LoginCallback, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static Uri GetCanonicalUrl(HttpRequest request, Uri origin)
+    private static Uri GetCanonicalUrl(HttpRequest request, Uri origin, ArticleCategoryHelper selectedCategory)
     {
         if (request.Path != "/" || IsSearchPage(request))
         {
@@ -119,8 +150,7 @@ public static class BlazorExtension
             return null;
         }
 
-        var slug = ArticleListUrlHelper.NormalizeCategorySlug(category[0]);
-        return slug is null ? null : new Uri(origin, $"/?{ArticleListUrlHelper.CategoryParameterName}={slug}");
+        return selectedCategory.Slug is null ? null : new Uri(origin, selectedCategory.Href);
     }
 
     private static Uri GetPublicOrigin(string publicOrigin)
@@ -133,12 +163,18 @@ public static class BlazorExtension
         return origin;
     }
 
-    private static string CreateSharingMetadata(Uri origin)
+    private static string CreateSharingMetadata(Uri origin, ArticleCategoryHelper category)
     {
-        const string title = $"{SiteName} – zprávy policie, hasičů a armády";
-        const string description = "Procházejte zprávy Policie ČR, hasičů a Armády ČR na jednom místě. Hledejte podle slov i významu a otevřete si původní zprávu přímo u zdroje.";
+        var title = HtmlEncoder.Default.Encode(ArticleMessages.GetString(category.TitleKey, CultureInfo.GetCultureInfo("cs-CZ")));
+        var description = category.Slug switch
+        {
+            ArticleListUrlHelper.Police => "Aktuální zprávy Policie ČR o dopravních nehodách, pátrání, vyšetřování trestných činů a prevenci kriminality.",
+            ArticleListUrlHelper.Firefighters => "Aktuální zprávy hasičů o požárech, záchranných akcích, dopravních nehodách a zásazích při živelních pohromách.",
+            ArticleListUrlHelper.Army => "Aktuální zprávy Armády ČR o výcviku vojáků, vojenských cvičeních, zahraničních misích a armádní technice.",
+            _ => SiteDescription
+        };
         const string imageAlt = "Logo a nápis Státní složky nad modrým panoramatem Prahy.";
-        var homeUrl = HtmlEncoder.Default.Encode(origin.AbsoluteUri);
+        var pageUrl = HtmlEncoder.Default.Encode(new Uri(origin, category.Href).AbsoluteUri);
         var imageUrl = HtmlEncoder.Default.Encode(new Uri(origin, "/images/og-default.jpg").AbsoluteUri);
 
         return $"""
@@ -148,7 +184,7 @@ public static class BlazorExtension
                 <meta property="og:site_name" content="{SiteName}" />
                 <meta property="og:title" content="{title}" />
                 <meta property="og:description" content="{description}" />
-                <meta property="og:url" content="{homeUrl}" />
+                <meta property="og:url" content="{pageUrl}" />
                 <meta property="og:image" content="{imageUrl}" />
                 <meta property="og:image:type" content="image/jpeg" />
                 <meta property="og:image:width" content="1200" />
@@ -164,14 +200,15 @@ public static class BlazorExtension
 
     private static string CreateWebsiteStructuredData(Uri origin)
     {
-        var website = new Dictionary<string, string>
+        var website = new Dictionary<string, object>
         {
             ["@context"] = "https://schema.org",
             ["@type"] = "WebSite",
             ["@id"] = new Uri(origin, "#website").AbsoluteUri,
             ["url"] = origin.AbsoluteUri,
             ["name"] = SiteName,
-            ["inLanguage"] = "cs-CZ"
+            ["description"] = SiteDescription,
+            ["inLanguage"] = new[] { "cs-CZ", "en-GB" }
         };
 
         var json = JsonSerializer.Serialize(website);

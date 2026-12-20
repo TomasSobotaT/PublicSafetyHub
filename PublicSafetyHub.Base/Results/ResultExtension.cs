@@ -28,6 +28,7 @@ public static class ResultExtension
                 ErrorType.NotFound => StatusCodes.Status404NotFound,
                 ErrorType.Unavailable => StatusCodes.Status503ServiceUnavailable,
                 ErrorType.Conflict => StatusCodes.Status409Conflict,
+                ErrorType.TooManyRequests => StatusCodes.Status429TooManyRequests,
                 _ => StatusCodes.Status500InternalServerError
             };
 

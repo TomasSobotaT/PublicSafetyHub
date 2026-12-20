@@ -5,6 +5,7 @@ using FluentValidation.Results;
 using Moq;
 using PublicSafetyHub.AI.Services.Interfaces;
 using PublicSafetyHub.Application.Services;
+using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Filtering;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Configurations;
@@ -41,6 +42,7 @@ public class ArticleServiceTests
             paginationValidatorMock.Object,
             articleFilterValidatorMock.Object,
             embeddingServiceMock.Object,
+            Mock.Of<ISearchEmbeddingService>(),
             openAiOptionsMock.Object,
             TestLocalizer.Create<ApiMessages>());
     }

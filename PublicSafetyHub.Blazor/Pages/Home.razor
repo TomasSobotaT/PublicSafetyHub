@@ -1,14 +1,15 @@
 @inherits LocalizedComponent<ArticlesMessages>
 @page "/"
+@using System.Net
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Articles
 @using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
-@inject IStringLocalizer<SiteMessages> siteLocalizer
+@inject IToastService ToastService
 
-<PageTitle>@siteLocalizer["Brand_Name"]</PageTitle>
+<PageTitle>@Localizer[currentCategory.TitleKey]</PageTitle>
 
 <ArticleList Heading="@Localizer[currentCategory.HeadingKey].Value" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
              IsSearching="@(currentSearchText.Length != 0 || currentPublishedFrom.HasValue || currentPublishedTo.HasValue)"
@@ -144,6 +145,14 @@
             hasMoreArticles = page.Items.Count > 0 && (long)page.PageNumber * page.PageSize < page.TotalCount;
             nextPageNumber++;
         }
+        catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests)
+        {
+            if (requestRevision == filterRevision)
+            {
+                loadFailed = true;
+                ToastService.ShowError(exception.Message);
+            }
+        }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
             if (requestRevision == filterRevision)
@@ -162,7 +171,6 @@
 
     private IEnumerable<(string Label, string Href)> GetActiveFilters()
     {
-        // Odkaz bez daného filtru používá stejnou URL jako vyhledávací formulář.
         if (currentCategory.Slug is not null)
         {
             yield return (Localizer[currentCategory.LabelKey].Value, ArticleListUrlHelper.BuildUrl(

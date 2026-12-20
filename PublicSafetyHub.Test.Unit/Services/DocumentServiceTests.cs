@@ -4,6 +4,8 @@ using FluentValidation;
 using Moq;
 using PublicSafetyHub.AI.Services.Interfaces;
 using PublicSafetyHub.Application.Services;
+using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Integration.IntegrationModels;
@@ -21,6 +23,7 @@ public class DocumentServiceTests
     private readonly Mock<IValidator<Document>> documentValidatorMock;
     private readonly Mock<IMapper> mapperMock;
     private readonly Mock<IEmbeddingService> embeddingServiceMock;
+    private readonly Mock<ISearchEmbeddingService> searchEmbeddingServiceMock;
     private readonly Mock<IOpenAiOptions> openAiOptionsMock;
     private readonly DocumentService documentService;
 
@@ -30,12 +33,14 @@ public class DocumentServiceTests
         documentValidatorMock = new Mock<IValidator<Document>>();
         mapperMock = new Mock<IMapper>();
         embeddingServiceMock = new Mock<IEmbeddingService>();
+        searchEmbeddingServiceMock = new Mock<ISearchEmbeddingService>();
         openAiOptionsMock = new Mock<IOpenAiOptions>();
         documentService = new DocumentService(
             documentRepositoryMock.Object,
             documentValidatorMock.Object,
             mapperMock.Object,
             embeddingServiceMock.Object,
+            searchEmbeddingServiceMock.Object,
             openAiOptionsMock.Object,
             TestLocalizer.Create<ApiMessages>());
 
@@ -193,8 +198,8 @@ public class DocumentServiceTests
         embeddingServiceMock.Setup(e => e.GetTokenCount(It.IsAny<string>()))
             .Returns(100);
 
-        embeddingServiceMock.Setup(e => e.GenerateAsync(It.IsAny<string>()))
-            .ReturnsAsync([0.1f, 0.2f, 0.3f]);
+        searchEmbeddingServiceMock.Setup(e => e.GetSearchEmbeddingAsync(searchText))
+            .ReturnsAsync((ApplicationResult<float[]>)new float[] { 0.1f, 0.2f, 0.3f });
 
         documentRepositoryMock.Setup(r => r.SearchAsync(searchText, searchLimit, searchMode, It.IsAny<float[]>()))
             .ReturnsAsync(

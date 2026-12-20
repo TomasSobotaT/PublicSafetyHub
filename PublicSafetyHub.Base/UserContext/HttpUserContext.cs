@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 
@@ -16,6 +17,12 @@ public class HttpUserContext(IHttpContextAccessor httpContextAccessor) : IHttpUs
     {
         var subject = HttpContext?.User.FindFirstValue("sub");
         return int.TryParse(subject, out var userId) ? userId : null;
+    }
+
+    public IPAddress GetClientIpAddress()
+    {
+        var address = HttpContext?.Connection.RemoteIpAddress;
+        return address?.IsIPv4MappedToIPv6 == true ? address.MapToIPv4() : address;
     }
 
     protected HttpContext GetHttpContext()

@@ -8,6 +8,8 @@ using PublicSafetyHub.AI.AIModels.ArticleSearch;
 using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Services;
+using PublicSafetyHub.Application.ApplicationModels;
+using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Application.UserContext;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
@@ -63,6 +65,10 @@ public sealed class ChatServiceTests : IDisposable
                 QueueLimit = 0
             }));
 
+        var aiLimitServiceMock = new Mock<IAiLimitService>();
+        aiLimitServiceMock.Setup(x => x.TryConsumeAiLimit(AiFeature.Chat))
+            .Returns(new AiLimitResult(AiLimitDecision.Allowed));
+
         chatService = new ChatService(
             searchAgentMock.Object,
             internalAgentMock.Object,
@@ -76,6 +82,7 @@ public sealed class ChatServiceTests : IDisposable
             chatMessageRepositoryMock.Object,
             chatAgentSessionRepositoryMock.Object,
             unitOfWorkMock.Object,
+            aiLimitServiceMock.Object,
             conversationRunLimiter,
             TestLocalizer.Create<ApiMessages>());
     }

@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Localization;
 using PublicSafetyHub.Localization.Client.Articles;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using PublicSafetyHub.Blazor.Helpers;
+using PublicSafetyHub.Blazor.Errors;
 using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 using PublicSafetyHub.Models.Articles;
@@ -42,7 +44,16 @@ public sealed class ArticlesService(HttpClient httpClient, IStringLocalizer<Arti
             url += $"&Filter.PublishedTo={ArticleListUrlHelper.FormatDate(publishedTo)}";
         }
 
-        var page = await httpClient.GetFromJsonAsync<ApiPagedResult<Article>>(url);
+        using var response = await httpClient.GetAsync(url);
+
+        if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests)
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            throw new ApiResponseException(response.StatusCode, ApiErrorHelper.GetMessage(body, localizer["List_LoadFailed"]));
+        }
+
+        response.EnsureSuccessStatusCode();
+        var page = await response.Content.ReadFromJsonAsync<ApiPagedResult<Article>>();
 
         return page ?? throw new JsonException(localizer["List_ResponseMissing"]);
     }

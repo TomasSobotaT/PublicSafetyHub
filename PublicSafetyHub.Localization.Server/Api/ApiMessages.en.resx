@@ -82,4 +82,16 @@
   <data name="Users_AccountChanged" xml:space="preserve">
     <value>The account has changed. Please retry the request.</value>
   </data>
+  <data name="AiLimit_Exceeded" xml:space="preserve">
+    <value>You have reached the hourly request limit. Please try again later.</value>
+  </data>
+  <data name="AiLimit_ExceededWithWait" xml:space="preserve">
+    <value>You have reached the hourly request limit. Please try again in {0} min.</value>
+  </data>
+  <data name="AiLimit_Forbidden" xml:space="preserve">
+    <value>This feature is unavailable to you.</value>
+  </data>
+  <data name="AiLimit_IdentityRequired" xml:space="preserve">
+    <value>We could not verify your identity for this request.</value>
+  </data>
 </root>

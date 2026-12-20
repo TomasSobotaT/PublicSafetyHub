@@ -19,6 +19,18 @@
   <data name="Category_Army" xml:space="preserve">
     <value>Armáda</value>
   </data>
+  <data name="Title_Home" xml:space="preserve">
+    <value>Státní složky – zprávy policie, hasičů a armády</value>
+  </data>
+  <data name="Title_Police" xml:space="preserve">
+    <value>Zprávy Policie ČR – Státní složky</value>
+  </data>
+  <data name="Title_Firefighters" xml:space="preserve">
+    <value>Zprávy hasičů – Státní složky</value>
+  </data>
+  <data name="Title_Army" xml:space="preserve">
+    <value>Zprávy Armády ČR – Státní složky</value>
+  </data>
   <data name="Heading_Latest" xml:space="preserve">
     <value>Nejnovější zprávy</value>
   </data>

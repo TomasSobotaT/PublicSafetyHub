@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using FluentValidation;
 using MailKit.Net.Imap;
 using MailKit.Net.Smtp;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Jobs;
@@ -57,6 +58,7 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration);
             services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
             services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
+            services.AddConfiguration<IAiLimitOptions, AiLimitOptions>(configuration);
             services.AddConfiguration<IEmailOptions, EmailOptions>(configuration);
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
@@ -72,6 +74,8 @@ public static class DependencyInjectionExtension
 
         private void RegisterLimiters()
         {
+            services.TryAddSingleton<IAiLimitCounterService, AiLimitCounterService>();
+
             services.TryAddSingleton<PartitionedRateLimiter<Guid>>(_ => PartitionedRateLimiter.Create<Guid, Guid>(
                 conversationId => RateLimitPartition.GetConcurrencyLimiter(conversationId, _ => new ConcurrencyLimiterOptions
                 {
@@ -99,6 +103,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IWebSessionService, WebSessionService>();
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
+            services.TryAddScoped<IAiLimitService, AiLimitService>();
             services.TryAddScoped<IChatMessageService, ChatMessageService>();
             services.TryAddScoped<IDocumentService, DocumentService>();
             services.TryAddScoped<ILogService, LogService>();
@@ -108,6 +113,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IPoliceArticleImportService, PoliceArticleImportService>();
             services.TryAddScoped<IFirefightersArticleImportService, FirefightersArticleImportService>();
             services.TryAddScoped<ITokenService, TokenService>();
+            services.TryAddScoped<ISearchEmbeddingService, SearchEmbeddingService>();
         }
 
         private void RegisterRepositories()
