@@ -6,5 +6,4 @@ public class AiSearchAndChatLimitOptions
 
     public int? ChatPerHour { get; set; }
 
-    public int? ChatPerDay { get; set; }
 }

@@ -73,6 +73,8 @@ public static class DependencyInjectionExtension
 
         private void RegisterLimiters()
         {
+            services.TryAddSingleton<IAiLimitCounterService, AiLimitCounterService>();
+
             services.TryAddSingleton<PartitionedRateLimiter<Guid>>(_ => PartitionedRateLimiter.Create<Guid, Guid>(
                 conversationId => RateLimitPartition.GetConcurrencyLimiter(conversationId, _ => new ConcurrencyLimiterOptions
                 {
@@ -100,6 +102,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IWebSessionService, WebSessionService>();
             services.TryAddScoped<IArticleService, ArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
+            services.TryAddScoped<IAiLimitService, AiLimitService>();
             services.TryAddScoped<IChatMessageService, ChatMessageService>();
             services.TryAddScoped<IDocumentService, DocumentService>();
             services.TryAddScoped<ILogService, LogService>();

@@ -24,6 +24,7 @@ public static class AuthServiceCollectionExtension
         public void AddAuthRegistration(IWebHostEnvironment environment)
         {
             var dataProtection = services.AddDataProtection();
+
             if (environment.IsProduction())
             {
                 var keysPath = Path.Combine(environment.ContentRootPath, "..", "private", "keys");
