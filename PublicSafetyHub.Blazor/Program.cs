@@ -6,10 +6,9 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
 builder.RootComponents.Add<App>("#app");
 
-builder.AddDependencyInjectionRegistration();
-builder.Services.AddAuthRegistration();
-builder.Services.AddLocalizationRegistration();
+builder.Services.AddDependencyInjectionRegistration(builder.HostEnvironment.BaseAddress);
 
 var host = builder.Build();
+
 await host.InitializeLocalizationAsync();
 await host.RunAsync();

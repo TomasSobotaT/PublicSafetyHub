@@ -14,7 +14,7 @@ using PublicSafetyHub.Models.Auth.Responses;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : IAuthService, IDisposable
+public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILanguageService languageService) : IAuthService, IDisposable
 {
     private const string AuthorizationPath = "connect/authorize";
     private const string WebClientId = "public-safety-hub-web";
@@ -47,7 +47,11 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime) : I
         var requestOptions = new
         {
             method = "POST",
-            headers = new Dictionary<string, string> { ["Content-Type"] = "application/x-www-form-urlencoded" },
+            headers = new Dictionary<string, string>
+            {
+                ["Content-Type"] = "application/x-www-form-urlencoded",
+                ["Accept-Language"] = languageService.Language
+            },
             body,
             mode = "same-origin",
             credentials = "same-origin",
