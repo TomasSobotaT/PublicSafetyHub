@@ -81,6 +81,16 @@
     }
 }
 
+.account-language {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .5rem 1rem;
+    border-block-end: 1px solid #d5d5df;
+    font-weight: 600;
+}
+
 .account-action {
     display: block;
     inline-size: 100%;

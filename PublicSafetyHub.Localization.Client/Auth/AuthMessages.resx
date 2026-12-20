@@ -7,4 +7,25 @@
   <data name="Login_Submit" xml:space="preserve">
     <value>Přihlásit se</value>
   </data>
+  <data name="Account_Menu" xml:space="preserve">
+    <value>Uživatelské menu</value>
+  </data>
+  <data name="Account_Label" xml:space="preserve">
+    <value>Uživatelský účet</value>
+  </data>
+  <data name="Account_Language" xml:space="preserve">
+    <value>Jazyk</value>
+  </data>
+  <data name="Account_English" xml:space="preserve">
+    <value>Angličtina</value>
+  </data>
+  <data name="Account_Logout" xml:space="preserve">
+    <value>Odhlásit se</value>
+  </data>
+  <data name="Account_Register" xml:space="preserve">
+    <value>Registrovat se</value>
+  </data>
+  <data name="Account_LogoutFailed" xml:space="preserve">
+    <value>Odhlášení se nepodařilo. Zkuste to znovu.</value>
+  </data>
 </root>
