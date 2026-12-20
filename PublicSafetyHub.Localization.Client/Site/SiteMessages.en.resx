@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Brand_Name" xml:space="preserve">
+    <value>Public Safety Hub</value>
+  </data>
+  <data name="Page_Title" xml:space="preserve">
+    <value>{0} | Public Safety Hub</value>
+  </data>
+  <data name="Footer_Description" xml:space="preserve">
+    <value>An independent overview of news from the Czech police, fire service and armed forces.</value>
+  </data>
+  <data name="Footer_Author" xml:space="preserve">
+    <value>Project author</value>
+  </data>
+  <data name="Link_NewTab" xml:space="preserve">
+    <value>(opens in a new tab or window)</value>
+  </data>
+  <data name="NotFound_Title" xml:space="preserve">
+    <value>Page not found</value>
+  </data>
+  <data name="NotFound_Home" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
+  <data name="Dialog_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Toast_Close" xml:space="preserve">
+    <value>Dismiss notification</value>
+  </data>
+</root>

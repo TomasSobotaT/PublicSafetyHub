@@ -28,4 +28,124 @@
   <data name="Account_LogoutFailed" xml:space="preserve">
     <value>Odhlášení se nepodařilo. Zkuste to znovu.</value>
   </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Přihlášení</value>
+  </data>
+  <data name="Login_Submitting" xml:space="preserve">
+    <value>Přihlašuji…</value>
+  </data>
+  <data name="Login_Failed" xml:space="preserve">
+    <value>Přihlášení se nepodařilo dokončit. Zkuste to znovu.</value>
+  </data>
+  <data name="Login_ConfirmationRequired" xml:space="preserve">
+    <value>Před přihlášením potvrďte svůj e-mail.</value>
+  </data>
+  <data name="Login_CallbackTitle" xml:space="preserve">
+    <value>Dokončení přihlášení</value>
+  </data>
+  <data name="Login_CallbackLoading" xml:space="preserve">
+    <value>Dokončuji přihlášení…</value>
+  </data>
+  <data name="Login_CallbackMissing" xml:space="preserve">
+    <value>Host nevrátil očekávanou návratovou adresu přihlášení.</value>
+  </data>
+  <data name="Login_AttemptExpired" xml:space="preserve">
+    <value>Přihlašovací pokus už neplatí. Přihlaste se znovu.</value>
+  </data>
+  <data name="Login_NotCompleted" xml:space="preserve">
+    <value>Přihlášení nebylo dokončeno. Zkuste to znovu.</value>
+  </data>
+  <data name="Login_SessionExpired" xml:space="preserve">
+    <value>Přihlášení vypršelo. Zkuste to znovu.</value>
+  </data>
+  <data name="Login_TransactionMissing" xml:space="preserve">
+    <value>Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.</value>
+  </data>
+  <data name="Login_TokenMissing" xml:space="preserve">
+    <value>Odpověď serveru neobsahuje access token s platnou dobou platnosti.</value>
+  </data>
+  <data name="Form_Email" xml:space="preserve">
+    <value>E-mail</value>
+  </data>
+  <data name="Form_Password" xml:space="preserve">
+    <value>Heslo</value>
+  </data>
+  <data name="Form_HidePassword" xml:space="preserve">
+    <value>Skrýt heslo</value>
+  </data>
+  <data name="Form_ShowPassword" xml:space="preserve">
+    <value>Zobrazit heslo</value>
+  </data>
+  <data name="Confirmation_Sending" xml:space="preserve">
+    <value>Odesílám žádost…</value>
+  </data>
+  <data name="Confirmation_Resend" xml:space="preserve">
+    <value>Poslat potvrzovací e-mail znovu</value>
+  </data>
+  <data name="Confirmation_Confirmed" xml:space="preserve">
+    <value>E-mail byl potvrzen. Můžete se přihlásit.</value>
+  </data>
+  <data name="Confirmation_LinkInvalid" xml:space="preserve">
+    <value>Potvrzovací odkaz je neplatný nebo vypršel.</value>
+  </data>
+  <data name="Confirmation_EmailRequired" xml:space="preserve">
+    <value>Zadejte e-mail, který jste použili při registraci.</value>
+  </data>
+  <data name="Confirmation_CheckInbox" xml:space="preserve">
+    <value>Pokud účet ještě čeká na potvrzení, zkontrolujte svou e-mailovou schránku.</value>
+  </data>
+  <data name="Confirmation_SendUnverified" xml:space="preserve">
+    <value>Odeslání potvrzovacího e-mailu se nepodařilo ověřit. Zkuste to později.</value>
+  </data>
+  <data name="Confirmation_SendFailed" xml:space="preserve">
+    <value>Odeslání potvrzovacího e-mailu se nepodařilo ověřit.</value>
+  </data>
+  <data name="Confirmation_ResendFailed" xml:space="preserve">
+    <value>Potvrzovací e-mail se nepodařilo vyžádat. Zkuste to znovu.</value>
+  </data>
+  <data name="Register_Title" xml:space="preserve">
+    <value>Registrace</value>
+  </data>
+  <data name="Register_EmailMayNotHaveArrived" xml:space="preserve">
+    <value>Účet je vytvořený. Potvrzovací e-mail se možná nepodařilo odeslat. Pokud nedorazí, vyžádejte si nový.</value>
+  </data>
+  <data name="Register_CheckInboxBeforeAddress" xml:space="preserve">
+    <value>Zkontrolujte schránku</value>
+  </data>
+  <data name="Register_CheckInboxAfterAddress" xml:space="preserve">
+    <value>a potvrďte adresu odkazem v e-mailu.</value>
+  </data>
+  <data name="Register_GoToLogin" xml:space="preserve">
+    <value>Přejít na přihlášení</value>
+  </data>
+  <data name="Register_PasswordHint" xml:space="preserve">
+    <value>Alespoň 12 znaků, malé a velké písmeno, číslice a speciální znak.</value>
+  </data>
+  <data name="Register_ConfirmPassword" xml:space="preserve">
+    <value>Potvrzení hesla</value>
+  </data>
+  <data name="Register_Submitting" xml:space="preserve">
+    <value>Vytvářím účet…</value>
+  </data>
+  <data name="Register_HasAccount" xml:space="preserve">
+    <value>Už mám účet</value>
+  </data>
+  <data name="Register_GeneratePassword" xml:space="preserve">
+    <value>Vygenerovat heslo</value>
+  </data>
+  <data name="Register_PasswordsMismatch" xml:space="preserve">
+    <value>Zadaná hesla se neshodují.</value>
+  </data>
+  <data name="Register_Created" xml:space="preserve">
+    <value>Účet je vytvořený. Potvrďte svůj e-mail.</value>
+  </data>
+  <data name="Register_EmailAlreadyRegistered" xml:space="preserve">
+    <value>Účet s tímto e-mailem už existuje.</value>
+  </data>
+  <data name="Register_Failed" xml:space="preserve">
+    <value>Registraci se nepodařilo dokončit. Zkuste to znovu.</value>
+  </data>
+  <data name="Request_Failed" xml:space="preserve">
+    <value>Došlo k chybě.</value>
+  </data>
 </root>

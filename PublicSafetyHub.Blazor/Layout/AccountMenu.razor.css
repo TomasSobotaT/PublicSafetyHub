@@ -59,10 +59,10 @@
     box-shadow: 0 .5rem 1.5rem #07153426;
 }
 
-@supports (position-area: block-end span-inline-start) {
+@supports (position-area: bottom span-left) {
     .account-panel {
         inset: auto;
-        position-area: block-end span-inline-start;
+        position-area: bottom span-left;
         justify-self: end;
         margin: .5rem 0 0;
     }

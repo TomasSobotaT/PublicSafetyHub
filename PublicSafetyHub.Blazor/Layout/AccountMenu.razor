@@ -1,13 +1,10 @@
-@using Microsoft.Extensions.Localization
+@inherits LocalizedComponent<AuthMessages>
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Services.Interfaces
-@using PublicSafetyHub.Localization.Client.Auth
-@implements IDisposable
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
 @inject IToastService ToastService
 @inject ILanguageService LanguageService
-@inject IStringLocalizer<AuthMessages> Localizer
 
 <div class="account-menu">
     <button class="account-toggle" type="button" aria-label="@Localizer["Account_Menu"].Value" popovertarget="account-menu-panel">
@@ -39,21 +36,6 @@
     private const string Czech = "cs-CZ";
     private const string English = "en-GB";
     private bool isLoggingOut;
-
-    protected override void OnInitialized()
-    {
-        LanguageService.LanguageChanged += OnLanguageChanged;
-    }
-
-    public void Dispose()
-    {
-        LanguageService.LanguageChanged -= OnLanguageChanged;
-    }
-
-    private void OnLanguageChanged()
-    {
-        _ = InvokeAsync(StateHasChanged);
-    }
 
     private Task ChangeLanguageAsync(bool useEnglish)
     {

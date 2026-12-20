@@ -1,3 +1,4 @@
+@inherits LocalizedComponent<ArticlesMessages>
 @page "/"
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Articles
@@ -5,8 +6,11 @@
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
+@inject IStringLocalizer<SiteMessages> siteLocalizer
 
-<ArticleList Heading="@currentCategory.Heading" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
+<PageTitle>@siteLocalizer["Brand_Name"]</PageTitle>
+
+<ArticleList Heading="@Localizer[currentCategory.HeadingKey].Value" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
              IsSearching="@(currentSearchText.Length != 0 || currentPublishedFrom.HasValue || currentPublishedTo.HasValue)"
              HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync" />
 

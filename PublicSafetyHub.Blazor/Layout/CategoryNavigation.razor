@@ -1,6 +1,7 @@
+@inherits LocalizedComponent<ArticlesMessages>
 @using PublicSafetyHub.Blazor.Helpers
 
-<nav class="category-navigation" aria-label="Kategorie článků">
+<nav class="category-navigation" aria-label="@Localizer["Category_Navigation"].Value">
     <ul class="category-list">
         @foreach (var categoryOption in ArticleCategoryHelper.Options)
         {
@@ -8,7 +9,7 @@
 
             <li>
                 <a class="category-link" href="@url"
-                   aria-current="@(SelectedCategory == categoryOption ? "page" : null)">@categoryOption.Label</a>
+                   aria-current="@(SelectedCategory == categoryOption ? "page" : null)">@Localizer[categoryOption.LabelKey]</a>
             </li>
         }
     </ul>

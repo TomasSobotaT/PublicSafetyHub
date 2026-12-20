@@ -1,3 +1,4 @@
+@inherits LocalizedComponent<SiteMessages>
 @using PublicSafetyHub.Blazor.Enums
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject IToastService ToastService
@@ -14,7 +15,7 @@
                 <span class="visually-hidden">@label</span>
                 <p>@message.Text</p>
             </div>
-            <button type="button" class="site-toast-close" aria-label="Zavřít oznámení" @onclick="ToastService.Dismiss">
+            <button type="button" class="site-toast-close" aria-label="@Localizer["Toast_Close"].Value" @onclick="ToastService.Dismiss">
                 <span aria-hidden="true">×</span>
             </button>
         </div>

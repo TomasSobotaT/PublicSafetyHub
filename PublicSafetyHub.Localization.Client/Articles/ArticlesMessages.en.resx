@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Category_Navigation" xml:space="preserve">
+    <value>Article categories</value>
+  </data>
+  <data name="Category_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Category_Police" xml:space="preserve">
+    <value>Police</value>
+  </data>
+  <data name="Category_Firefighters" xml:space="preserve">
+    <value>Fire service</value>
+  </data>
+  <data name="Category_Army" xml:space="preserve">
+    <value>Armed forces</value>
+  </data>
+  <data name="Heading_Latest" xml:space="preserve">
+    <value>Latest news</value>
+  </data>
+  <data name="Heading_Police" xml:space="preserve">
+    <value>Czech Police</value>
+  </data>
+  <data name="Heading_Firefighters" xml:space="preserve">
+    <value>Fire service</value>
+  </data>
+  <data name="Heading_Army" xml:space="preserve">
+    <value>Czech Armed Forces</value>
+  </data>
+  <data name="Card_DefaultCategory" xml:space="preserve">
+    <value>Article</value>
+  </data>
+  <data name="Card_ExternalLink" xml:space="preserve">
+    <value>(external source, opens in a new tab or window)</value>
+  </data>
+  <data name="Card_ReadLess" xml:space="preserve">
+    <value>Show less</value>
+  </data>
+  <data name="Card_ReadMore" xml:space="preserve">
+    <value>Read more</value>
+  </data>
+  <data name="List_Loading" xml:space="preserve">
+    <value>Loading articles…</value>
+  </data>
+  <data name="List_NoMatches" xml:space="preserve">
+    <value>No articles match the selected filters.</value>
+  </data>
+  <data name="List_Empty" xml:space="preserve">
+    <value>There are no articles yet.</value>
+  </data>
+  <data name="List_LoadFailed" xml:space="preserve">
+    <value>Couldn't load articles.</value>
+  </data>
+  <data name="List_LoadMoreFailed" xml:space="preserve">
+    <value>Couldn't load more articles.</value>
+  </data>
+  <data name="List_Retry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="List_LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="List_LoadingMore" xml:space="preserve">
+    <value>Loading more articles…</value>
+  </data>
+  <data name="List_ResponseMissing" xml:space="preserve">
+    <value>The API response does not contain a page of articles.</value>
+  </data>
+  <data name="Share_Label" xml:space="preserve">
+    <value>Share article</value>
+  </data>
+  <data name="Share_X" xml:space="preserve">
+    <value>Share on X</value>
+  </data>
+  <data name="Share_XAccessible" xml:space="preserve">
+    <value>Share article on X (opens in a new tab or window)</value>
+  </data>
+  <data name="Share_Telegram" xml:space="preserve">
+    <value>Share on Telegram</value>
+  </data>
+  <data name="Share_TelegramAccessible" xml:space="preserve">
+    <value>Share article on Telegram (opens in a new tab or window)</value>
+  </data>
+  <data name="Share_Facebook" xml:space="preserve">
+    <value>Share on Facebook</value>
+  </data>
+  <data name="Share_FacebookAccessible" xml:space="preserve">
+    <value>Share article on Facebook (opens in a new tab or window)</value>
+  </data>
+  <data name="Search_Label" xml:space="preserve">
+    <value>Search articles</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Search articles…</value>
+  </data>
+  <data name="Search_Submit" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Search_Filters" xml:space="preserve">
+    <value>Search filters</value>
+  </data>
+  <data name="Search_ActiveFilters" xml:space="preserve">
+    <value>Search filters (filter active)</value>
+  </data>
+  <data name="Search_Mode" xml:space="preserve">
+    <value>Search mode</value>
+  </data>
+  <data name="Search_FullText" xml:space="preserve">
+    <value>Full-text search</value>
+  </data>
+  <data name="Search_Semantic" xml:space="preserve">
+    <value>Semantic search</value>
+  </data>
+  <data name="Search_FullTextDescription" xml:space="preserve">
+    <value>Finds the words you enter in article titles and text.</value>
+  </data>
+  <data name="Search_SemanticDescription" xml:space="preserve">
+    <value>Searches by meaning and can find articles that use different words.</value>
+  </data>
+  <data name="Search_PublishedFrom" xml:space="preserve">
+    <value>Published from</value>
+  </data>
+  <data name="Search_PublishedTo" xml:space="preserve">
+    <value>Published to</value>
+  </data>
+  <data name="Search_InvalidDateRange" xml:space="preserve">
+    <value>The published-from date must be on or before the published-to date.</value>
+  </data>
+  <data name="Search_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Search_Clear" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Search_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+</root>

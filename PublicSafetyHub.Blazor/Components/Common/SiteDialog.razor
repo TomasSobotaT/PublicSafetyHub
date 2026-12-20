@@ -1,3 +1,4 @@
+@inherits LocalizedComponent<SiteMessages>
 @if (IsOpen)
 {
     <div class="site-dialog-backdrop" @onclick="CloseAsync" @onkeydown="HandleKeyDownAsync">
@@ -5,7 +6,7 @@
              tabindex="-1" @ref="dialogElement" @onclick:stopPropagation>
             <div class="site-dialog-header">
                 <h2 id="@titleId" class="site-dialog-title">@Title</h2>
-                <button type="button" class="site-dialog-close" aria-label="Zavřít" @onclick="CloseAsync">
+                <button type="button" class="site-dialog-close" aria-label="@Localizer["Dialog_Close"].Value" @onclick="CloseAsync">
                     <span aria-hidden="true">×</span>
                 </button>
             </div>

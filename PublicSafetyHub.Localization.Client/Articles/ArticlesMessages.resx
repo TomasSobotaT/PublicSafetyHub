@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Category_Navigation" xml:space="preserve">
+    <value>Kategorie článků</value>
+  </data>
+  <data name="Category_All" xml:space="preserve">
+    <value>Vše</value>
+  </data>
+  <data name="Category_Police" xml:space="preserve">
+    <value>Policie</value>
+  </data>
+  <data name="Category_Firefighters" xml:space="preserve">
+    <value>Hasiči</value>
+  </data>
+  <data name="Category_Army" xml:space="preserve">
+    <value>Armáda</value>
+  </data>
+  <data name="Heading_Latest" xml:space="preserve">
+    <value>Nejnovější zprávy</value>
+  </data>
+  <data name="Heading_Police" xml:space="preserve">
+    <value>Policie ČR</value>
+  </data>
+  <data name="Heading_Firefighters" xml:space="preserve">
+    <value>Hasiči</value>
+  </data>
+  <data name="Heading_Army" xml:space="preserve">
+    <value>Armáda ČR</value>
+  </data>
+  <data name="Card_DefaultCategory" xml:space="preserve">
+    <value>Článek</value>
+  </data>
+  <data name="Card_ExternalLink" xml:space="preserve">
+    <value>(externí zdroj, otevře se v nové kartě nebo okně)</value>
+  </data>
+  <data name="Card_ReadLess" xml:space="preserve">
+    <value>Méně</value>
+  </data>
+  <data name="Card_ReadMore" xml:space="preserve">
+    <value>Více</value>
+  </data>
+  <data name="List_Loading" xml:space="preserve">
+    <value>Načítám články…</value>
+  </data>
+  <data name="List_NoMatches" xml:space="preserve">
+    <value>Žádné články neodpovídají zvoleným filtrům.</value>
+  </data>
+  <data name="List_Empty" xml:space="preserve">
+    <value>Zatím tu nejsou žádné články.</value>
+  </data>
+  <data name="List_LoadFailed" xml:space="preserve">
+    <value>Články se nepodařilo načíst.</value>
+  </data>
+  <data name="List_LoadMoreFailed" xml:space="preserve">
+    <value>Další články se nepodařilo načíst.</value>
+  </data>
+  <data name="List_Retry" xml:space="preserve">
+    <value>Zkusit znovu</value>
+  </data>
+  <data name="List_LoadMore" xml:space="preserve">
+    <value>Načíst další</value>
+  </data>
+  <data name="List_LoadingMore" xml:space="preserve">
+    <value>Načítám další články…</value>
+  </data>
+  <data name="List_ResponseMissing" xml:space="preserve">
+    <value>Odpověď API neobsahuje stránku článků.</value>
+  </data>
+  <data name="Share_Label" xml:space="preserve">
+    <value>Sdílet článek</value>
+  </data>
+  <data name="Share_X" xml:space="preserve">
+    <value>Sdílet na síti X</value>
+  </data>
+  <data name="Share_XAccessible" xml:space="preserve">
+    <value>Sdílet článek na síti X (otevře se v nové kartě nebo okně)</value>
+  </data>
+  <data name="Share_Telegram" xml:space="preserve">
+    <value>Sdílet na Telegramu</value>
+  </data>
+  <data name="Share_TelegramAccessible" xml:space="preserve">
+    <value>Sdílet článek na Telegramu (otevře se v nové kartě nebo okně)</value>
+  </data>
+  <data name="Share_Facebook" xml:space="preserve">
+    <value>Sdílet na Facebooku</value>
+  </data>
+  <data name="Share_FacebookAccessible" xml:space="preserve">
+    <value>Sdílet článek na Facebooku (otevře se v nové kartě nebo okně)</value>
+  </data>
+  <data name="Search_Label" xml:space="preserve">
+    <value>Hledat v článcích</value>
+  </data>
+  <data name="Search_Placeholder" xml:space="preserve">
+    <value>Hledat v článcích…</value>
+  </data>
+  <data name="Search_Submit" xml:space="preserve">
+    <value>Spustit hledání</value>
+  </data>
+  <data name="Search_Filters" xml:space="preserve">
+    <value>Filtry hledání</value>
+  </data>
+  <data name="Search_ActiveFilters" xml:space="preserve">
+    <value>Filtry hledání (aktivní filtr)</value>
+  </data>
+  <data name="Search_Mode" xml:space="preserve">
+    <value>Režim hledání</value>
+  </data>
+  <data name="Search_FullText" xml:space="preserve">
+    <value>Fulltext</value>
+  </data>
+  <data name="Search_Semantic" xml:space="preserve">
+    <value>Sémantické</value>
+  </data>
+  <data name="Search_FullTextDescription" xml:space="preserve">
+    <value>Hledá zadaná slova v titulku a textu článku.</value>
+  </data>
+  <data name="Search_SemanticDescription" xml:space="preserve">
+    <value>Hledá podle významu. Může najít článek, který používá jiná slova.</value>
+  </data>
+  <data name="Search_PublishedFrom" xml:space="preserve">
+    <value>Publikováno od</value>
+  </data>
+  <data name="Search_PublishedTo" xml:space="preserve">
+    <value>Publikováno do</value>
+  </data>
+  <data name="Search_InvalidDateRange" xml:space="preserve">
+    <value>Datum „Publikováno od“ nesmí být pozdější než datum „Publikováno do“.</value>
+  </data>
+  <data name="Search_Apply" xml:space="preserve">
+    <value>Aplikovat</value>
+  </data>
+  <data name="Search_Clear" xml:space="preserve">
+    <value>Smazat filtry</value>
+  </data>
+  <data name="Search_Close" xml:space="preserve">
+    <value>Zavřít</value>
+  </data>
+</root>
