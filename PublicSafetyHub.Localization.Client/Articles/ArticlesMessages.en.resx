@@ -19,6 +19,18 @@
   <data name="Category_Army" xml:space="preserve">
     <value>Armed forces</value>
   </data>
+  <data name="Title_Home" xml:space="preserve">
+    <value>Public Safety Hub – Czech police, fire service and military news</value>
+  </data>
+  <data name="Title_Police" xml:space="preserve">
+    <value>Czech Police news – Public Safety Hub</value>
+  </data>
+  <data name="Title_Firefighters" xml:space="preserve">
+    <value>Czech fire service news – Public Safety Hub</value>
+  </data>
+  <data name="Title_Army" xml:space="preserve">
+    <value>Czech Armed Forces news – Public Safety Hub</value>
+  </data>
   <data name="Heading_Latest" xml:space="preserve">
     <value>Latest news</value>
   </data>

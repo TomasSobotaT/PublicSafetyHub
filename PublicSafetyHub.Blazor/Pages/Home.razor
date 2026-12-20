@@ -8,9 +8,8 @@
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
 @inject IToastService ToastService
-@inject IStringLocalizer<SiteMessages> siteLocalizer
 
-<PageTitle>@siteLocalizer["Brand_Name"]</PageTitle>
+<PageTitle>@Localizer[currentCategory.TitleKey]</PageTitle>
 
 <ArticleList Heading="@Localizer[currentCategory.HeadingKey].Value" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
              IsSearching="@(currentSearchText.Length != 0 || currentPublishedFrom.HasValue || currentPublishedTo.HasValue)"
