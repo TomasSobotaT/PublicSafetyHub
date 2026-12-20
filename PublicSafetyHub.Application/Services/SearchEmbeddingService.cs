@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using PublicSafetyHub.AI.Services.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
@@ -15,7 +16,7 @@ public sealed class SearchEmbeddingService(
     IEmbeddingService embeddingService,
     IOpenAiOptions openAiOptions,
     IAiLimitService aiLimitService,
-    IMemoryCache cache,
+    [FromKeyedServices(typeof(SearchEmbeddingService))] IMemoryCache cache,
     IStringLocalizer<ApiMessages> localizer)
     : ISearchEmbeddingService
 {

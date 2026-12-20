@@ -2,6 +2,7 @@ using System.Threading.RateLimiting;
 using FluentValidation;
 using MailKit.Net.Imap;
 using MailKit.Net.Smtp;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Jobs;
