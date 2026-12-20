@@ -24,6 +24,7 @@ public class ArticleService(
     IValidator<PaginationRequest> paginationRequestValidator,
     IValidator<ArticleFilter> articleFilterValidator,
     IEmbeddingService embeddingService,
+    ISearchEmbeddingService searchEmbeddingService,
     IOpenAiOptions openAiOptions, IStringLocalizer<ApiMessages> localizer) : IArticleService
 {
     public async Task<ApplicationResult<Article>> GetArticleByIdAsync(int id)
@@ -75,8 +76,13 @@ public class ArticleService(
                 return ResultHelper.Validation(localizer["Articles_SearchTooLong", EmbeddingConstants.MaxInputTokens]);
             }
 
-            var vector = await embeddingService.GenerateAsync(searchValue);
+            var embedding = await searchEmbeddingService.GetSearchEmbeddingAsync(searchValue);
+            if (!embedding.IsSuccess)
+            {
+                return embedding.Error;
+            }
 
+            var vector = embedding.Value;
             if (vector.All(value => value == 0))
             {
                 return ResultHelper.Unavailable(localizer["Articles_QueryEmbeddingFailed"]);

@@ -12,6 +12,7 @@ builder.Services.AddDatabase(builder.Configuration, builder.Environment);
 builder.Services.AddDependencyInjectionRegistration(builder.Configuration);
 builder.Services.AddHttpClientRegistration();
 builder.Services.AddAgents();
+builder.Services.AddMemoryCache(options => options.SizeLimit = 5000);
 builder.Services.AddAuthRegistration(builder.Environment);
 builder.Services.AddAiRegistration();
 builder.Services.AddOpenSearchRegistration();

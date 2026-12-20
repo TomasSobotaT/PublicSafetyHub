@@ -14,4 +14,5 @@ public static class ResultHelper
 
     public static ApplicationError Conflict(string message) => new(ErrorType.Conflict, message);
 
+    public static ApplicationError TooManyRequests(string message) => new(ErrorType.TooManyRequests, message);
 }

@@ -112,6 +112,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IPoliceArticleImportService, PoliceArticleImportService>();
             services.TryAddScoped<IFirefightersArticleImportService, FirefightersArticleImportService>();
             services.TryAddScoped<ITokenService, TokenService>();
+            services.TryAddScoped<ISearchEmbeddingService, SearchEmbeddingService>();
         }
 
         private void RegisterRepositories()

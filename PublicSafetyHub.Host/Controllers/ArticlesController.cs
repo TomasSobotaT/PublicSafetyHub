@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Filtering;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Models.Articles;
 
 namespace PublicSafetyHub.Host.Controllers;
@@ -25,7 +26,11 @@ public class ArticlesController(IArticleService articleService) : ControllerBase
     }
 
     [HttpGet]
+    [AnonymousUserIdentity]
     [ProducesResponseType<PagedResult<Article>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> GetArticlesAsync([FromQuery] FilteredRequest<ArticleFilter> filteredRequest)
     {

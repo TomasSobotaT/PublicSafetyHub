@@ -1,6 +1,8 @@
 using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services;
+using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Enums;
+using PublicSafetyHub.Localization.Server.Api;
 using Xunit;
 
 namespace PublicSafetyHub.Test.Unit.Services;
@@ -21,19 +23,19 @@ public class AiLimitCounterServiceTests
 
         Assert.True(status.IsAllowed);
         Assert.True(result.IsAllowed);
-        Assert.Null(result.RetryAfter);
     }
 
     [Fact]
-    public void EvaluateAiLimits_WhenRuleHasNoAvailableUnits_ReturnsLimitExceededWithRetryAfter()
+    public void EvaluateAiLimits_WhenRuleHasNoAvailableUnits_ReturnsLimitExceededWithWaitMessage()
     {
         AiLimitRule[] rules = [new("user:42", 0)];
 
         var result = aiLimitCounterService.EvaluateAiLimits(AiFeature.SemanticSearch, rules, consume: true);
 
         Assert.Equal(AiLimitDecision.LimitExceeded, result.Decision);
-        Assert.NotNull(result.RetryAfter);
-        Assert.InRange(result.RetryAfter.Value, TimeSpan.FromTicks(1), TimeSpan.FromHours(1));
+        var error = result.ToApplicationError(TestLocalizer.Create<ApiMessages>());
+        Assert.Equal(ErrorType.TooManyRequests, error.Type);
+        Assert.Matches(@"\b(?:[1-9]|[1-5][0-9]|60) min\.", error.Message);
     }
 
     [Fact]
