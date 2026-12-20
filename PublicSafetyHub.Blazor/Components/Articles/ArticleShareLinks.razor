@@ -1,9 +1,17 @@
 @inherits LocalizedComponent<ArticlesMessages>
+@using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Helpers
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject IJSRuntime JSRuntime
+@inject IToastService ToastService
 
 @if (canShare)
 {
     <div class="article-share" role="group" aria-label="@Localizer["Share_Label"].Value">
+        <button type="button" class="article-share-link article-share-button" @onclick="ShareAsync">
+            @Localizer["Share_Native"]
+        </button>
+
         <a class="article-share-link" href="@xShareUrl" target="_blank" rel="noopener noreferrer"
            title="@Localizer["Share_X"].Value" aria-label="@Localizer["Share_XAccessible"].Value">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
@@ -29,6 +37,7 @@
 
 @code {
     private bool canShare;
+    private string shareUrl;
     private string xShareUrl;
     private string telegramShareUrl;
     private string facebookShareUrl;
@@ -44,13 +53,15 @@
         if (!UrlHelper.TryCreateHttpUri(Url, out var targetUri))
         {
             canShare = false;
+            shareUrl = null;
             xShareUrl = null;
             telegramShareUrl = null;
             facebookShareUrl = null;
             return;
         }
 
-        var encodedUrl = Uri.EscapeDataString(targetUri.AbsoluteUri);
+        shareUrl = targetUri.AbsoluteUri;
+        var encodedUrl = Uri.EscapeDataString(shareUrl);
         var hasTitle = !string.IsNullOrWhiteSpace(Title);
         var encodedTitle = hasTitle ? Uri.EscapeDataString(Title.Trim()) : null;
 
@@ -64,5 +75,19 @@
 
         facebookShareUrl = $"https://www.facebook.com/sharer/sharer.php?u={encodedUrl}";
         canShare = true;
+    }
+
+    private async Task ShareAsync()
+    {
+        var result = await JSRuntime.InvokeAsync<string>("publicSafetyHubShare.article", Title?.Trim(), shareUrl);
+
+        if (result == "copied")
+        {
+            ToastService.ShowSuccess(Localizer["Share_Copied"]);
+        }
+        else if (result == "failed")
+        {
+            ToastService.ShowError(Localizer["Share_Failed"]);
+        }
     }
 }

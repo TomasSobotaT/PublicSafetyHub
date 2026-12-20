@@ -12,7 +12,32 @@
 
 <ArticleList Heading="@Localizer[currentCategory.HeadingKey].Value" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
              IsSearching="@(currentSearchText.Length != 0 || currentPublishedFrom.HasValue || currentPublishedTo.HasValue)"
-             HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync" />
+             HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync">
+    <Summary>
+        @if (HasActiveFilters)
+        {
+            <div class="article-filter-summary">
+                <div role="status" class="article-result-count">
+                    @if (totalCount is { } count)
+                    {
+                        @Localizer["List_ResultCount", count]
+                    }
+                </div>
+                <ul class="article-filter-list" aria-label="@Localizer["List_ActiveFilters"].Value">
+                    @foreach (var (label, href) in GetActiveFilters())
+                    {
+                        <li @key="href">
+                            <a class="article-filter-chip" href="@href" aria-label="@Localizer["List_RemoveFilter", label].Value">
+                                <span>@label</span>
+                                <span aria-hidden="true">×</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </Summary>
+</ArticleList>
 
 @code {
     private readonly List<Article> articles = [];
@@ -27,6 +52,10 @@
     private DateOnly? currentPublishedFrom;
     private DateOnly? currentPublishedTo;
     private int filterRevision;
+    private int? totalCount;
+
+    private bool HasActiveFilters => currentCategory.Slug is not null || currentSearchText.Length != 0 ||
+        currentPublishedFrom.HasValue || currentPublishedTo.HasValue;
 
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.CategoryParameterName)]
     private string CategorySlug { get; set; }
@@ -69,6 +98,7 @@
         articles.Clear();
         loadedArticleIds.Clear();
         nextPageNumber = 1;
+        totalCount = null;
         hasMoreArticles = true;
         isLoading = false;
 
@@ -110,6 +140,7 @@
                 }
             }
 
+            totalCount = page.TotalCount;
             hasMoreArticles = page.Items.Count > 0 && (long)page.PageNumber * page.PageSize < page.TotalCount;
             nextPageNumber++;
         }
@@ -126,6 +157,41 @@
             {
                 isLoading = false;
             }
+        }
+    }
+
+    private IEnumerable<(string Label, string Href)> GetActiveFilters()
+    {
+        // Odkaz bez daného filtru používá stejnou URL jako vyhledávací formulář.
+        if (currentCategory.Slug is not null)
+        {
+            yield return (Localizer[currentCategory.LabelKey].Value, ArticleListUrlHelper.BuildUrl(
+                ArticleCategoryHelper.GetCategoryFromSlug(null), currentSearchText, currentSearchMode, currentPublishedFrom, currentPublishedTo));
+        }
+
+        if (currentSearchText.Length != 0)
+        {
+            yield return (Localizer["List_SearchFilter", currentSearchText].Value, ArticleListUrlHelper.BuildUrl(
+                currentCategory, null, ArticleListUrlHelper.FullText, currentPublishedFrom, currentPublishedTo));
+        }
+
+        if (currentSearchMode != ArticleListUrlHelper.FullText)
+        {
+            var modeLabel = currentSearchMode == ArticleListUrlHelper.Semantic ? "Search_Semantic" : "List_HybridFilter";
+            yield return (Localizer[modeLabel].Value, ArticleListUrlHelper.BuildUrl(
+                currentCategory, currentSearchText, ArticleListUrlHelper.FullText, currentPublishedFrom, currentPublishedTo));
+        }
+
+        if (currentPublishedFrom is not null)
+        {
+            yield return (Localizer["List_FromFilter", currentPublishedFrom.Value].Value, ArticleListUrlHelper.BuildUrl(
+                currentCategory, currentSearchText, currentSearchMode, publishedTo: currentPublishedTo));
+        }
+
+        if (currentPublishedTo is not null)
+        {
+            yield return (Localizer["List_ToFilter", currentPublishedTo.Value].Value, ArticleListUrlHelper.BuildUrl(
+                currentCategory, currentSearchText, currentSearchMode, publishedFrom: currentPublishedFrom));
         }
     }
 }

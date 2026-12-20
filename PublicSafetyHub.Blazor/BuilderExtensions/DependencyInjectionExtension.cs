@@ -7,6 +7,8 @@ namespace PublicSafetyHub.Blazor.BuilderExtensions;
 
 public static class DependencyInjectionExtension
 {
+    public const string AuthenticatedApiClient = nameof(AuthenticatedApiClient);
+
     extension(IServiceCollection services)
     {
         public void AddDependencyInjectionRegistration(string baseAddress)
@@ -19,14 +21,17 @@ public static class DependencyInjectionExtension
 
         private void AddHttpClients(string baseAddress)
         {
-            services.AddScoped(provider =>
+            var apiBaseAddress = new Uri(baseAddress);
+
+            services.AddScoped(provider => new HttpClient(CreateLanguageHandler(provider)) { BaseAddress = apiBaseAddress });
+            services.AddKeyedScoped<HttpClient>(AuthenticatedApiClient, (provider, _) =>
             {
-                var languageHandler = new LanguageHandler(provider.GetRequiredService<ILanguageService>())
+                var bearerTokenHandler = new BearerTokenHandler(provider.GetRequiredService<IAuthService>(), apiBaseAddress)
                 {
-                    InnerHandler = new HttpClientHandler()
+                    InnerHandler = CreateLanguageHandler(provider)
                 };
 
-                return new HttpClient(languageHandler) { BaseAddress = new Uri(baseAddress) };
+                return new HttpClient(bearerTokenHandler) { BaseAddress = apiBaseAddress };
             });
         }
 
@@ -49,5 +54,13 @@ public static class DependencyInjectionExtension
             services.AddLocalization();
             services.AddScoped<ILanguageService, LanguageService>();
         }
+    }
+
+    private static LanguageHandler CreateLanguageHandler(IServiceProvider provider)
+    {
+        return new LanguageHandler(provider.GetRequiredService<ILanguageService>())
+        {
+            InnerHandler = new HttpClientHandler()
+        };
     }
 }

@@ -37,6 +37,13 @@ internal static class UrlHelper
         return false;
     }
 
+    public static bool IsSameOriginApiUri(Uri uri, Uri baseAddress)
+    {
+        return uri is { IsAbsoluteUri: true } &&
+            Uri.Compare(uri, baseAddress, UriComponents.SchemeAndServer, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) == 0 &&
+            uri.AbsolutePath.StartsWith("/api/", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsAbsoluteUrl(string url) => TryCreateAbsoluteUri(url, out _);
 
     public static bool IsHttpsUrl(string url) => TryCreateHttpsUri(url, out _);

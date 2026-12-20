@@ -139,4 +139,34 @@
   <data name="Search_Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="Share_Native" xml:space="preserve">
+    <value>Share</value>
+  </data>
+  <data name="Share_Copied" xml:space="preserve">
+    <value>Link copied.</value>
+  </data>
+  <data name="Share_Failed" xml:space="preserve">
+    <value>Could not share or copy the link.</value>
+  </data>
+  <data name="List_ResultCount" xml:space="preserve">
+    <value>Results found {0:N0}</value>
+  </data>
+  <data name="List_ActiveFilters" xml:space="preserve">
+    <value>Active filters</value>
+  </data>
+  <data name="List_RemoveFilter" xml:space="preserve">
+    <value>Remove filter {0}</value>
+  </data>
+  <data name="List_SearchFilter" xml:space="preserve">
+    <value>“{0}”</value>
+  </data>
+  <data name="List_HybridFilter" xml:space="preserve">
+    <value>Full-text and semantic search</value>
+  </data>
+  <data name="List_FromFilter" xml:space="preserve">
+    <value>From {0:d}</value>
+  </data>
+  <data name="List_ToFilter" xml:space="preserve">
+    <value>To {0:d}</value>
+  </data>
 </root>
