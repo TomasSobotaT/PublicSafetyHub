@@ -57,6 +57,7 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IArticleImportOptions, ArticleImportOptions>(configuration);
             services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
             services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
+            services.AddConfiguration<IAiLimitOptions, AiLimitOptions>(configuration);
             services.AddConfiguration<IEmailOptions, EmailOptions>(configuration);
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
