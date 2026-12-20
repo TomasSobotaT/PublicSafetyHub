@@ -139,4 +139,34 @@
   <data name="Search_Close" xml:space="preserve">
     <value>Zavřít</value>
   </data>
+  <data name="Share_Native" xml:space="preserve">
+    <value>Sdílet</value>
+  </data>
+  <data name="Share_Copied" xml:space="preserve">
+    <value>Odkaz zkopírován.</value>
+  </data>
+  <data name="Share_Failed" xml:space="preserve">
+    <value>Odkaz se nepodařilo sdílet ani zkopírovat.</value>
+  </data>
+  <data name="List_ResultCount" xml:space="preserve">
+    <value>Počet výsledků {0:N0}</value>
+  </data>
+  <data name="List_ActiveFilters" xml:space="preserve">
+    <value>Aktivní filtry</value>
+  </data>
+  <data name="List_RemoveFilter" xml:space="preserve">
+    <value>Odebrat filtr {0}</value>
+  </data>
+  <data name="List_SearchFilter" xml:space="preserve">
+    <value>„{0}“</value>
+  </data>
+  <data name="List_HybridFilter" xml:space="preserve">
+    <value>Fulltext i sémantické hledání</value>
+  </data>
+  <data name="List_FromFilter" xml:space="preserve">
+    <value>Od {0:d}</value>
+  </data>
+  <data name="List_ToFilter" xml:space="preserve">
+    <value>Do {0:d}</value>
+  </data>
 </root>

@@ -1,7 +1,18 @@
 .article-share {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: .125rem;
+}
+
+.article-share-link.article-share-button {
+    inline-size: auto;
+    padding-inline: .5rem;
+    margin-inline-end: .125rem;
+    background: var(--color-accent-surface);
+    color: var(--color-accent);
+    font: inherit;
+    font-weight: 600;
 }
 
 .article-share-link {

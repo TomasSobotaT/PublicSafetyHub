@@ -4,6 +4,7 @@
 
 <section class="articles-section" aria-labelledby="article-list-heading">
     <h1 id="article-list-heading" class="articles-heading">@Heading</h1>
+    @Summary
 
     @if (IsLoading && Articles.Count == 0)
     {
@@ -45,6 +46,9 @@
 @code {
     [Parameter, EditorRequired]
     public string Heading { get; set; }
+
+    [Parameter]
+    public RenderFragment Summary { get; set; }
 
     [Parameter, EditorRequired]
     public IReadOnlyList<Article> Articles { get; set; }
