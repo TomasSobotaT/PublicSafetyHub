@@ -9,3 +9,9 @@
     inset-block-start: 0;
     z-index: 1020;
 }
+
+main {
+    display: flex;
+    flex-direction: column;
+    min-block-size: calc(100dvh - var(--header-height, 4rem));
+}
