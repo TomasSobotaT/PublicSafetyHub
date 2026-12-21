@@ -16,21 +16,20 @@ builder.Services.AddMemoryCache();
 builder.Services.AddAuthRegistration(builder.Environment);
 builder.Services.AddAiRegistration();
 builder.Services.AddOpenSearchRegistration();
+builder.Services.AddHealthChecks();
 
 var app = builder.Build();
-
-app.UseRequestLocalization();
-app.UseExceptionHandler();
-app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
 }
 
+app.UseRequestLocalization();
+app.UseExceptionHandler();
+app.UseHttpsRedirection();
 app.UseBlazorFrameworkFiles();
 app.UseRouting();
-app.UseStaticFiles();
 app.UseRateLimiter();
 app.UseMiddleware<AuthorizationLoginMiddleware>();
 app.UseAuthentication();
@@ -38,6 +37,7 @@ app.UseAuthorization();
 app.UseMiddleware<AnonymousUserIdentityMiddleware>();
 app.UseOpenApi();
 app.MapControllers();
+app.MapHealthChecks("/health").ShortCircuit();
 app.MapStaticAssets().ShortCircuit();
 app.MapBlazor();
 
