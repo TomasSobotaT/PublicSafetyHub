@@ -16,5 +16,6 @@ public enum SiteIconName
     Close,
     Sparkles,
     ArrowUpRight,
-    ArrowUp
+    ArrowUp,
+    Cookie
 }

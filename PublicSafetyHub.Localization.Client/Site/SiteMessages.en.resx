@@ -31,4 +31,7 @@
   <data name="Toast_Close" xml:space="preserve">
     <value>Dismiss notification</value>
   </data>
+  <data name="Footer_CookieSettings" xml:space="preserve">
+    <value>Cookie settings</value>
+  </data>
 </root>

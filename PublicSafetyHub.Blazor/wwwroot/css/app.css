@@ -150,3 +150,7 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 3px;
 }
+
+html[data-cookie-banner-open="true"] .chat-widget .chat-trigger {
+    inset-block-end: calc(var(--cookie-banner-height, 0px) + 1rem);
+}

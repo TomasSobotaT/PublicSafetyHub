@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Používání cookies</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Nezbytné cookies a úložiště používáme pro fungování webu. Pouze s vaším souhlasem používáme Google Analytics k měření návštěvnosti a zlepšování webu. Své rozhodnutí můžete kdykoli změnit v patičce.</value>
+  </data>
+  <data name="Privacy_Summary" xml:space="preserve">
+    <value>Informace o soukromí a cookies</value>
+  </data>
+  <data name="Privacy_Text" xml:space="preserve">
+    <value>Nezbytné položky zajišťují chod webu, přihlášení, jazyk, barevný motiv a uložení vaší volby cookies. Analytické měření (Google Analytics 4) bude spuštěno výhradně po vašem souhlasu bez reklamních funkcí a bez odesílání vyhledávacích dotazů či citlivých stránek. Volbu ukládáme lokálně v prohlížeči po dobu 6 měsíců a můžete ji kdykoli změnit přes odkaz v patičce.</value>
+  </data>
+  <data name="Essential_Title" xml:space="preserve">
+    <value>Nezbytné</value>
+  </data>
+  <data name="Essential_Description" xml:space="preserve">
+    <value>Přihlášení, fungování webu, jazyk, motiv a zapamatování volby.</value>
+  </data>
+  <data name="Always_Active" xml:space="preserve">
+    <value>Vždy aktivní</value>
+  </data>
+  <data name="Analytics_Title" xml:space="preserve">
+    <value>Analytické</value>
+  </data>
+  <data name="Analytics_Description" xml:space="preserve">
+    <value>Google Analytics 4 – statistiky návštěvnosti bez reklamních cookies.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Nastavení cookies</value>
+  </data>
+  <data name="Settings_Back" xml:space="preserve">
+    <value>Základní nastavení</value>
+  </data>
+  <data name="Reject_Optional" xml:space="preserve">
+    <value>Pouze nezbytné</value>
+  </data>
+  <data name="Accept_All" xml:space="preserve">
+    <value>Přijmout vše</value>
+  </data>
+  <data name="Save_Preferences" xml:space="preserve">
+    <value>Uložit výběr</value>
+  </data>
+  <data name="Storage_Unavailable" xml:space="preserve">
+    <value>Váš prohlížeč neumožnil uložit volbu cookies. Analytické měření zůstává vypnuté; můžete to zkusit znovu.</value>
+  </data>
+</root>

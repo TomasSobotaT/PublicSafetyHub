@@ -40,6 +40,7 @@ public static class DependencyInjectionExtension
             services.AddScoped<IArticlesService, ArticlesService>();
             services.AddScoped<IChatService, ChatService>();
             services.AddScoped<IToastService, ToastService>();
+            services.AddScoped<ICookieConsentService, CookieConsentService>();
         }
 
         private void AddAuthRegistration()
