@@ -1,10 +1,11 @@
 @inherits LocalizedComponent<ChatMessages>
 @using Microsoft.JSInterop
+@implements IAsyncDisposable
 @inject IJSRuntime JsRuntime
 
 <dialog id="@Id"
+        @ref="dialogElement"
         class="chat-dialog"
-        open="@IsOpen"
         aria-labelledby="@titleId"
         @onkeydown="HandleKeyDownAsync">
     <header class="chat-header">
@@ -47,9 +48,13 @@
 
 @code {
     private readonly string titleId = $"chat-title-{Guid.NewGuid():N}";
+    private ElementReference dialogElement;
     private ElementReference closeButton;
     private ElementReference logElement;
+    private DotNetObjectReference<ChatDialog> dotNetRef;
+    private IJSObjectReference dialogHandle;
     private bool wasOpen;
+    private bool isDisposed;
 
     [Parameter, EditorRequired]
     public string Id { get; set; }
@@ -74,16 +79,18 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (IsOpen && !wasOpen)
+        if (firstRender)
         {
-            wasOpen = true;
-            await closeButton.FocusAsync();
+            dotNetRef = DotNetObjectReference.Create(this);
+            dialogHandle = await JsRuntime.InvokeAsync<IJSObjectReference>("publicSafetyHubChat.attachDialog", dialogElement, closeButton, dotNetRef);
         }
-        else if (!IsOpen && wasOpen)
-        {
-            wasOpen = false;
 
-            if (ReturnFocusElement.HasValue && !string.IsNullOrEmpty(ReturnFocusElement.Value.Id))
+        if (dialogHandle is not null && IsOpen != wasOpen)
+        {
+            wasOpen = IsOpen;
+            await dialogHandle.InvokeVoidAsync("setOpen", IsOpen);
+
+            if (!IsOpen && ReturnFocusElement.HasValue && !string.IsNullOrEmpty(ReturnFocusElement.Value.Id))
             {
                 await ReturnFocusElement.Value.FocusAsync();
             }
@@ -98,6 +105,38 @@
     public Task ScrollToBottomAsync()
     {
         return JsRuntime.InvokeVoidAsync("publicSafetyHubChat.scrollToBottom", logElement).AsTask();
+    }
+
+    [JSInvokable]
+    public Task CloseFromDialogAsync()
+    {
+        return IsOpen ? HandleCloseAsync() : Task.CompletedTask;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (isDisposed)
+        {
+            return;
+        }
+
+        isDisposed = true;
+
+        try
+        {
+            if (dialogHandle is not null)
+            {
+                await dialogHandle.InvokeVoidAsync("dispose");
+                await dialogHandle.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            dotNetRef?.Dispose();
+        }
     }
 
     private Task HandleCloseAsync()

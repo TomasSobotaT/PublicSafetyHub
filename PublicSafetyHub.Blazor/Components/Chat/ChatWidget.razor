@@ -21,6 +21,8 @@
         <SiteIcon Name="@(isOpen ? SiteIconName.ChevronDown : SiteIconName.ChatBubble)" Size="33" />
     </button>
 
+    <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">@statusAnnouncement</div>
+
     <ChatDialog @ref="chatDialog"
                 Id="@dialogId"
                 IsOpen="isOpen"
@@ -62,6 +64,7 @@
     private string draftQuestion;
     private string currentOwnerKey;
     private long activeOperationId;
+    private string statusAnnouncement;
     private bool isOpen;
     private bool isBusy;
     private bool pendingScrollToBottom;
@@ -103,6 +106,7 @@
         isBusy = false;
         conversationId = null;
         draftQuestion = null;
+        statusAnnouncement = null;
         items.Clear();
     }
 
@@ -131,6 +135,7 @@
         };
 
         items.Add(item);
+        statusAnnouncement = Localizer["Status_Searching"].Value;
         pendingScrollToBottom = true;
         return ExecuteAskAsync(item);
     }
@@ -146,6 +151,7 @@
         item.ErrorMessage = null;
         item.StatusText = Localizer["Status_Searching"].Value;
         item.State = ChatItemState.Pending;
+        statusAnnouncement = Localizer["Status_Searching"].Value;
 
         return ExecuteAskAsync(item);
     }
@@ -176,6 +182,7 @@
             item.IsQuestionTruncated = response.IsQuestionTruncated;
             item.StatusText = null;
             item.State = ChatItemState.Completed;
+            statusAnnouncement = Localizer["Status_AnswerReady"].Value;
             pendingScrollToBottom = nearBottom;
         }
         catch (ApiResponseException exception)
@@ -193,6 +200,7 @@
             item.StatusText = null;
             item.ErrorMessage = exception.Message;
             item.State = ChatItemState.Failed;
+            statusAnnouncement = exception.Message;
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException)
         {
@@ -204,6 +212,7 @@
             item.StatusText = null;
             item.ErrorMessage = Localizer["Error_RequestFailed"].Value;
             item.State = ChatItemState.Failed;
+            statusAnnouncement = item.ErrorMessage;
         }
         finally
         {

@@ -13,6 +13,121 @@
     }
 
     window.publicSafetyHubChat = {
+        attachDialog(dialog, closeButton, dotNetRef) {
+            if (!dialog) {
+                return null;
+            }
+
+            let isDialogOpen = false;
+            let previousBodyOverflow = null;
+
+            const applyViewportHeight = () => {
+                if (!isDialogOpen || !mobileQuery.matches || !window.visualViewport) {
+                    dialog.style.removeProperty("--chat-vv-height");
+                    return;
+                }
+
+                dialog.style.setProperty("--chat-vv-height", `${window.visualViewport.height}px`);
+            };
+
+            const unlockBodyScroll = () => {
+                if (previousBodyOverflow !== null) {
+                    document.body.style.overflow = previousBodyOverflow;
+                    previousBodyOverflow = null;
+                }
+            };
+
+            const lockBodyScroll = () => {
+                if (previousBodyOverflow === null) {
+                    previousBodyOverflow = document.body.style.overflow;
+                    document.body.style.overflow = "hidden";
+                }
+            };
+
+            const openDialog = (moveFocus) => {
+                const useModal = mobileQuery.matches;
+
+                if (dialog.open) {
+                    dialog.close();
+                }
+
+                if (useModal) {
+                    dialog.showModal();
+                    lockBodyScroll();
+                } else {
+                    dialog.show();
+                    unlockBodyScroll();
+                }
+
+                applyViewportHeight();
+
+                if (moveFocus) {
+                    if (useModal) {
+                        closeButton?.focus();
+                    } else {
+                        const textarea = dialog.querySelector("textarea");
+                        (textarea ?? closeButton)?.focus();
+                    }
+                }
+            };
+
+            const closeDialog = () => {
+                if (dialog.open) {
+                    dialog.close();
+                }
+
+                unlockBodyScroll();
+                dialog.style.removeProperty("--chat-vv-height");
+            };
+
+            const onCancel = (event) => {
+                event.preventDefault();
+                dotNetRef.invokeMethodAsync("CloseFromDialogAsync");
+            };
+
+            const onMediaChange = () => {
+                if (isDialogOpen) {
+                    openDialog(false);
+                }
+            };
+
+            dialog.addEventListener("cancel", onCancel);
+            mobileQuery.addEventListener("change", onMediaChange);
+
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener("resize", applyViewportHeight);
+                window.visualViewport.addEventListener("scroll", applyViewportHeight);
+            }
+
+            return {
+                setOpen(open) {
+                    if (open === isDialogOpen) {
+                        return;
+                    }
+
+                    isDialogOpen = open;
+
+                    if (open) {
+                        openDialog(true);
+                    } else {
+                        closeDialog();
+                    }
+                },
+
+                dispose() {
+                    dialog.removeEventListener("cancel", onCancel);
+                    mobileQuery.removeEventListener("change", onMediaChange);
+
+                    if (window.visualViewport) {
+                        window.visualViewport.removeEventListener("resize", applyViewportHeight);
+                        window.visualViewport.removeEventListener("scroll", applyViewportHeight);
+                    }
+
+                    closeDialog();
+                }
+            };
+        },
+
         attachComposer(textarea, dotNetRef) {
             if (!textarea) {
                 return null;
