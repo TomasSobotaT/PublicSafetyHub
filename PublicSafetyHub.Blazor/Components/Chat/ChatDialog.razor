@@ -1,0 +1,104 @@
+@inherits LocalizedComponent<ChatMessages>
+
+<dialog id="@Id"
+        class="chat-dialog"
+        open="@IsOpen"
+        aria-labelledby="@titleId"
+        @onkeydown="HandleKeyDownAsync">
+    <header class="chat-header">
+        <img class="chat-header-logo" src="images/system/Logo-light.svg" alt="" width="33" height="39" />
+
+        <div class="chat-header-titles">
+            <strong id="@titleId" class="chat-header-title">@Localizer["Header_Title"]</strong>
+            <span class="chat-header-subtitle">@Localizer["Header_Subtitle"]</span>
+        </div>
+
+        <button type="button"
+                class="chat-header-action"
+                title="@Localizer["Header_NewChat"].Value"
+                aria-label="@Localizer["Header_NewChat"].Value"
+                @onclick="HandleNewChatAsync">
+            <SiteIcon Name="SiteIconName.NewChat" Size="21" />
+        </button>
+
+        <button type="button"
+                class="chat-header-action"
+                @ref="closeButton"
+                title="@Localizer["Header_Close"].Value"
+                aria-label="@Localizer["Header_Close"].Value"
+                @onclick="HandleCloseAsync">
+            <SiteIcon Name="SiteIconName.Close" Size="21" />
+        </button>
+    </header>
+
+    <div class="chat-log" role="log" aria-label="@Localizer["Log_Label"].Value" tabindex="0">
+        @ChildContent
+    </div>
+
+    @if (FooterContent is not null)
+    {
+        <footer class="chat-footer">
+            @FooterContent
+        </footer>
+    }
+</dialog>
+
+@code {
+    private readonly string titleId = $"chat-title-{Guid.NewGuid():N}";
+    private ElementReference closeButton;
+    private bool wasOpen;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; }
+
+    [Parameter]
+    public bool IsOpen { get; set; }
+
+    [Parameter]
+    public ElementReference? ReturnFocusElement { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment FooterContent { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter]
+    public EventCallback OnNewChat { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (IsOpen && !wasOpen)
+        {
+            wasOpen = true;
+            await closeButton.FocusAsync();
+        }
+        else if (!IsOpen && wasOpen)
+        {
+            wasOpen = false;
+
+            if (ReturnFocusElement.HasValue && !string.IsNullOrEmpty(ReturnFocusElement.Value.Id))
+            {
+                await ReturnFocusElement.Value.FocusAsync();
+            }
+        }
+    }
+
+    private Task HandleCloseAsync()
+    {
+        return OnClose.InvokeAsync();
+    }
+
+    private Task HandleNewChatAsync()
+    {
+        return OnNewChat.InvokeAsync();
+    }
+
+    private Task HandleKeyDownAsync(KeyboardEventArgs args)
+    {
+        return args.Key == "Escape" && IsOpen ? HandleCloseAsync() : Task.CompletedTask;
+    }
+}

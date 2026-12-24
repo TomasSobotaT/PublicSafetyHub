@@ -21,10 +21,7 @@
             aria-expanded="@(isFilterOpen ? "true" : "false")"
             @ref="filterButtonElement"
             @onclick="OpenFilterDialog">
-        <svg class="filter-icon" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-            <path d="M2.75 4.25h14.5l-5.5 6.35v4.65l-3.5 1.75v-6.4L2.75 4.25Z"
-                  fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" />
-        </svg>
+        <SiteIcon Name="SiteIconName.Filter" Size="20" />
         @if (HasAppliedFilter)
         {
             <span class="filter-active-badge" aria-hidden="true">✓</span>
