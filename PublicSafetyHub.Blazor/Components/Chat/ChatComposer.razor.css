@@ -21,11 +21,13 @@
 .chat-composer-input {
     flex: 1;
     min-inline-size: 0;
+    min-block-size: 2.75rem;
     max-block-size: 7.25rem;
     padding: .625rem;
     border: 0;
     outline: none;
     resize: none;
+    overflow-y: hidden;
     background: transparent;
     color: var(--color-text);
     font-family: inherit;

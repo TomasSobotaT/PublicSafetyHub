@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Localization;
+using PublicSafetyHub.Blazor.BuilderExtensions;
 using PublicSafetyHub.Localization.Client.Articles;
 using System.Net;
 using System.Net.Http.Json;
@@ -11,7 +12,7 @@ using PublicSafetyHub.Models.Articles;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class ArticlesService(HttpClient httpClient, IStringLocalizer<ArticlesMessages> localizer) : IArticlesService
+public sealed class ArticlesService([FromKeyedServices(DependencyInjectionExtension.AuthenticatedApiClient)] HttpClient httpClient, IStringLocalizer<ArticlesMessages> localizer) : IArticlesService
 {
     public async Task<ApiPagedResult<Article>> GetArticlesAsync(
         int pageNumber,

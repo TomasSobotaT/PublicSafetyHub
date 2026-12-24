@@ -9,7 +9,16 @@
         }
 
         element.style.height = "auto";
-        element.style.height = `${Math.min(element.scrollHeight, maxComposerHeight)}px`;
+
+        if (element.scrollHeight === 0) {
+            element.style.removeProperty("height");
+            element.style.overflowY = "hidden";
+            return;
+        }
+
+        const height = Math.min(element.scrollHeight, maxComposerHeight);
+        element.style.height = `${height}px`;
+        element.style.overflowY = element.scrollHeight > maxComposerHeight ? "auto" : "hidden";
     }
 
     window.publicSafetyHubChat = {
@@ -60,6 +69,7 @@
                 }
 
                 applyViewportHeight();
+                resizeTextarea(dialog.querySelector("textarea"));
 
                 if (moveFocus) {
                     if (useModal) {
