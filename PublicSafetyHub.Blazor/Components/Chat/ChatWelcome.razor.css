@@ -1,0 +1,72 @@
+.chat-welcome {
+    margin-block: min(7vh, 3.75rem) auto;
+}
+
+.chat-welcome-icon {
+    color: var(--color-accent);
+}
+
+.chat-welcome-heading {
+    margin-block: .5625rem;
+    font-size: 1.4375rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -.0375rem;
+    color: var(--color-text);
+}
+
+.chat-welcome-description {
+    margin-block: 0 1.375rem;
+    font-size: .9375rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+}
+
+.chat-welcome-suggestions {
+    display: grid;
+    gap: .5625rem;
+}
+
+.chat-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: .8125rem .875rem;
+    border: 1px solid var(--color-border-option);
+    border-radius: .8125rem;
+    background: var(--color-surface);
+    color: var(--color-accent-strong);
+    font-size: .875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: start;
+}
+
+.chat-suggestion:enabled:hover {
+    border-color: var(--color-border-option-hover);
+    background: var(--color-surface-option-hover);
+}
+
+.chat-suggestion:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+.chat-suggestion:disabled {
+    opacity: .6;
+    cursor: default;
+}
+
+.chat-suggestion-arrow {
+    flex: none;
+    color: var(--color-accent);
+}
+
+@media (min-width: 601px) and (min-height: 501px) {
+    .chat-welcome {
+        margin-block: auto;
+    }
+}

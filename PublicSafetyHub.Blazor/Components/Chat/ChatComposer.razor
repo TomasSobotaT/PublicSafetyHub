@@ -1,0 +1,89 @@
+@inherits LocalizedComponent<ChatMessages>
+
+<div class="chat-composer">
+    <form class="chat-composer-form @(IsOverLimit ? "is-invalid" : null)"
+          @onsubmit="HandleSubmitAsync"
+          @onsubmit:preventDefault>
+        <label class="visually-hidden" for="@inputId">@Localizer["Input_Label"]</label>
+
+        <textarea id="@inputId"
+                  class="chat-composer-input"
+                  rows="1"
+                  placeholder="@Localizer["Input_Placeholder"].Value"
+                  disabled="@IsDisabled"
+                  aria-invalid="@(IsOverLimit ? "true" : null)"
+                  aria-describedby="@DescribedByIds"
+                  @bind:get="Value"
+                  @bind:set="HandleInputAsync"
+                  @bind:event="oninput"></textarea>
+
+        <button type="submit"
+                class="chat-composer-send"
+                disabled="@(!CanSubmit)"
+                title="@Localizer["Input_Send"].Value"
+                aria-label="@Localizer["Input_Send"].Value">
+            <SiteIcon Name="SiteIconName.ArrowUp" Size="21" />
+        </button>
+    </form>
+
+    @if (IsOverLimit || ShowCharacterCounter)
+    {
+        <div id="@validationId" class="chat-composer-status @(IsOverLimit ? "is-invalid" : null)" role="@(IsOverLimit ? "alert" : null)">
+            @if (IsOverLimit)
+            {
+                <span>@Localizer["Validation_QuestionTooLong", MaxQuestionLength]</span>
+            }
+            <span class="chat-composer-count">@Localizer["Input_CharacterCount", TrimmedLength, MaxQuestionLength]</span>
+        </div>
+    }
+
+    <p id="@disclaimerId" class="chat-composer-disclaimer">@Localizer["Input_Disclaimer"]</p>
+</div>
+
+@code {
+    public const int MaxQuestionLength = 1500;
+    private const int CounterWarningThreshold = 1350;
+
+    private readonly string inputId = $"chat-input-{Guid.NewGuid():N}";
+    private readonly string validationId = $"chat-input-validation-{Guid.NewGuid():N}";
+    private readonly string disclaimerId = $"chat-input-disclaimer-{Guid.NewGuid():N}";
+
+    [Parameter]
+    public string Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string> ValueChanged { get; set; }
+
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSubmit { get; set; }
+
+    private int TrimmedLength => string.IsNullOrWhiteSpace(Value) ? 0 : Value.Trim().Length;
+
+    private bool IsOverLimit => TrimmedLength > MaxQuestionLength;
+
+    private bool ShowCharacterCounter => TrimmedLength >= CounterWarningThreshold;
+
+    private bool CanSubmit => !IsDisabled && TrimmedLength > 0 && !IsOverLimit;
+
+    private string DescribedByIds => IsOverLimit || ShowCharacterCounter
+        ? $"{validationId} {disclaimerId}"
+        : disclaimerId;
+
+    private Task HandleInputAsync(string newValue)
+    {
+        return ValueChanged.InvokeAsync(newValue);
+    }
+
+    private Task HandleSubmitAsync()
+    {
+        if (!CanSubmit)
+        {
+            return Task.CompletedTask;
+        }
+
+        return OnSubmit.InvokeAsync(Value.Trim());
+    }
+}

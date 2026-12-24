@@ -15,12 +15,20 @@
                 IsOpen="isOpen"
                 ReturnFocusElement="triggerButton"
                 OnClose="CloseChat"
-                OnNewChat="StartNewChat" />
+                OnNewChat="StartNewChat">
+        <ChildContent>
+            <ChatWelcome OnSelectSuggestion="SelectSuggestion" />
+        </ChildContent>
+        <FooterContent>
+            <ChatComposer @bind-Value="draftQuestion" OnSubmit="SubmitQuestion" />
+        </FooterContent>
+    </ChatDialog>
 </div>
 
 @code {
     private readonly string dialogId = $"chat-dialog-{Guid.NewGuid():N}";
     private ElementReference triggerButton;
+    private string draftQuestion;
     private bool isOpen;
 
     private void ToggleChat()
@@ -35,5 +43,16 @@
 
     private void StartNewChat()
     {
+        draftQuestion = null;
+    }
+
+    private void SelectSuggestion(string question)
+    {
+        draftQuestion = question;
+    }
+
+    private void SubmitQuestion(string question)
+    {
+        draftQuestion = question;
     }
 }

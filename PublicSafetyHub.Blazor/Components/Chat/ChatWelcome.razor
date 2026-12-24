@@ -1,0 +1,47 @@
+@inherits LocalizedComponent<ChatMessages>
+
+<section class="chat-welcome">
+    <div class="chat-welcome-icon">
+        <SiteIcon Name="SiteIconName.Sparkles" Size="35" />
+    </div>
+
+    <h2 class="chat-welcome-heading">@Localizer["Welcome_Heading"]</h2>
+    <p class="chat-welcome-description">@Localizer["Welcome_Description"]</p>
+
+    <div class="chat-welcome-suggestions">
+        @foreach (var suggestionKey in suggestionKeys)
+        {
+            var question = Localizer[suggestionKey].Value;
+
+            <button type="button"
+                    class="chat-suggestion"
+                    disabled="@IsDisabled"
+                    @onclick="() => SelectSuggestionAsync(question)">
+                <span>@question</span>
+                <span class="chat-suggestion-arrow">
+                    <SiteIcon Name="SiteIconName.ArrowUpRight" Size="17" />
+                </span>
+            </button>
+        }
+    </div>
+</section>
+
+@code {
+    private static readonly string[] suggestionKeys =
+    [
+        "Welcome_SuggestionPolice",
+        "Welcome_SuggestionFirefighters",
+        "Welcome_SuggestionArmy"
+    ];
+
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSelectSuggestion { get; set; }
+
+    private Task SelectSuggestionAsync(string question)
+    {
+        return OnSelectSuggestion.InvokeAsync(question);
+    }
+}
