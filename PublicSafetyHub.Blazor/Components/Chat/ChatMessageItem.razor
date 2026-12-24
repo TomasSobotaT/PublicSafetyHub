@@ -30,6 +30,11 @@
             case ChatItemState.Streaming:
             case ChatItemState.Completed:
                 <div class="chat-answer-text">@Item.VisibleAnswer</div>
+
+                @if (Item.State == ChatItemState.Completed)
+                {
+                    <ChatSources Sources="Item.Sources" />
+                }
                 break;
 
             case ChatItemState.Failed:
