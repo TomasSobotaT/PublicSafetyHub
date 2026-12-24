@@ -25,7 +25,9 @@ public class ArticleService(
     IValidator<ArticleFilter> articleFilterValidator,
     IEmbeddingService embeddingService,
     ISearchEmbeddingService searchEmbeddingService,
-    IOpenAiOptions openAiOptions, IStringLocalizer<ApiMessages> localizer) : IArticleService
+    IOpenAiOptions openAiOptions,
+    IStringLocalizer<ApiMessages> localizer)
+    : IArticleService
 {
     public async Task<ApplicationResult<Article>> GetArticleByIdAsync(int id)
     {
@@ -38,6 +40,7 @@ public class ArticleService(
 
         var result = mapper.Map<Article>(article);
         RemoveInvalidUrls(result);
+
         return result;
     }
 
@@ -77,12 +80,14 @@ public class ArticleService(
             }
 
             var embedding = await searchEmbeddingService.GetSearchEmbeddingAsync(searchValue);
+
             if (!embedding.IsSuccess)
             {
                 return embedding.Error;
             }
 
             var vector = embedding.Value;
+
             if (vector.All(value => value == 0))
             {
                 return ResultHelper.Unavailable(localizer["Articles_QueryEmbeddingFailed"]);
