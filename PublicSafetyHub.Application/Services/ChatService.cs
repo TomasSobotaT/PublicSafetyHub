@@ -38,7 +38,8 @@ public class ChatService(
     IChatAgentSessionRepository chatAgentSessionRepository,
     IUnitOfWork unitOfWork,
     IAiLimitService aiLimitService,
-    PartitionedRateLimiter<Guid> conversationRunLimiter, IStringLocalizer<ApiMessages> localizer)
+    PartitionedRateLimiter<Guid> conversationRunLimiter,
+    IStringLocalizer<ApiMessages> localizer)
     : IChatService
 {
     public async Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest)

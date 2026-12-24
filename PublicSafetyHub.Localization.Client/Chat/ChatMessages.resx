@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Trigger_Open" xml:space="preserve">
+    <value>Otevřít AI chat</value>
+  </data>
+  <data name="Trigger_Hide" xml:space="preserve">
+    <value>Skrýt AI chat</value>
+  </data>
+  <data name="Header_Title" xml:space="preserve">
+    <value>AI asistent</value>
+  </data>
+  <data name="Header_Subtitle" xml:space="preserve">
+    <value>Státní složky</value>
+  </data>
+  <data name="Header_NewChat" xml:space="preserve">
+    <value>Nový chat</value>
+  </data>
+  <data name="Header_Close" xml:space="preserve">
+    <value>Zavřít chat</value>
+  </data>
+  <data name="Welcome_Heading" xml:space="preserve">
+    <value>Co vás zajímá?</value>
+  </data>
+  <data name="Welcome_Description" xml:space="preserve">
+    <value>Pomůžu vám najít odpovědi v článcích policie, hasičů a armády.</value>
+  </data>
+  <data name="Welcome_SuggestionPolice" xml:space="preserve">
+    <value>Jaké jsou nejnovější zprávy od policie?</value>
+  </data>
+  <data name="Welcome_SuggestionFirefighters" xml:space="preserve">
+    <value>O jakých zásazích informovali hasiči?</value>
+  </data>
+  <data name="Welcome_SuggestionArmy" xml:space="preserve">
+    <value>Co je nového v armádě?</value>
+  </data>
+  <data name="Log_Label" xml:space="preserve">
+    <value>Konverzace s AI asistentem</value>
+  </data>
+  <data name="Message_UserPrefix" xml:space="preserve">
+    <value>Vy:</value>
+  </data>
+  <data name="Message_AssistantPrefix" xml:space="preserve">
+    <value>AI asistent:</value>
+  </data>
+  <data name="Message_AssistantLabel" xml:space="preserve">
+    <value>AI asistent</value>
+  </data>
+  <data name="Message_TruncatedNotice" xml:space="preserve">
+    <value>Dotaz byl kvůli délce zkrácen.</value>
+  </data>
+  <data name="Status_Searching" xml:space="preserve">
+    <value>Hledám odpověď…</value>
+  </data>
+  <data name="Status_AnswerReady" xml:space="preserve">
+    <value>AI asistent odpověděl.</value>
+  </data>
+  <data name="Status_Canceled" xml:space="preserve">
+    <value>Dotaz byl zrušen.</value>
+  </data>
+  <data name="Action_Cancel" xml:space="preserve">
+    <value>Zrušit požadavek</value>
+  </data>
+  <data name="Action_RevealAll" xml:space="preserve">
+    <value>Zobrazit celé</value>
+  </data>
+  <data name="Action_Retry" xml:space="preserve">
+    <value>Zkusit znovu</value>
+  </data>
+  <data name="Sources_Single" xml:space="preserve">
+    <value>Zdroj</value>
+  </data>
+  <data name="Sources_Multiple" xml:space="preserve">
+    <value>Zdroje ({0})</value>
+  </data>
+  <data name="Sources_OpenArticle" xml:space="preserve">
+    <value>Otevřít článek</value>
+  </data>
+  <data name="Sources_ExternalLink" xml:space="preserve">
+    <value>(externí zdroj, otevře se v nové kartě nebo okně)</value>
+  </data>
+  <data name="Input_Label" xml:space="preserve">
+    <value>Otázka pro AI asistenta</value>
+  </data>
+  <data name="Input_Placeholder" xml:space="preserve">
+    <value>Napište otázku…</value>
+  </data>
+  <data name="Input_Send" xml:space="preserve">
+    <value>Odeslat otázku</value>
+  </data>
+  <data name="Input_CharacterCount" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="Input_Disclaimer" xml:space="preserve">
+    <value>AI se může mýlit. Ověřte si údaje ve zdrojích.</value>
+  </data>
+  <data name="Validation_QuestionRequired" xml:space="preserve">
+    <value>Zadejte prosím otázku.</value>
+  </data>
+  <data name="Validation_QuestionTooLong" xml:space="preserve">
+    <value>Otázka může mít nejvýše {0:N0} znaků.</value>
+  </data>
+  <data name="Error_RequestFailed" xml:space="preserve">
+    <value>Odpověď se nepodařilo načíst. Zkuste to prosím znovu.</value>
+  </data>
+  <data name="Error_ResponseMissing" xml:space="preserve">
+    <value>Odpověď API neobsahuje výsledek chatu.</value>
+  </data>
+  <data name="Error_Unauthorized" xml:space="preserve">
+    <value>Pro pokračování se prosím přihlaste.</value>
+  </data>
+  <data name="Error_ConversationReset" xml:space="preserve">
+    <value>Relace konverzace vypršela. Zkuste otázku odeslat znovu.</value>
+  </data>
+  <data name="Error_AlreadyProcessing" xml:space="preserve">
+    <value>Předchozí otázka se ještě zpracovává. Počkejte prosím na dokončení.</value>
+  </data>
+  <data name="Error_RateLimited" xml:space="preserve">
+    <value>Byl dosažen limit dotazů pro AI chat. Zkuste to prosím později.</value>
+  </data>
+  <data name="Error_RateLimitedRetryAfter" xml:space="preserve">
+    <value>Byl dosažen limit dotazů pro AI chat. Zkuste to prosím za {0} s.</value>
+  </data>
+  <data name="Error_ServiceUnavailable" xml:space="preserve">
+    <value>AI asistent je dočasně nedostupný. Zkuste to prosím za chvíli.</value>
+  </data>
+</root>

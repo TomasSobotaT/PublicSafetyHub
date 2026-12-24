@@ -1,0 +1,102 @@
+@inherits LocalizedComponent<ChatMessages>
+@using PublicSafetyHub.Blazor.Helpers
+@using PublicSafetyHub.Blazor.Models.Chat
+@using PublicSafetyHub.Models.Chat
+
+@if (validSources.Count > 0)
+{
+    <details class="chat-sources">
+        <summary class="chat-sources-summary">
+            <span class="chat-sources-heading">
+                @if (validSources.Count == 1)
+                {
+                    <span class="chat-sources-label">@Localizer["Sources_Single"]</span>
+                    <span class="chat-sources-single-title">@validSources[0].Title</span>
+                }
+                else
+                {
+                    <span class="chat-sources-label">@Localizer["Sources_Multiple", validSources.Count]</span>
+                }
+            </span>
+            <span class="chat-sources-chevron">
+                <SiteIcon Name="SiteIconName.ChevronDown" Size="18" />
+            </span>
+        </summary>
+
+        <ul class="chat-sources-list">
+            @foreach (var source in validSources)
+            {
+                <li class="chat-sources-item">
+                    @if (source.SafeUrl is not null)
+                    {
+                        <a class="chat-source-link"
+                           href="@source.SafeUrl"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            <span>@source.Title</span>
+                            <span class="visually-hidden"> @Localizer["Sources_ExternalLink"]</span>
+                            <span class="chat-source-link-icon">
+                                <SiteIcon Name="SiteIconName.ArrowUpRight" Size="14" />
+                            </span>
+                        </a>
+                    }
+                    else
+                    {
+                        <span class="chat-source-text">@source.Title</span>
+                    }
+                </li>
+            }
+        </ul>
+    </details>
+}
+
+@code {
+    private List<ChatSourceItem> validSources = [];
+
+    [Parameter]
+    public IReadOnlyList<ChatSource> Sources { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        validSources = BuildSourceItems(Sources);
+    }
+
+    private static List<ChatSourceItem> BuildSourceItems(IReadOnlyList<ChatSource> sources)
+    {
+        var result = new List<ChatSourceItem>();
+
+        if (sources is null || sources.Count == 0)
+        {
+            return result;
+        }
+
+        foreach (var source in sources)
+        {
+            if (source is null)
+            {
+                continue;
+            }
+
+            var hasValidUrl = UrlHelper.TryCreateHttpUri(source.Url?.Trim(), out var uri);
+            var title = source.Title?.Trim();
+
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                title = hasValidUrl ? uri.Host : null;
+            }
+
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                continue;
+            }
+
+            result.Add(new ChatSourceItem
+            {
+                Title = title,
+                SafeUrl = hasValidUrl ? uri.AbsoluteUri : null
+            });
+        }
+
+        return result;
+    }
+}

@@ -16,7 +16,36 @@ public static class ApiResponseExtensions
             var responseBody = await response.Content.ReadAsStringAsync();
             var message = ApiErrorHelper.GetMessage(responseBody, fallbackMessage);
             var code = ApiErrorHelper.GetCode(responseBody);
-            throw new ApiResponseException(response.StatusCode, message, code);
+            var retryAfterSeconds = response.GetRetryAfterSeconds();
+
+            throw new ApiResponseException(response.StatusCode, message, code, retryAfterSeconds);
+        }
+
+        public int? GetRetryAfterSeconds()
+        {
+            var retryAfter = response.Headers.RetryAfter;
+
+            if (retryAfter is null)
+            {
+                return null;
+            }
+
+            var delta = retryAfter.Delta;
+
+            if (delta.HasValue)
+            {
+                return Math.Max(1, (int)Math.Ceiling(delta.Value.TotalSeconds));
+            }
+
+            var retryDate = retryAfter.Date;
+
+            if (retryDate.HasValue)
+            {
+                var remainingSeconds = (retryDate.Value - DateTimeOffset.UtcNow).TotalSeconds;
+                return remainingSeconds > 0 ? (int)Math.Ceiling(remainingSeconds) : 1;
+            }
+
+            return null;
         }
     }
 }

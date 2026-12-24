@@ -1,0 +1,269 @@
+@inherits LocalizedComponent<ChatMessages>
+@using System.Net
+@using System.Security.Claims
+@using System.Text.Json
+@using PublicSafetyHub.Blazor.Errors
+@using PublicSafetyHub.Blazor.Models
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@using PublicSafetyHub.Models.Chat
+@implements IDisposable
+@inject IChatService ChatService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<div class="chat-widget">
+    <button type="button"
+            class="chat-trigger"
+            @ref="triggerButton"
+            aria-controls="@dialogId"
+            aria-expanded="@(isOpen ? "true" : "false")"
+            aria-label="@(isOpen ? Localizer["Trigger_Hide"].Value : Localizer["Trigger_Open"].Value)"
+            @onclick="ToggleChat">
+        <SiteIcon Name="@(isOpen ? SiteIconName.ChevronDown : SiteIconName.ChatBubble)" Size="33" />
+    </button>
+
+    <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">@statusAnnouncement</div>
+
+    <ChatDialog @ref="chatDialog"
+                Id="@dialogId"
+                IsOpen="isOpen"
+                ReturnFocusElement="triggerButton"
+                OnClose="CloseChat"
+                OnNewChat="StartNewChat">
+        <ChildContent>
+            @if (items.Count == 0)
+            {
+                <ChatWelcome IsDisabled="isBusy" OnSelectSuggestion="SubmitQuestionAsync" />
+            }
+            else
+            {
+                <div class="chat-messages">
+                    @foreach (var item in items)
+                    {
+                        <ChatMessageItem @key="item.Id"
+                                         Item="item"
+                                         IsBusy="isBusy"
+                                         OnRetry="() => RetryItemAsync(item)" />
+                    }
+                </div>
+            }
+        </ChildContent>
+        <FooterContent>
+            <ChatComposer @bind-Value="draftQuestion"
+                          IsDisabled="isBusy"
+                          OnSubmit="SubmitQuestionAsync" />
+        </FooterContent>
+    </ChatDialog>
+</div>
+
+@code {
+    private readonly string dialogId = $"chat-dialog-{Guid.NewGuid():N}";
+    private readonly List<ChatItem> items = [];
+    private ElementReference triggerButton;
+    private ChatDialog chatDialog;
+    private Guid? conversationId;
+    private string draftQuestion;
+    private string currentOwnerKey;
+    private long activeOperationId;
+    private string statusAnnouncement;
+    private bool isOpen;
+    private bool isBusy;
+    private bool pendingScrollToBottom;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        currentOwnerKey = GetOwnerKey(authenticationState.User);
+        AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (pendingScrollToBottom && isOpen && chatDialog is not null)
+        {
+            pendingScrollToBottom = false;
+            await chatDialog.ScrollToBottomAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        AuthenticationStateProvider.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+
+    private void ToggleChat()
+    {
+        isOpen = !isOpen;
+    }
+
+    private void CloseChat()
+    {
+        isOpen = false;
+    }
+
+    private void StartNewChat()
+    {
+        activeOperationId++;
+        isBusy = false;
+        conversationId = null;
+        draftQuestion = null;
+        statusAnnouncement = null;
+        items.Clear();
+    }
+
+    private Task SubmitQuestionAsync(string rawQuestion)
+    {
+        if (isBusy)
+        {
+            return Task.CompletedTask;
+        }
+
+        var question = rawQuestion?.Trim();
+
+        if (string.IsNullOrWhiteSpace(question) || question.Length > ChatComposer.MaxQuestionLength)
+        {
+            return Task.CompletedTask;
+        }
+
+        isBusy = true;
+        draftQuestion = null;
+
+        var item = new ChatItem
+        {
+            Question = question,
+            State = ChatItemState.Pending,
+            StatusText = Localizer["Status_Searching"].Value
+        };
+
+        items.Add(item);
+        statusAnnouncement = Localizer["Status_Searching"].Value;
+        pendingScrollToBottom = true;
+        return ExecuteAskAsync(item);
+    }
+
+    private Task RetryItemAsync(ChatItem item)
+    {
+        if (isBusy || item is null || item.State != ChatItemState.Failed)
+        {
+            return Task.CompletedTask;
+        }
+
+        isBusy = true;
+        item.ErrorMessage = null;
+        item.StatusText = Localizer["Status_Searching"].Value;
+        item.State = ChatItemState.Pending;
+        statusAnnouncement = Localizer["Status_Searching"].Value;
+
+        return ExecuteAskAsync(item);
+    }
+
+    private async Task ExecuteAskAsync(ChatItem item)
+    {
+        var operationId = ++activeOperationId;
+
+        try
+        {
+            var response = await ChatService.AskAsync(new ChatRequest
+            {
+                ConversationId = conversationId,
+                Question = item.Question
+            });
+
+            if (operationId != activeOperationId)
+            {
+                return;
+            }
+
+            var nearBottom = !isOpen || chatDialog is null || await chatDialog.IsNearBottomAsync();
+
+            conversationId = response.ConversationId;
+            item.FullAnswer = response.Answer;
+            item.VisibleAnswer = response.Answer;
+            item.Sources = response.Sources ?? [];
+            item.IsQuestionTruncated = response.IsQuestionTruncated;
+            item.StatusText = null;
+            item.State = ChatItemState.Completed;
+            statusAnnouncement = Localizer["Status_AnswerReady"].Value;
+            pendingScrollToBottom = nearBottom;
+        }
+        catch (ApiResponseException exception)
+        {
+            if (operationId != activeOperationId)
+            {
+                return;
+            }
+
+            if (exception.StatusCode == HttpStatusCode.NotFound)
+            {
+                conversationId = null;
+            }
+
+            item.StatusText = null;
+            item.ErrorMessage = exception.Message;
+            item.State = ChatItemState.Failed;
+            statusAnnouncement = exception.Message;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException)
+        {
+            if (operationId != activeOperationId)
+            {
+                return;
+            }
+
+            item.StatusText = null;
+            item.ErrorMessage = Localizer["Error_RequestFailed"].Value;
+            item.State = ChatItemState.Failed;
+            statusAnnouncement = item.ErrorMessage;
+        }
+        finally
+        {
+            if (operationId == activeOperationId)
+            {
+                isBusy = false;
+            }
+        }
+    }
+
+    private void OnAuthenticationStateChanged(Task<AuthenticationState> authenticationStateTask)
+    {
+        _ = HandleAuthenticationStateChangedAsync(authenticationStateTask);
+    }
+
+    private async Task HandleAuthenticationStateChangedAsync(Task<AuthenticationState> authenticationStateTask)
+    {
+        try
+        {
+            var authenticationState = await authenticationStateTask;
+            var newOwnerKey = GetOwnerKey(authenticationState.User);
+
+            if (string.Equals(newOwnerKey, currentOwnerKey, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            await InvokeAsync(() =>
+            {
+                currentOwnerKey = newOwnerKey;
+                activeOperationId++;
+                isBusy = false;
+                conversationId = null;
+                items.Clear();
+                StateHasChanged();
+            });
+        }
+        catch
+        {
+
+        }
+    }
+
+    private static string GetOwnerKey(ClaimsPrincipal user)
+    {
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            return "anonymous";
+        }
+
+        var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return string.IsNullOrWhiteSpace(userId) ? "authenticated" : $"user:{userId}";
+    }
+}

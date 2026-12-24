@@ -1,0 +1,71 @@
+@inherits LocalizedComponent<ChatMessages>
+@using PublicSafetyHub.Blazor.Models
+
+<article class="chat-item">
+    <div class="chat-question">
+        <span class="visually-hidden">@Localizer["Message_UserPrefix"] </span>@Item.Question
+    </div>
+
+    @if (Item.IsQuestionTruncated)
+    {
+        <p class="chat-truncated-notice">@Localizer["Message_TruncatedNotice"]</p>
+    }
+
+    <div class="chat-answer" aria-busy="@(IsGenerating ? "true" : "false")">
+        <div class="chat-answer-author">
+            <SiteIcon Name="SiteIconName.Sparkles" Size="18" />
+            <span class="visually-hidden">@Localizer["Message_AssistantPrefix"]</span>
+            <span aria-hidden="true">@Localizer["Message_AssistantLabel"]</span>
+        </div>
+
+        @switch (Item.State)
+        {
+            case ChatItemState.Pending:
+                <div class="chat-answer-status">
+                    <span class="chat-status-dot" aria-hidden="true"></span>
+                    <span>@(Item.StatusText ?? Localizer["Status_Searching"].Value)</span>
+                </div>
+                break;
+
+            case ChatItemState.Streaming:
+            case ChatItemState.Completed:
+                <div class="chat-answer-text">@Item.VisibleAnswer</div>
+
+                @if (Item.State == ChatItemState.Completed)
+                {
+                    <ChatSources Sources="Item.Sources" />
+                }
+                break;
+
+            case ChatItemState.Failed:
+                <div class="chat-answer-error" role="alert">
+                    <p class="chat-error-message">@Item.ErrorMessage</p>
+                    <button type="button"
+                            class="chat-retry-button"
+                            disabled="@IsBusy"
+                            @onclick="HandleRetryAsync">
+                        @Localizer["Action_Retry"]
+                    </button>
+                </div>
+                break;
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public ChatItem Item { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback OnRetry { get; set; }
+
+    private bool IsGenerating => Item.State is ChatItemState.Pending or ChatItemState.Streaming;
+
+    private Task HandleRetryAsync()
+    {
+        return OnRetry.InvokeAsync();
+    }
+}

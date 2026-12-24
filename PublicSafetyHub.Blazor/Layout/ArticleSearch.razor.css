@@ -89,10 +89,6 @@
     outline-offset: 3px;
 }
 
-.filter-icon {
-    display: block;
-}
-
 .filter-active-badge {
     position: absolute;
     inset-block-start: -.3125rem;

@@ -9,5 +9,6 @@ public class OpenAiOptions : IOpenAiOptions
     [Required]
     public string EmbeddingModel { get; set; }
 
+    [Required]
     public string ChatModel { get; set; }
 }
