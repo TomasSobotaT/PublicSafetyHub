@@ -38,6 +38,7 @@ public static class DependencyInjectionExtension
         private void AddServices()
         {
             services.AddScoped<IArticlesService, ArticlesService>();
+            services.AddScoped<IChatService, ChatService>();
             services.AddScoped<IToastService, ToastService>();
         }
 
