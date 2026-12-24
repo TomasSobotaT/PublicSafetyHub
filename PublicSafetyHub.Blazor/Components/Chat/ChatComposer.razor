@@ -1,4 +1,7 @@
 @inherits LocalizedComponent<ChatMessages>
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JsRuntime
 
 <div class="chat-composer">
     <form class="chat-composer-form @(IsOverLimit ? "is-invalid" : null)"
@@ -7,6 +10,7 @@
         <label class="visually-hidden" for="@inputId">@Localizer["Input_Label"]</label>
 
         <textarea id="@inputId"
+                  @ref="textareaElement"
                   class="chat-composer-input"
                   rows="1"
                   placeholder="@Localizer["Input_Placeholder"].Value"
@@ -48,6 +52,12 @@
     private readonly string validationId = $"chat-input-validation-{Guid.NewGuid():N}";
     private readonly string disclaimerId = $"chat-input-disclaimer-{Guid.NewGuid():N}";
 
+    private ElementReference textareaElement;
+    private DotNetObjectReference<ChatComposer> dotNetRef;
+    private IJSObjectReference composerHandle;
+    private string previousValue;
+    private bool isDisposed;
+
     [Parameter]
     public string Value { get; set; }
 
@@ -71,6 +81,57 @@
     private string DescribedByIds => IsOverLimit || ShowCharacterCounter
         ? $"{validationId} {disclaimerId}"
         : disclaimerId;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetRef = DotNetObjectReference.Create(this);
+            composerHandle = await JsRuntime.InvokeAsync<IJSObjectReference>("publicSafetyHubChat.attachComposer", textareaElement, dotNetRef);
+            previousValue = Value;
+
+            return;
+        }
+
+        if (!string.Equals(previousValue, Value, StringComparison.Ordinal))
+        {
+            previousValue = Value;
+            await JsRuntime.InvokeVoidAsync("publicSafetyHubChat.resizeComposer", textareaElement);
+        }
+    }
+
+    [JSInvokable]
+    public Task SubmitFromKeyboardAsync()
+    {
+        return HandleSubmitAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (isDisposed)
+        {
+            return;
+        }
+
+        isDisposed = true;
+
+        try
+        {
+            if (composerHandle is not null)
+            {
+                await composerHandle.InvokeVoidAsync("dispose");
+                await composerHandle.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException)
+        {
+            
+        }
+        finally
+        {
+            dotNetRef?.Dispose();
+        }
+    }
 
     private Task HandleInputAsync(string newValue)
     {

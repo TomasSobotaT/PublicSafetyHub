@@ -21,7 +21,8 @@
         <SiteIcon Name="@(isOpen ? SiteIconName.ChevronDown : SiteIconName.ChatBubble)" Size="33" />
     </button>
 
-    <ChatDialog Id="@dialogId"
+    <ChatDialog @ref="chatDialog"
+                Id="@dialogId"
                 IsOpen="isOpen"
                 ReturnFocusElement="triggerButton"
                 OnClose="CloseChat"
@@ -56,18 +57,29 @@
     private readonly string dialogId = $"chat-dialog-{Guid.NewGuid():N}";
     private readonly List<ChatItem> items = [];
     private ElementReference triggerButton;
+    private ChatDialog chatDialog;
     private Guid? conversationId;
     private string draftQuestion;
     private string currentOwnerKey;
     private long activeOperationId;
     private bool isOpen;
     private bool isBusy;
+    private bool pendingScrollToBottom;
 
     protected override async Task OnInitializedAsync()
     {
         var authenticationState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         currentOwnerKey = GetOwnerKey(authenticationState.User);
         AuthenticationStateProvider.AuthenticationStateChanged += OnAuthenticationStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (pendingScrollToBottom && isOpen && chatDialog is not null)
+        {
+            pendingScrollToBottom = false;
+            await chatDialog.ScrollToBottomAsync();
+        }
     }
 
     public void Dispose()
@@ -119,6 +131,7 @@
         };
 
         items.Add(item);
+        pendingScrollToBottom = true;
         return ExecuteAskAsync(item);
     }
 
@@ -154,6 +167,8 @@
                 return;
             }
 
+            var nearBottom = !isOpen || chatDialog is null || await chatDialog.IsNearBottomAsync();
+
             conversationId = response.ConversationId;
             item.FullAnswer = response.Answer;
             item.VisibleAnswer = response.Answer;
@@ -161,6 +176,7 @@
             item.IsQuestionTruncated = response.IsQuestionTruncated;
             item.StatusText = null;
             item.State = ChatItemState.Completed;
+            pendingScrollToBottom = nearBottom;
         }
         catch (ApiResponseException exception)
         {

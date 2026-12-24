@@ -1,4 +1,6 @@
 @inherits LocalizedComponent<ChatMessages>
+@using Microsoft.JSInterop
+@inject IJSRuntime JsRuntime
 
 <dialog id="@Id"
         class="chat-dialog"
@@ -31,7 +33,7 @@
         </button>
     </header>
 
-    <div class="chat-log" role="log" aria-label="@Localizer["Log_Label"].Value" tabindex="0">
+    <div class="chat-log" @ref="logElement" role="log" aria-label="@Localizer["Log_Label"].Value" tabindex="0">
         @ChildContent
     </div>
 
@@ -46,6 +48,7 @@
 @code {
     private readonly string titleId = $"chat-title-{Guid.NewGuid():N}";
     private ElementReference closeButton;
+    private ElementReference logElement;
     private bool wasOpen;
 
     [Parameter, EditorRequired]
@@ -85,6 +88,16 @@
                 await ReturnFocusElement.Value.FocusAsync();
             }
         }
+    }
+
+    public Task<bool> IsNearBottomAsync()
+    {
+        return JsRuntime.InvokeAsync<bool>("publicSafetyHubChat.isNearBottom", logElement, 50).AsTask();
+    }
+
+    public Task ScrollToBottomAsync()
+    {
+        return JsRuntime.InvokeVoidAsync("publicSafetyHubChat.scrollToBottom", logElement).AsTask();
     }
 
     private Task HandleCloseAsync()
