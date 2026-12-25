@@ -1,22 +1,23 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
-using OpenIddict.Validation.AspNetCore;
 using OpenIddict.Abstractions;
+using OpenIddict.Validation.AspNetCore;
+using PublicSafetyHub.Application.Services;
+using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Context;
-using PublicSafetyHub.Host.Middlewares;
 using PublicSafetyHub.Host.Auth;
-using PublicSafetyHub.Application.Services;
-using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Host.Middlewares;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -26,6 +27,19 @@ public static class AuthServiceCollectionExtension
     {
         public void AddAuthRegistration(IWebHostEnvironment environment)
         {
+            services.AddDataProtectionConfiguration(environment);
+            services.AddIdentityConfiguration();
+            services.AddAuthenticationAndExternalProviders();
+            services.AddOpenIddictConfiguration();
+
+            services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
+            services.AddTransient<AuthorizationLoginMiddleware>();
+
+            services.AddAuthRateLimiter();
+        }
+
+        private void AddDataProtectionConfiguration(IWebHostEnvironment environment)
+        {
             var dataProtection = services.AddDataProtection();
 
             if (environment.IsProduction())
@@ -33,7 +47,10 @@ public static class AuthServiceCollectionExtension
                 var keysPath = Path.Combine(environment.ContentRootPath, "..", "private", "keys");
                 dataProtection.SetApplicationName("PublicSafetyHub").PersistKeysToFileSystem(new DirectoryInfo(keysPath));
             }
+        }
 
+        private void AddIdentityConfiguration()
+        {
             services.AddIdentityCore<UserEntity>(options =>
             {
                 options.User.RequireUniqueEmail = true;
@@ -51,20 +68,25 @@ public static class AuthServiceCollectionExtension
             .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<PublicSafetyHubDbContext>();
+        }
 
+        private void AddAuthenticationAndExternalProviders()
+        {
             var authenticationBuilder = services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
-            authenticationBuilder.AddExternalCookie()
-                .Configure(options =>
-                {
-                    options.Cookie.HttpOnly = true;
-                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-                    options.Cookie.SameSite = SameSiteMode.Lax;
-                    options.Cookie.Path = "/";
-                    options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
-                    options.SlidingExpiration = false;
-                });
+            services.AddAuthorization(options => options.AddPolicy("ApiAccess", policy =>
+            {
+                policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+                policy.RequireAuthenticatedUser();
+                policy.RequireAssertion(context => context.User.HasScope(AuthConstants.ApiScope));
+            }));
 
+            authenticationBuilder.AddExternalIdentityCookie();
+            services.AddGoogleOpenIdConnect(authenticationBuilder);
+        }
+
+        private void AddGoogleOpenIdConnect(AuthenticationBuilder authenticationBuilder)
+        {
             authenticationBuilder.AddOpenIdConnect("Google", _ => { });
 
             services.AddOptions<OpenIdConnectOptions>("Google")
@@ -84,14 +106,10 @@ public static class AuthServiceCollectionExtension
                     options.Scope.Add("openid");
                     options.Scope.Add("email");
                 });
+        }
 
-            services.AddAuthorization(options => options.AddPolicy("ApiAccess", policy =>
-            {
-                policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
-                policy.RequireAuthenticatedUser();
-                policy.RequireAssertion(context => context.User.HasScope(AuthConstants.ApiScope));
-            }));
-
+        private void AddOpenIddictConfiguration()
+        {
             services.AddOpenIddict()
                 .AddServer(options =>
                 {
@@ -164,10 +182,10 @@ public static class AuthServiceCollectionExtension
                     serverOptions.AccessTokenLifetime = TimeSpan.FromMinutes(authOptions.AccessTokenMinutes);
                     serverOptions.RefreshTokenLifetime = TimeSpan.FromDays(authOptions.RefreshTokenDays);
                 });
+        }
 
-            services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
-            services.AddTransient<AuthorizationLoginMiddleware>();
-
+        private void AddAuthRateLimiter()
+        {
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -196,6 +214,23 @@ public static class AuthServiceCollectionExtension
                     }, options: null, contentType: "application/problem+json");
                 };
             });
+        }
+    }
+
+    extension(AuthenticationBuilder authenticationBuilder)
+    {
+        private void AddExternalIdentityCookie()
+        {
+            authenticationBuilder.AddExternalCookie()
+                .Configure(options =>
+                {
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.Path = "/";
+                    options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                    options.SlidingExpiration = false;
+                });
         }
     }
 }

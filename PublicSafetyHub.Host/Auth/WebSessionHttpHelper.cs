@@ -6,7 +6,6 @@ internal static class WebSessionHttpHelper
     private const string VersionedCookieName = "__Secure-PublicSafetyHub-WebSession-v1.0";
     private const string SessionPath = "/api/v1/auth/web";
     private const string VersionedSessionPath = "/api/v1.0/auth/web";
-
     public const string RefreshPath = SessionPath + "/refresh";
     public const string VersionedRefreshPath = VersionedSessionPath + "/refresh";
     public const string TokenProtectionPurpose = "PublicSafetyHub.WebSession.RefreshToken";
@@ -27,7 +26,6 @@ internal static class WebSessionHttpHelper
 
     public static void AppendSessionCookie(HttpResponse response, string sessionId, DateTimeOffset expiresAt)
     {
-        // Prohlížeč posílá cookie jen pod její cestou. Obě varianty URL přitom patří k jedné relaci.
         response.Cookies.Append(CookieName, sessionId, CreateSessionCookieOptions(SessionPath, expiresAt));
         response.Cookies.Append(VersionedCookieName, sessionId, CreateSessionCookieOptions(VersionedSessionPath, expiresAt));
     }
