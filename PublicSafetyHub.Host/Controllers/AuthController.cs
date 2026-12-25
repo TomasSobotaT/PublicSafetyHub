@@ -9,6 +9,7 @@ using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Host.Extensions;
 using PublicSafetyHub.Models.Auth.Requests;
@@ -32,9 +33,9 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [ProducesResponseType(StatusCodes.Status302Found)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public IActionResult PrepareAuthorization()
+    public async Task<IActionResult> PrepareAuthorizationAsync()
     {
-        var result = authService.PrepareAuthorization();
+        var result = await authService.PrepareAuthorizationAsync();
         return result.ToOpenIddictActionResult();
     }
 
@@ -100,10 +101,19 @@ public class AuthController(IAuthService authService, ITokenService tokenService
 
         var callbackResult = await authService.HandleExternalCallbackAsync(callback.Value.TransactionId, callback.Value.Flow, callback.Value.Provider, callback.Value.ProviderKey, callback.Value.Email, callback.Value.EmailVerified, callback.Value.HostedDomain);
 
+        if (callbackResult == ExternalCallbackResult.ReadyToAuthorize)
+        {
+            return LocalRedirect($"/connect/authorize?resume={callback.Value.Flow}");
+        }
+
         externalAuthTransactionService.TryRemoveTransaction(callback.Value.TransactionId, callback.Value.Flow);
         await ExternalAuthHttpHelper.ClearExternalAuthStateAsync(HttpContext, externalAuthTransactionService);
 
-        return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+        var errorCode = callbackResult == ExternalCallbackResult.InvalidTransaction
+            ? ExternalAuthConstants.ExpiredError
+            : ExternalAuthConstants.FailedError;
+
+        return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(errorCode));
     }
 
     [AllowAnonymous]

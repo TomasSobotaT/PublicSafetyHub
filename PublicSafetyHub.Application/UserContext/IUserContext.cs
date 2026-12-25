@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using OpenIddict.Abstractions;
+using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.UserContext;
 using PublicSafetyHub.Core.Enums;
@@ -17,6 +18,8 @@ public interface IUserContext : IHttpUserContext
     OpenIddictRequest GetTokenRequest();
 
     AuthorizationLoginSubmission GetAuthorizationSubmission();
+
+    ExternalAuthorizationResult GetExternalAuthorizationResult();
 
     Task<ClaimsPrincipal> GetTokenPrincipalAsync();
 }

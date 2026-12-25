@@ -9,7 +9,7 @@ namespace PublicSafetyHub.Application.Services.Interfaces;
 
 public interface IAuthService
 {
-    ApplicationResult<AuthorizationFlowResult> PrepareAuthorization();
+    Task<ApplicationResult<AuthorizationFlowResult>> PrepareAuthorizationAsync();
 
     ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider);
 

@@ -43,14 +43,24 @@ public class AuthService(
     IStringLocalizer<AuthMessages> localizer)
     : IAuthService
 {
-    public ApplicationResult<AuthorizationFlowResult> PrepareAuthorization()
+    public async Task<ApplicationResult<AuthorizationFlowResult>> PrepareAuthorizationAsync()
     {
         var request = httpUserContext.GetTokenRequest();
         var validation = ValidateAuthorizationRequest(request);
 
-        return validation is not null
-            ? validation
-            : CreateAuthorizationTransaction(request);
+        if (validation is not null)
+        {
+            return validation;
+        }
+
+        var externalResult = httpUserContext.GetExternalAuthorizationResult();
+
+        if (externalResult is null)
+        {
+            return CreateAuthorizationTransaction(request);
+        }
+
+        return await ResumeExternalAuthorizationAsync(externalResult, request);
     }
 
     public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
@@ -230,6 +240,41 @@ public class AuthService(
             return ResultHelper.Forbidden(localizer["Login_ConfirmationRequired"], EmailConfirmationStatus.RequiredErrorCode);
         }
 
+        var principal = await CreateAuthorizedPrincipalAsync(user, clientId, scopes);
+
+        return principal;
+    }
+
+    private async Task<ApplicationResult<AuthorizationFlowResult>> ResumeExternalAuthorizationAsync(ExternalAuthorizationResult externalResult, OpenIddictRequest request)
+    {
+        var user = await userRepository.GetAsync(externalResult.UserId);
+
+        if (user is null || user.IsDeleted || user.IsBlocked || !user.EmailConfirmed || await userManager.IsLockedOutAsync(user))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account is not available for sign-in.");
+        }
+
+        var currentSecurityStamp = await userManager.GetSecurityStampAsync(user);
+
+        if (!string.Equals(currentSecurityStamp, externalResult.SecurityStamp, StringComparison.Ordinal))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account security state changed.");
+        }
+
+        var logins = await userManager.GetLoginsAsync(user);
+
+        if (!logins.Any(login => string.Equals(login.LoginProvider, externalResult.Provider, StringComparison.Ordinal)))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The external login is no longer linked.");
+        }
+
+        var principal = await CreateAuthorizedPrincipalAsync(user, request.ClientId, request.GetScopes());
+
+        return AuthorizationFlowResult.Success(principal);
+    }
+
+    private async Task<ClaimsPrincipal> CreateAuthorizedPrincipalAsync(UserEntity user, string clientId, IEnumerable<string> scopes)
+    {
         var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");
         var applicationId = await applicationManager.GetIdAsync(client);
         var grantedScopes = scopes.ToImmutableArray();
