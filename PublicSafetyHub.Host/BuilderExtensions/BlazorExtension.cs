@@ -6,7 +6,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Core.Helpers;
-using PublicSafetyHub.Host.Extensions;
 using PublicSafetyHub.Localization.Client.Articles;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
@@ -34,9 +33,6 @@ public static class BlazorExtension
             Func<HttpContext, Task<IResult>> renderKnownPage = context => RenderPageAsync(context, StatusCodes.Status200OK);
             Func<HttpContext, Task<IResult>> renderMissingPage = context => RenderPageAsync(context, StatusCodes.Status404NotFound);
 
-            app.MapMethods(LegacyBlazorUrls.Login, pageMethods, renderKnownPage).ExcludeFromDescription();
-            app.MapMethods(LegacyBlazorUrls.Register, pageMethods, renderKnownPage).ExcludeFromDescription();
-
             var clientRoutes = typeof(Blazor.App).Assembly.ExportedTypes
                 .Where(type => typeof(IComponent).IsAssignableFrom(type))
                 .SelectMany(type => type.GetCustomAttributes<RouteAttribute>(inherit: false));
@@ -53,11 +49,6 @@ public static class BlazorExtension
 
             async Task<IResult> RenderPageAsync(HttpContext context, int statusCode)
             {
-                if (statusCode == StatusCodes.Status200OK && LegacyBlazorUrls.GetRedirectPath(context.Request) is string redirectPath)
-                {
-                    return Results.LocalRedirect(redirectPath, permanent: true);
-                }
-
                 var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
 
                 if (!index.Exists)

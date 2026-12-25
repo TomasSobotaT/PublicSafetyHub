@@ -275,7 +275,7 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 
 ### B. Přihlášení přes Google
 
-- [ ] **5. Zahájit přesměrování.** Přidat anonymní `POST /api/v1/auth/external/start` a mapování na `Challenge` v Hostu. Application převezme původní transakci a připraví `tx`. Ověřit odmítnutí cizího originu, duplicitních polí, neznámého poskytovatele, `returnUrl` a opakovaného použití ID.
+- [x] **5. Zahájit přesměrování.** Přidat anonymní `POST /api/v1/auth/external/start` a mapování na `Challenge` v Hostu. Application převezme původní transakci a připraví `tx`. Ověřit odmítnutí cizího originu, duplicitních polí, neznámého poskytovatele, `returnUrl` a opakovaného použití ID.
 - [ ] **6. Zpracovat návrat a zrušení.** Zapojit anonymní `GET /api/v1/auth/external/callback`, kontrolu cookie, `flow`, schématu a externího klíče. Obsloužit `OnAccessDenied` a `OnRemoteFailure`. Do zapojení dalších kroků pokus bezpečně ukončit. Ověřit, že chyba ani zrušení nevytvoří účet, kód ani webovou relaci.
 - [ ] **7. Vyhledat místní účet.** V [serverové AuthService](../PublicSafetyHub.Application/Services/AuthService.cs) rozlišit aktivní vazbu, nedostupný účet a neznámou identitu. Do `IUserRepository` a [UserRepository](../PublicSafetyHub.Data/Repositories/UserRepository.cs) doplnit kontrolu obsazenosti vazby včetně smazaných účtů. Ověřit, že shodný e-mail nemůže sám vybrat účet pro přihlášení.
 - [ ] **8. Obnovit autorizaci.** Doplnit větev `resume` v middleware a předání výsledku do `AuthService` přes `IUserContext`. Sdílet s přihlášením heslem sestavení místního principalu a vytvoření autorizace. Ověřit, že běžný GET vrací JSON, pouze ověřené pokračování vydá kód a změna stampu či opakovaný návrat ho zablokuje.

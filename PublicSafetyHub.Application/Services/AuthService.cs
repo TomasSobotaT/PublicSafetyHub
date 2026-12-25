@@ -7,12 +7,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using OpenIddict.Abstractions;
+using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
-using PublicSafetyHub.Base.OpenIddictAuth;
-using PublicSafetyHub.Core.Entities;
-using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Application.UserContext;
+using PublicSafetyHub.Base.OpenIddictAuth;
+using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
+using PublicSafetyHub.Core.Entities;
+using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
@@ -34,6 +36,7 @@ public class AuthService(
     IValidator<DeleteUserRequest> deleteUserRequestValidator,
     IAuthOptions authOptions,
     IAuthTransactionService authTransactionService,
+    IExternalAuthTransactionService externalAuthTransactionService,
     IEmailService emailService,
     IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
     PartitionedRateLimiter<int> emailConfirmationRateLimiter,
@@ -48,6 +51,28 @@ public class AuthService(
         return validation is not null
             ? validation
             : CreateAuthorizationTransaction(request);
+    }
+
+    public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
+    {
+        if (provider != "Google")
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        if (!authTransactionService.TryConsumeTransaction(transactionId, out var originalRequest))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var ticket = externalAuthTransactionService.CreateTransaction(originalRequest, AuthTransactionPurpose.ExternalLogin, provider);
+
+        if (ticket is null)
+        {
+            return ResultHelper.Unavailable(localizer["Authorization_Unavailable"]);
+        }
+
+        return ticket;
     }
 
     public async Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync()

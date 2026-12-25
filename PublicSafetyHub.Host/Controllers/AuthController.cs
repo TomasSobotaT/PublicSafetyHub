@@ -8,10 +8,11 @@ using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Blazor.Helpers;
+using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Host.Auth;
+using PublicSafetyHub.Host.Extensions;
 using PublicSafetyHub.Models.Auth.Requests;
 using PublicSafetyHub.Models.Auth.Responses;
-using PublicSafetyHub.Host.Extensions;
 
 namespace PublicSafetyHub.Host.Controllers;
 
@@ -22,7 +23,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [EnableRateLimiting("Auth")]
 [ProducesResponseType(StatusCodes.Status200OK)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions, IWebSessionService webSessionService) : ControllerBase
+public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions, IGoogleAuthOptions googleAuthOptions, IWebSessionService webSessionService) : ControllerBase
 {
     [AllowAnonymous]
     [ApiVersionNeutral]
@@ -50,6 +51,37 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     {
         var result = await authService.AuthorizeAsync();
         return result.ToOpenIddictActionResult();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("external/start")]
+    [Consumes("application/x-www-form-urlencoded")]
+    [RequestSizeLimit(16384)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> StartExternalLoginAsync()
+    {
+        var startRequest = await ExternalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request, authOptions.Issuer, googleAuthOptions);
+
+        if (!startRequest.IsSuccess)
+        {
+            return startRequest.ToActionResult();
+        }
+
+        var (transactionId, provider) = startRequest.Value;
+        var result = authService.StartExternalLogin(transactionId, provider);
+
+        if (!result.IsSuccess)
+        {
+            return result.ToActionResult();
+        }
+
+        var authenticationProperties = ExternalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
+
+        return Challenge(authenticationProperties, provider);
     }
 
     [AllowAnonymous]

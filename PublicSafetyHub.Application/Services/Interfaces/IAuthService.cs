@@ -1,13 +1,16 @@
 using System.Security.Claims;
+using PublicSafetyHub.Application.ApplicationModels;
+using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Models.Auth.Requests;
-using PublicSafetyHub.Base.OpenIddictAuth;
 
 namespace PublicSafetyHub.Application.Services.Interfaces;
 
 public interface IAuthService
 {
     ApplicationResult<AuthorizationFlowResult> PrepareAuthorization();
+
+    ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider);
 
     Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync();
 
