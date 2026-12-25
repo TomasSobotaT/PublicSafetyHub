@@ -63,6 +63,8 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
+            services.AddConfiguration<IGoogleAuthOptions, GoogleAuthOptions>(configuration);
+            services.AddConfiguration<IFacebookAuthOptions, FacebookAuthOptions>(configuration);
         }
 
         private void AddUserContext()

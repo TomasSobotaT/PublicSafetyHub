@@ -164,11 +164,10 @@ Při změně veřejného originu aktualizujte také registrace u poskytovatelů.
 
 | Navržené nastavení Hostu | Uložení |
 | --- | --- |
-| `ExternalAuthOptions:Google:Enabled`, `ExternalAuthOptions:Facebook:Enabled` | Obě hodnoty v `appsettings.json` zpočátku `false`. |
-| `ExternalAuthOptions:Google:ClientId`, `ExternalAuthOptions:Google:ClientSecret` | User Secrets projektu Host ve vývoji, tajné nastavení prostředí při nasazení. |
-| `ExternalAuthOptions:Facebook:AppId`, `ExternalAuthOptions:Facebook:AppSecret` | Stejně jako u Googlu. V proměnných prostředí se dvojtečka zapisuje jako `__`. |
+| `GoogleAuthOptions:ClientId`, `GoogleAuthOptions:ClientSecret` | Prázdné v `appsettings.json`, hodnoty patří do User Secrets projektu Host ve vývoji a do tajného nastavení prostředí při nasazení. |
+| `FacebookAuthOptions:AppId`, `FacebookAuthOptions:AppSecret` | Stejně jako u Googlu. V proměnných prostředí se dvojtečka zapisuje jako `__`. |
 
-Při startu ověřit úplnost údajů zapnutých poskytovatelů. Chyba smí uvést název chybějícího klíče, nikdy jeho hodnotu. Blazor obdrží pouze názvy zapnutých možností. Hodnotu `provider` mapuje Host přes výslovný seznam `Google` a `Facebook` na povolená schémata.
+Při startu se schéma registruje jen tehdy, když má poskytovatel vyplněné oba klíče. Chyba smí uvést název chybějícího klíče, nikdy jeho hodnotu. Hodnotu `provider` mapuje Host přes výslovný seznam `Google` a `Facebook` na povolená schémata.
 
 - **Google přes OpenID Connect.** V [OIDC handleru ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/configure-oidc-web-authentication?view=aspnetcore-10.0) nastavit `Authority = https://accounts.google.com`, `CallbackPath = /signin-google`, `ResponseType = code`, `ResponseMode = query`, `UsePkce = true`, `MapInboundClaims = false` a scopes `openid email`. Ověření podpisu, vydavatele, publika, platnosti, korelace a `nonce` zajišťuje handler. Z úspěšně ověřeného ID tokenu číst `sub`, `email`, `email_verified` a `hd`. Tuto variantu volíme kvůli rozhodování o vlastnictví adresy. Samotné `AddGoogle()` používá [OAuth handler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.google.googlehandler?view=aspnetcore-10.0) a takovou validaci ID tokenu nezajišťuje.
 - **Facebook přes OAuth 2.0.** [FacebookHandler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.facebook.facebookhandler?view=aspnetcore-10.0) ověří stav a korelaci, na serveru vymění kód a načte profil. Použít jeho mapování `id` na `ClaimTypes.NameIdentifier`. Facebooku nepřisuzovat kontroly OIDC `nonce` ani ID tokenu.
@@ -269,10 +268,10 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 
 ### A. Příprava Hostu
 
-- [ ] **1. Přidat konfiguraci poskytovatelů.** V `PublicSafetyHub.Core/Configurations` přidat `IExternalAuthOptions` a `ExternalAuthOptions`. Načíst je v [DependencyInjectionExtension](../PublicSafetyHub.Host/BuilderExtensions/DependencyInjectionExtension.cs) přes `RegisterConfigurations`. Ověřit, že s oběma přepínači `false` Host nevyžaduje externí klíče a přihlášení heslem funguje.
+- [x] **1. Přidat konfiguraci poskytovatelů.** V `PublicSafetyHub.Core/Configurations` přidat samostatné `IGoogleAuthOptions`/`GoogleAuthOptions` a `IFacebookAuthOptions`/`FacebookAuthOptions` (bez `Enabled`). Načíst je v [DependencyInjectionExtension](../PublicSafetyHub.Host/BuilderExtensions/DependencyInjectionExtension.cs) přes `RegisterConfigurations`. S prázdnými klíči Host nevyžaduje externí klíče a přihlášení heslem funguje.
 - [ ] **2. Připravit Google ve vývoji.** Zaregistrovat vývojovou adresu z tabulky, nastavit User Secrets Hostu a v `PublicSafetyHub.Host.csproj` přidat `Microsoft.AspNetCore.Authentication.OpenIdConnect` ve verzi odpovídající ASP.NET Core projektu. V [AuthServiceCollectionExtension](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) zapojit `Identity.External` a schéma `Google`. Ověřit, že samotná externí cookie nestačí pro `ApiAccess` a v klientských souborech nejsou tajné údaje.
 - [ ] **3. Oddělit druhy transakcí.** Rozšířit [AuthTransactionService](../PublicSafetyHub.Application/Services/AuthTransactionService.cs), `IAuthTransactionService` a modely v `ApplicationModels` o účel, fázi, `flow`, poskytovatele a expiraci. Uchovat původní parametry. Kontrolou ověřit, že přechody jsou atomické, nesprávná fáze selže a externí `tx` nelze použít jako místní `transaction_id`.
-- [ ] **4. Zpřístupnit povolené možnosti.** V [AuthController](../PublicSafetyHub.Host/Controllers/AuthController.cs) přidat anonymní `GET /api/v1/auth/external/providers`. Vrací jen seznam názvů zapnutých schémat. Ověřit odpovědi `[]` a `["Google"]`. Vypnutí poskytovatele musí vynutit i server při startu přihlášení.
+- [x] ~~**4. Zpřístupnit povolené možnosti.**~~ *(Přeskočeno — podle rozhodnutí uživatele se endpoint `GET /api/v1/auth/external/providers` ani přepínač `Enabled` nepoužívají. Viditelnost tlačítek určuje přímo FE; na Hostu se schéma registruje jen při vyplněných klíčích.)*
 
 ### B. Přihlášení přes Google
 
