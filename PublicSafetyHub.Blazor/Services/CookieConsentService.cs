@@ -6,7 +6,7 @@ using PublicSafetyHub.Blazor.Services.Interfaces;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentService
+public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService analyticsService) : ICookieConsentService
 {
     private const int CurrentVersion = 1;
     private static readonly TimeSpan ConsentLifetime = TimeSpan.FromDays(180);
@@ -66,6 +66,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentS
             var storedDecisionJson = await jsModule.InvokeAsync<string>("readConsent");
             var storedDecision = ParseAndValidateDecision(storedDecisionJson);
             ApplyStoredDecision(storedDecision);
+            await SyncAnalyticsAsync(reloadIfRevoked: false);
             Changed?.Invoke();
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
@@ -121,10 +122,13 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentS
     public async Task HandleStorageChangedAsync(string newValue)
     {
         await gate.WaitAsync();
+
         try
         {
+            var wasGranted = Status == CookieConsentStatus.Granted;
             var storedDecision = ParseAndValidateDecision(newValue);
             ApplyStoredDecision(storedDecision);
+            await SyncAnalyticsAsync(reloadIfRevoked: wasGranted && Status != CookieConsentStatus.Granted);
             Changed?.Invoke();
         }
         finally
@@ -158,6 +162,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentS
             selfReference?.Dispose();
             selfReference = null;
             gate.Dispose();
+            GC.SuppressFinalize(this);
         }
     }
 
@@ -181,8 +186,10 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentS
     private async Task SaveDecisionAsync(bool analytics)
     {
         await gate.WaitAsync();
+
         try
         {
+            var wasGranted = Status == CookieConsentStatus.Granted;
             var decision = new CookieConsentDecision(CurrentVersion, DateTimeOffset.UtcNow, analytics);
             var json = JsonSerializer.Serialize(decision, SerializerOptions);
             var jsModule = await GetModuleAsync();
@@ -191,6 +198,11 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentS
             if (!saved)
             {
                 StorageUnavailable = true;
+                if (!analytics)
+                {
+                    await analyticsService.StopAndCleanupAsync(reloadIfStarted: false);
+                }
+
                 Changed?.Invoke();
                 return;
             }
@@ -200,17 +212,31 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentS
             Status = analytics ? CookieConsentStatus.Granted : CookieConsentStatus.Declined;
             IsBannerOpen = false;
             IsSettingsExpanded = false;
+            await SyncAnalyticsAsync(reloadIfRevoked: wasGranted && !analytics);
             Changed?.Invoke();
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
             StorageUnavailable = true;
+
+            if (!analytics)
+            {
+                await analyticsService.StopAndCleanupAsync(reloadIfStarted: false);
+            }
+
             Changed?.Invoke();
         }
         finally
         {
             gate.Release();
         }
+    }
+
+    private Task SyncAnalyticsAsync(bool reloadIfRevoked)
+    {
+        return Status == CookieConsentStatus.Granted
+            ? analyticsService.StartAsync()
+            : analyticsService.StopAndCleanupAsync(reloadIfRevoked);
     }
 
     private static CookieConsentDecision ParseAndValidateDecision(string raw)
@@ -236,6 +262,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime) : ICookieConsentS
             }
 
             var decision = new CookieConsentDecision(version, decidedAt.ToUniversalTime(), analytics);
+
             return IsExpired(decision) ? null : decision;
         }
         catch (JsonException)

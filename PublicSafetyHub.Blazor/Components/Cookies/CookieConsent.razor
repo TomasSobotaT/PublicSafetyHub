@@ -145,7 +145,7 @@
             shouldFocusSettings = CookieConsentService.OpenedFromFooter;
         }
 
-        StateHasChanged();
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void ToggleSettings()
