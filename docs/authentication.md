@@ -2,7 +2,9 @@
 
 **Aktuální stav.** Host používá ASP.NET Core Identity pro uživatelské účty a OpenIddict 7.10.1 pro Authorization Code Flow s povinným PKCE **S256**. Blazor WebAssembly na stejném originu už má registraci, potvrzení e-mailu, přihlášení heslem, návratovou stránku, menu, obnovu webové relace a odhlášení. Zapnutý je webový klient. Registrace nativního klienta je vypnutá a napojení mobilní aplikace se teprve plánuje.
 
-**Plán.** [Google a Facebook](#externí-přihlášení-přes-google-a-facebook) mají ověřit externí identitu. O účtu, rolích a vydání kódu dál rozhoduje PublicSafetyHub. [Postup implementace](#postup-implementace) začíná Googlem a končí zapojením Facebooku a kontrolou nasazení. Externí přihlášení zatím v kódu není.
+**Plán.** [Google a Facebook](#externí-přihlášení-přes-google-a-facebook) mají ověřit externí identitu. O účtu, rolích a vydání kódu dál rozhoduje PublicSafetyHub. Externí přihlášení zatím v kódu není.
+
+[Pravidla pro e-mail](#kdy-ověřit-e-mail) · [Propojení účtu](#propojení-a-smazání-účtu) · [Postup implementace v 15 krocích](#postup-implementace)
 
 ## Registrace klientů
 
@@ -54,15 +56,15 @@ Blazor běží na stejném originu jako backend. Nativní aplikace při volání
 
 1. Při odeslání formuláře připraví [klientská AuthService](../PublicSafetyHub.Blazor/Services/AuthService.cs) náhodné `state` a `code_verifier`. Zavolá `GET /connect/authorize` s `client_id`, přesnou `redirect_uri`, `response_type=code`, scopes, `state`, `code_challenge` a `code_challenge_method=S256`. Při použití OIDC se zpracuje také `nonce`.
 2. OpenIddict a serverová `AuthService` validují požadavek. Server uloží ověřené parametry pod náhodným 256bitovým ID nejvýše na pět minut a vrátí JSON `AuthorizationTransactionResponse` s `transactionId`. Při přihlášení si Blazor po úspěšném GET uloží `state`, `code_verifier` a `redirect_uri` do `sessionStorage` aktuální karty. Při registraci je neukládá.
-3. Password POST na `/connect/authorize` vyžaduje HTTPS, veřejný origin issueru, přesnou jednohodnotovou hlavičku `Origin` issueru, tělo `application/x-www-form-urlencoded` a platnou transakci. Pro přihlášení obsahuje přesně `transaction_id`, `intent=login`, `email`, `password`; pro registraci `intent=register` navíc `confirm_password`. Jde o síťový formát těla, nikoli serverový HTML formulář. Chybějící, `null` i cizí Origin, query parametry, duplicitní pole nebo jakékoli další pole jsou odmítnuté. Limit těla je 16 KiB. Pravidla pro Origin se nevztahují na úvodní navigaci GET z klienta.
+3. Formulářový `POST` na `/connect/authorize` vyžaduje HTTPS, veřejný origin issueru, přesnou jednohodnotovou hlavičku `Origin` issueru, tělo `application/x-www-form-urlencoded` a platnou transakci. Pro přihlášení obsahuje přesně `transaction_id`, `intent=login`, `email`, `password`. Při registraci se použije `intent=register` a přidá se `confirm_password`. Jde o síťový formát těla, nikoli serverový HTML formulář. Chybějící, `null` i cizí Origin, query parametry, duplicitní pole nebo jakékoli další pole jsou odmítnuté. Limit těla je 16 KiB. Pravidla pro Origin se nevztahují na úvodní navigaci GET z klienta.
 4. Transakce se atomicky spotřebuje před ověřením hesla. Middleware obnoví OpenIddictu původní protokolový formulář; klient, callback, scopes, state, nonce i PKCE se tak nemohou změnit. Heslo předá pouze aktuální controller akci, nikdy pokračovacímu OAuth požadavku, URL ani transakčnímu úložišti. OpenIddict celý obnovený požadavek znovu validuje.
 5. Identity `CheckPasswordSignInAsync(..., lockoutOnFailure: true)` zachová lockout a kontroly účtu. Při neúspěchu služba vrátí `ApplicationResult` s chybou a Host ji převede na `ProblemDetails`. Blazor může přes `IToastService` zobrazit zprávu z odpovědi. Společná obsluha HTTP odpovědí rozpozná také jednotlivé validační chyby a popis chyby OpenIddictu. Když odpověď nemá zprávu, použije text „Došlo k chybě.“ Prázdná úspěšná odpověď, například výsledek odhlášení, se zpracuje jako úspěch. Před opakováním přihlášení si Blazor vyžádá novou transakci. Při úspěchu OpenIddict vydá kód a přesměruje na registrovanou návratovou adresu.
 
 Aplikační akce pro přihlášení a tokeny jsou v `AuthController`. Nečíslované GET/POST `/connect/authorize` mají neutrální verzi jen na příslušných akcích, ostatní API zachovává verzi 1.0. Application `AuthService` připravuje transakce, získává aktuální požadavek přes `IUserContext`, kontroluje klienta/scopes a řídí registraci s přihlášením. Transakční úložiště je rovněž Application služba. Controller pouze převádí ApplicationResult přes ToActionResult nebo provede nezbytné OpenIddict SignIn/Forbid. Výsledky Application neobsahují MVC typy. Middleware zajišťuje HTTP ochranu před protokolovou validací; jeho chyby také používají ResultHelper/ApplicationResult a stejný převod do ProblemDetails.
 
-Při `intent=register` server vytvoří účet s `EmailConfirmed = false` a vrátí `200 OK` s prázdným tělem. Tím registrace končí. Autorizační kód vzniká až v samostatném přihlašovacím požadavku. Registrační údaje zůstávají v těle formuláře mimo uložené OAuth parametry.
+Při úspěšném `intent=register` server vytvoří účet s `EmailConfirmed = false`, odešle potvrzovací e-mail a vrátí `200 OK` s prázdným tělem. Tím místní registrace končí. Autorizační kód vzniká až v samostatném přihlašovacím požadavku. Registrační údaje zůstávají v těle formuláře mimo uložené OAuth parametry.
 
-### Povinné potvrzení e-mailu při registraci
+### Povinné potvrzení e-mailu při registraci heslem
 
 Host registruje token providery Identity a obsluhuje `GET /api/v1/auth/confirm-email?userId=…&confirmationCode=…`. Parametr `confirmationCode` obsahuje token Identity zakódovaný jako Base64URL z jeho UTF-8 bajtů. Identity ověří účel, platnost a vazbu tokenu na účet. Host přesměruje na `/login` s výsledným stavem pro toast.
 
@@ -131,21 +133,23 @@ Následující scénáře slouží k ruční kontrole při nasazení. Samotné s
 
 Reference: [PKCE](https://documentation.openiddict.com/configuration/proof-key-for-code-exchange), [oprávnění aplikací](https://documentation.openiddict.com/configuration/application-permissions), [claim destinations](https://documentation.openiddict.com/configuration/claim-destinations).
 
-## User administration
+## Správa uživatelů
 
-Reusable OpenIddict-specific helpers live in Base/OpenIddictAuth (namespace PublicSafetyHub.Base.OpenIddictAuth); the AuthOptions configuration section retains its name.
+[UsersController](../PublicSafetyHub.Host/Controllers/UsersController.cs) vyžaduje politiku `ApiAccess` a roli `Admin`. Pomocné typy OpenIddict jsou v `PublicSafetyHub.Base/OpenIddictAuth`. Konfigurační sekce se dál jmenuje `AuthOptions`.
 
-The ApiAccess policy and Admin role protect these endpoints:
+| Operace | Výsledek |
+| --- | --- |
+| `GET /api/v1/admin/users` | `FilteredRequest<UserFilter>` filtruje část e-mailu bez rozlišení velikosti písmen přes `SearchValue` a stav přes `IsBlocked`. Podporuje stránkování a řazení podle `Id`, `Email`, `CreatedAt`, `UpdatedAt` a `IsBlocked`. Vrací jen modely `User` bez smazaných účtů a interních údajů Identity. |
+| `PUT /api/v1/admin/users/{id}/blocked` | Tělo `{"isBlocked":true}` účet zablokuje, hodnota `false` jej odblokuje. |
+| `DELETE /api/v1/admin/users/{id}` | Označí účet jako smazaný. |
 
-- GET /api/v1/admin/users: FilteredRequest<UserFilter> with SearchValue (case-insensitive email substring), IsBlocked, and standard validated pagination and sorting (Id, Email, CreatedAt, UpdatedAt, IsBlocked). Deleted users are excluded. Only the User DTO is projected; password hashes, stamps and other Identity internals are never returned.
-- PUT /api/v1/admin/users/{id}/blocked: body {"isBlocked":true} blocks, false unblocks.
-- DELETE /api/v1/admin/users/{id}: soft deletes an account.
-
-Mutations return HTTP 200 on success, 404 for a missing/deleted user and 400 for invalid input. An administrator cannot block or delete their own account through these endpoints. Blocking or deleting updates the security stamp and revokes all authorizations and tokens within one UnitOfWork transaction. Unblocking does not reactivate revoked sessions.
+Změny vrací HTTP 200 při úspěchu, 404 pro chybějící či smazaný účet a 400 pro neplatný vstup. Správce nemůže zablokovat ani smazat vlastní účet. Při blokaci a smazání se v jedné transakci změní security stamp a odvolají všechny autorizace a tokeny. Odblokování zrušené relace neobnoví.
 
 ## Externí přihlášení přes Google a Facebook
 
 **Návrh pro web.** Uživatel na `/login` zvolí „Pokračovat přes Google“ nebo „Pokračovat přes Facebook“. Po návratu získá stejnou relaci a stejná oprávnění jako při přihlášení heslem ke stejnému účtu. Každý poskytovatel se zapíná samostatně. Místní přihlášení funguje i s oběma vypnutými.
+
+**Gmail a ověřený Google Workspace.** Při první registraci stačí potvrdit založení účtu. PublicSafetyHub neposílá e-mail s kódem ani odkazem a pokračuje rovnou v přihlášení. Při dalších návštěvách rozhoduje uložená vazba na Google. [Pravidla pro ostatní adresy](#kdy-ověřit-e-mail) se použijí jen při zakládání účtu.
 
 ### Poskytovatelé a návratové adresy
 
@@ -153,7 +157,7 @@ Host vystupuje vůči Googlu a Facebooku jako důvěrný klient. Blazor zůstáv
 
 | Poskytovatel | Handler v Hostu | Vývojová adresa pro registraci u poskytovatele | Produkční adresa pro registraci u poskytovatele |
 | --- | --- | --- | --- |
-| [Google](https://learn.microsoft.com/aspnet/core/security/authentication/social/google-logins?view=aspnetcore-10.0) | `AddGoogle()` | `https://localhost:7102/signin-google` | `https://publicsafetyhub.runasp.net/signin-google` |
+| [Google](https://developers.google.com/identity/openid-connect/openid-connect) | `AddOpenIdConnect("Google", …)` | `https://localhost:7102/signin-google` | `https://publicsafetyhub.runasp.net/signin-google` |
 | [Facebook](https://learn.microsoft.com/aspnet/core/security/authentication/social/facebook-logins?view=aspnetcore-10.0) | `AddFacebook()` | `https://localhost:7102/signin-facebook` | `https://publicsafetyhub.runasp.net/signin-facebook` |
 
 Při změně veřejného originu aktualizujte také registrace u poskytovatelů. V Google Cloud vytvořte webového OAuth klienta. V Meta nastavte Facebook Login, přesné povolené návratové adresy a oprávnění `email`. I při správném nastavení může e-mail chybět. Žádejte jen údaje potřebné pro přihlášení.
@@ -166,7 +170,8 @@ Při změně veřejného originu aktualizujte také registrace u poskytovatelů.
 
 Při startu ověřit úplnost údajů zapnutých poskytovatelů. Chyba smí uvést název chybějícího klíče, nikdy jeho hodnotu. Blazor obdrží pouze názvy zapnutých možností. Hodnotu `provider` mapuje Host přes výslovný seznam `Google` a `Facebook` na povolená schémata.
 
-Handlery [GoogleHandler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.google.googlehandler?view=aspnetcore-10.0) a [FacebookHandler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.facebook.facebookhandler?view=aspnetcore-10.0) používají OAuth 2.0. Ověří chráněný stav a korelaci, na serveru vymění kód a načtou profil. Nelze jim přisuzovat validaci podpisu ID tokenu, `iss`, `aud`, `exp` a OIDC `nonce`. Pokud bude cílem použít přímo [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), vyžádá si to jiné nastavení přes `AddOpenIdConnect()`. Pro první verzi volíme dva standardní OAuth handlery.
+- **Google přes OpenID Connect.** V [OIDC handleru ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/configure-oidc-web-authentication?view=aspnetcore-10.0) nastavit `Authority = https://accounts.google.com`, `CallbackPath = /signin-google`, `ResponseType = code`, `ResponseMode = query`, `UsePkce = true`, `MapInboundClaims = false` a scopes `openid email`. Ověření podpisu, vydavatele, publika, platnosti, korelace a `nonce` zajišťuje handler. Z úspěšně ověřeného ID tokenu číst `sub`, `email`, `email_verified` a `hd`. Tuto variantu volíme kvůli rozhodování o vlastnictví adresy. Samotné `AddGoogle()` používá [OAuth handler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.google.googlehandler?view=aspnetcore-10.0) a takovou validaci ID tokenu nezajišťuje.
+- **Facebook přes OAuth 2.0.** [FacebookHandler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.facebook.facebookhandler?view=aspnetcore-10.0) ověří stav a korelaci, na serveru vymění kód a načte profil. Použít jeho mapování `id` na `ClaimTypes.NameIdentifier`. Facebooku nepřisuzovat kontroly OIDC `nonce` ani ID tokenu.
 
 ### Průběh přihlášení k propojenému účtu
 
@@ -182,11 +187,11 @@ Blazor /login → GET /connect/authorize → jednorázové transaction_id
 
 1. **Příprava.** Klientská `AuthService` znovu použije `PrepareWebAuthorizationAsync(storePendingLogin: true)`. Pro každé kliknutí vznikne nový pokus. Blazor uchová `state`, `code_verifier` a `redirect_uri` v aktuální kartě. Verifier se použije až při výměně kódu PublicSafetyHub.
 2. **Odchod ze stránky.** Samostatný HTML formulář odešle na `POST /api/v1/auth/external/start` přesně jednu hodnotu `transaction_id` a jednu `provider`. Prohlížeč následuje přesměrování v téže kartě. Host vyžaduje HTTPS, přesný origin issueru a jedinou shodnou hlavičku `Origin`, `application/x-www-form-urlencoded`, limit 16 KiB a prázdnou query. Odmítne další pole včetně `returnUrl`, hesla a OAuth parametrů. Běžný `fetch` pro heslo zůstává beze změny.
-3. **Zahájení u poskytovatele.** Host atomicky spotřebuje původní `transaction_id`. Z ověřených parametrů vytvoří serverový záznam `tx` s účelem přihlášení, vybraným poskytovatelem, náhodným označením pokusu `flow` a platností nejvýše pět minut. Do chráněných `AuthenticationProperties.Items` uloží odkaz na `tx` a poskytovatele. Pro `Challenge` sestaví pouze interní `RedirectUri` na pevné cestě `/api/v1/auth/external/callback` s vlastním `flow`. Middleware si spravuje samostatný OAuth `state` a korelační cookie.
+3. **Zahájení u poskytovatele.** Host atomicky spotřebuje původní `transaction_id`. Z ověřených parametrů vytvoří serverový záznam `tx` s účelem přihlášení, vybraným poskytovatelem, náhodným označením pokusu `flow` a platností nejvýše pět minut. Do chráněných `AuthenticationProperties.Items` uloží odkaz na `tx` a poskytovatele. Pro `Challenge` sestaví pouze interní `RedirectUri` na pevné cestě `/api/v1/auth/external/callback` s vlastním `flow`. Middleware spravuje vlastní `state` a korelační cookie. Google má navíc vlastní `nonce` a PKCE. Tyto hodnoty jsou oddělené od pokusu Blazoru vůči OpenIddict.
 4. **Návrat k Hostu.** Cestu `/signin-google` nebo `/signin-facebook` obslouží příslušný handler. Po úspěchu uloží ověřenou identitu a vlastnosti do krátkodobé cookie `Identity.External` a přesměruje na interní callback. Kód poskytovatele tím splnil svůj účel. Do Blazoru se nepředává.
 5. **Kontrola účtu.** `GET /api/v1/auth/external/callback?flow=…` výslovně načte externí cookie. Host porovná `flow`, `tx`, skutečné schéma a poskytovatele s uloženým pokusem. Application podle pravidel níže vyhledá uživatele. U povoleného propojeného účtu atomicky změní stav z „čeká na poskytovatele“ na „připraveno k autorizaci“ a uloží místní ID a security stamp. Opakování přechodu selže. Následuje interní přesměrování na `/connect/authorize?resume=<flow>`.
 6. **Dokončení autorizace.** Před `UseAuthentication()` rozšířený [AuthorizationLoginMiddleware](../PublicSafetyHub.Host/Middlewares/AuthorizationLoginMiddleware.cs) rozezná GET s jediným parametrem `resume`. Vyžaduje stejnou externí cookie, shodu pokusu a připravený stav. Atomicky spotřebuje `tx`, odstraní dočasnou cookie a nahradí celou query původními uloženými OAuth parametry. Údaj o ověřeném uživateli předá pouze v kontextu aktuálního požadavku. Samotné `flow` z URL k přihlášení nestačí.
-7. **Vydání kódu.** OpenIddict znovu validuje obnovený požadavek. Akce `PrepareAuthorization` v `AuthController` rozliší serverem ověřené pokračování od úvodního GET, který dále vrací JSON. Serverová `AuthService` znovu zkontroluje klienta, scopes, účet, vazbu a stamp. Vytvoří stejný místní principal a autorizaci jako po ověření hesla. Teprve tady Host vrátí `SignIn` ve schématu serveru OpenIddict. [V Hostu](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) je pro vydání kódu registrovaný pouze [autorizační endpoint](https://documentation.openiddict.com/integrations/aspnet-core#pass-through-mode-client-server).
+7. **Vydání kódu.** OpenIddict znovu validuje obnovený požadavek. Akce `PrepareAuthorization` v `AuthController` rozliší serverem ověřené pokračování od úvodního GET, který dále vrací JSON. Serverová `AuthService` znovu zkontroluje klienta, scopes, účet, vazbu a stamp. Vytvoří stejný místní principal a autorizaci jako po ověření hesla. Teprve tady Host vrátí `SignIn` ve schématu serveru OpenIddict. [Host](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) má pro vydání kódu registrovaný pouze `/connect/authorize`. [OpenIddict](https://documentation.openiddict.com/integrations/aspnet-core) na interním callbacku kód nevydá.
 8. **Webová relace.** OpenIddict vrátí vlastní kód a původní `state` na ověřenou `redirect_uri`. Blazor provede stávající kontrolu `state` a výměnu s PKCE. Až zde vzniká webová relace. Role, lokální `sub`, security stamp i odvolání relace se řídí pravidly PublicSafetyHub.
 
 ### Kdo drží stav a kdy ho spotřebuje
@@ -195,8 +200,8 @@ Blazor /login → GET /connect/authorize → jednorázové transaction_id
 | --- | --- | --- |
 | Webové `state`, `code_verifier`, `redirect_uri` | Blazor v `sessionStorage` aktuální karty | Při zpracování odpovídajícího návratu, zrušení nebo vypršení. |
 | Původní `transaction_id` | Host v `AuthTransactionService` | Jednou při startu externího přihlášení nebo při místním POST. |
-| Externí OAuth `state` a korelační cookie | Handler poskytovatele v ASP.NET Core | Při návratu na příslušnou `/signin-…` cestu. |
-| `tx` a jeho veřejné označení `flow` | Host drží parametry a fázi, prohlížeč přenáší chráněný odkaz a označení | Jeden úspěšný přechod na callbacku a jedno spotřebování při obnovení autorizace. Lhůta se neprodlužuje. |
+| Externí `state`, korelační cookie a u Googlu také `nonce` a vlastní PKCE | Handler poskytovatele v ASP.NET Core | Při návratu na příslušnou `/signin-…` cestu. |
+| `tx` a jeho veřejné označení `flow` | Host drží parametry a fázi, prohlížeč přenáší chráněný odkaz a označení | Každou fázi lze dokončit jen jednou. Pokus končí obnovením autorizace, ukončením nebo expirací. Lhůta se neprodlužuje. |
 | Dočasná cookie `Identity.External` | Prohlížeč, výslovně ji čte Host | Po předání do autorizace nebo při ukončení pokusu. Sama neotevírá API. |
 | Kód PublicSafetyHub | Blazor ho předá token endpointu | Jedna výměna s vlastním verifierem. [Obnova a odhlášení](#tokeny-a-api) zůstávají stejné. |
 
@@ -204,23 +209,43 @@ Blazor /login → GET /connect/authorize → jednorázové transaction_id
 
 ### První návštěva a propojení účtu
 
-Identitu vyhledat přes `UserManager.FindByLoginAsync(loginProvider, providerKey)`. [Model Identity](../PublicSafetyHub.Data/Migrations/PublicSafetyHubDbContextModelSnapshot.cs) už obsahuje `AspNetUserLogins` s klíčem `(LoginProvider, ProviderKey)`. Použít stabilní identifikátor z ověřeného `ClaimTypes.NameIdentifier` ([Google](https://github.com/dotnet/aspnetcore/blob/release/10.0/src/Security/Authentication/Google/src/GoogleOptions.cs) mapuje `sub` nebo `id`, [Facebook](https://github.com/dotnet/aspnetcore/blob/main/src/Security/Authentication/Facebook/src/FacebookOptions.cs) mapuje `id`). Schéma určuje server. Chybějící nebo nejednoznačný identifikátor ukončí pokus.
+Identitu vyhledat přes `UserManager.FindByLoginAsync(loginProvider, providerKey)`. [Model Identity](../PublicSafetyHub.Data/Migrations/PublicSafetyHubDbContextModelSnapshot.cs) už obsahuje `AspNetUserLogins` s klíčem `(LoginProvider, ProviderKey)`. Pro Google použít dvojici `(Google, sub)` z ověřeného ID tokenu, pro Facebook `(Facebook, id)` z ověřeného profilu. Schéma určuje server. Chybějící nebo nejednoznačný identifikátor ukončí pokus. Lokální `sub` v tokenech PublicSafetyHub je vždy `UserEntity.Id`.
 
 | Situace | Výsledek |
 | --- | --- |
 | Vazba existuje a místní účet je aktivní s potvrzeným e-mailem | Pokračovat v autorizaci. Změněný nebo chybějící e-mail v profilu nepřepisuje lokální adresu. |
 | Účet je smazaný, blokovaný, uzamčený nebo nemá potvrzenou adresu | Nevydat kód a nevytvářet náhradní účet. U nepotvrzeného účtu nabídnout stávající potvrzení e-mailu. |
 | Vazba chybí a e-mail už patří místnímu účtu | Nic automaticky nepropojovat. Uživatel se přihlásí dosavadním způsobem a výslovně přidá poskytovatele v nastavení účtu. |
-| Vazba chybí a e-mail je volný | Nabídnout registraci bez hesla. Vyžádat souhlas uživatele a potvrzení adresy. |
-| Nový uživatel nedostal od poskytovatele e-mail | Nabídnout stejný formulář s prázdným polem. Adresa je v [datovém modelu](../PublicSafetyHub.Data/Configurations/UserConfiguration.cs) povinná a jedinečná. |
+| Vazba chybí a e-mail je volný | Nabídnout registraci bez hesla. Po souhlasu uživatele postupovat podle tabulky níže. |
+| Poskytovatel novému uživateli nepředal e-mail | Nabídnout formulář s prázdným polem a ověřit doplněnou adresu. Adresa je v [datovém modelu](../PublicSafetyHub.Data/Configurations/UserConfiguration.cs) povinná a jedinečná. |
 | Vazba patří jinému účtu nebo je rezervovaná smazaným účtem | Operaci odmítnout. Vazbu nepřesouvat. Při kontrole obsazenosti zahrnout v repository i smazané účty a jejich vazby. |
 
-**Navržené pravidlo první verze.** E-mail z profilu slouží k předvyplnění. Novou adresu ověří PublicSafetyHub i při `email_verified=true`. [Google vysvětluje omezení ověření cizích e-mailových domén](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). Uživatel tak projde stejným postupem u obou poskytovatelů.
+### Kdy ověřit e-mail
 
-- **Registrace bez hesla.** Při neznámé identitě ukončit původní autorizaci a převést ověřenou dvojici poskytovatele a klíče do samostatného krátkodobého registračního pokusu vázaného na prohlížeč. Na `/register/external` uživatel potvrdí nebo doplní adresu a opíše jednorázový kód zaslaný přes `EmailService`. Kód svázat s pokusem a normalizovanou adresou, omezit počet pokusů i odeslání a po změně adresy nebo opětovném odeslání starý kód zrušit. Stávající odkaz Identity pro registraci heslem předpokládá již uloženého uživatele a zůstává samostatný.
-- **Uložení.** Až po ověření znovu zkontrolovat dostupnost adresy i vazby. V jedné transakci `IUnitOfWork` založit přes `UserRepository` uživatele s `UserName = Email`, `EmailConfirmed = true` a `UserManager.CreateAsync(user)` bez hesla. Přidat vazbu přes [AddLoginAsync](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.addloginasync?view=aspnetcore-10.0). Chyba či souběh nesmí zanechat účet bez vazby. Po úspěchu nabídnout nové přihlášení. Původní OAuth pokus už nelze použít.
+Nejprve vyhledat existující vazbu. Tato tabulka platí výhradně pro **nový účet s volnou adresou**. Při přihlášení k již propojenému aktivnímu účtu se žádný e-mail neposílá.
+
+| Zdroj adresy | Co musí Host ověřit | Postup pro nový účet |
+| --- | --- | --- |
+| Gmail | Platný Google ID token obsahuje adresu s přesnou doménou `gmail.com`. | Přijmout adresu bez dalšího ověřování. |
+| Google Workspace | Platný Google ID token obsahuje e-mail, `email_verified = true` a neprázdný claim `hd`. | Přijmout adresu bez dalšího ověřování. |
+| Google účet s cizí schránkou, například `@seznam.cz` | Google nespravuje schránku. Samotné `email_verified = true` bez `hd` zde nestačí. | Odeslat potvrzovací odkaz. |
+| Facebook, ručně doplněná nebo změněná adresa | Uživatel prokáže přístup k dané schránce. | Odeslat potvrzovací odkaz. |
+
+[Google popisuje, kdy ručí za vlastnictví adresy](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). Výjimka platí jen pro adresu převzatou přímo z ověřeného tokenu. Host nesmí převzít příznak ověření, `hd` ani klíč identity z formuláře. Neplatný token znamená konec pokusu. **Ani ověřená adresa neopravňuje k automatickému propojení existujícího účtu.**
+
+### Dokončení registrace bez hesla
+
+1. **Souhlas.** U nové identity přejít z callbacku na `/register/external?flow=…`. Host drží ověřenou identitu u `tx` ve fázi čekání na souhlas. Po kontrole `flow`, cookie a fáze vrátí `GET /api/v1/auth/external/registration?flow=…` pouze název poskytovatele a případný e-mail pro předvyplnění. Do URL e-mail nepatří. Samotný návrat od poskytovatele účet nezakládá.
+2. **Odeslání formuláře.** Tlačítko „Vytvořit účet“ odešle `POST /api/v1/auth/external/register` s `flow` a adresou. Host ověří origin, cookie, fázi a platnost pokusu. Zkontroluje formát a dostupnost adresy. O dalším postupu rozhodne server podle tabulky výše.
+3. **Gmail nebo ověřený Workspace.** Po souhlasu uložit účet s potvrzeným e-mailem a vazbou. Stejný pokus přejde do fáze „připraveno k autorizaci“. Pokračovat [obnovením autorizace](#průběh-přihlášení-k-propojenému-účtu) přes `/connect/authorize?resume=<flow>` bez SMTP, opisování kódu nebo druhého přihlášení.
+4. **Adresa vyžadující ověření.** Ukončit původní autorizaci, odstranit dočasnou cookie a záznam v kartě. Pro ověřenou externí identitu a normalizovanou adresu vytvořit samostatný časově omezený registrační pokus vázaný na prohlížeč. Přes `EmailService` poslat jednorázový odkaz. GET pouze zobrazí potvrzení. Až výslovný POST s ověřeným odkazem a vazbou na pokus účet založí. Při opětovném odeslání zneplatnit starý odkaz a omezit počet odeslání. Po dokončení nabídnout nové přihlášení. Stávající potvrzovací odkaz pro registraci heslem vyžaduje už uloženého uživatele a zůstává samostatný.
+
+**Společné uložení pro obě větve.** Před zápisem atomicky převzít platný pokus a znovu ověřit dostupnost e-mailu i vazby včetně smazaných účtů. V jedné transakci `IUnitOfWork` založit přes `UserRepository` uživatele s `UserName = Email`, `EmailConfirmed = true` a `UserManager.CreateAsync(user)` bez hesla. Přidat vazbu přes [AddLoginAsync](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.addloginasync?view=aspnetcore-10.0). Chyba či souběh nesmí zanechat účet bez vazby. Nepřebírat role od poskytovatele.
+
+### Propojení a smazání účtu
+
 - **Přidání dalšího způsobu přihlášení.** Uživatel v přihlášeném účtu zvolí „Propojit Google“ nebo „Propojit Facebook“. Chráněná akce přes `ApiAccess` po novém ověření dosavadním způsobem připraví jednorázový pokus pro propojení. Host ho sváže s místním ID, aktuální relací, security stampem a cílovým poskytovatelem. Po návratu ověří trvající platnost relace, shodu pokusu a výslovné potvrzení uživatele. `AddLoginAsync` přidá vazbu ke stávajícímu účtu. Google i Facebook tak vedou na stejné místní `sub`. Tento postup nevydává nový přihlašovací kód.
-- **Smazání účtu bez hesla.** Vyžádat nové ověření již propojenou identitou. Výsledek musí odpovídat uživateli, relaci a účelu smazání. Pokud poskytovatel umožní tichý návrat bez nového ověření, vyžádat také jednorázový kód na potvrzený místní e-mail. Až výslovné potvrzení přes chráněný `DELETE /api/v1/auth/delete-user` spotřebuje krátkodobý důkaz a provede stávající smazání, změnu stampu a zrušení relací. Samotný callback nesmí účet smazat. U účtu s heslem zůstává současná kontrola hesla.
+- **Smazání účtu bez hesla.** Vyžádat nové ověření již propojenou identitou. Výsledek musí odpovídat uživateli, relaci a účelu smazání. Tiché obnovení relace samo nestačí. Pokud poskytovatel nedoloží čerstvé ověření, vyžádat potvrzení odkazem na místní e-mail. Až výslovné potvrzení přes chráněný `DELETE /api/v1/auth/delete-user` spotřebuje krátkodobý důkaz a provede stávající smazání, změnu stampu a zrušení relací. Samotný callback nesmí účet smazat. U účtu s heslem zůstává současná kontrola hesla.
 
 ### Chyby, souběh a ochrana údajů
 
@@ -229,3 +254,45 @@ Identitu vyhledat přes `UserManager.FindByLoginAsync(loginProvider, providerKey
 - **Dvě karty.** `sessionStorage` patří kartě, ale dočasná cookie je společná. Při neshodě `flow` a cookie odmítnout návrat bez přihlášení nebo propojení cizího účtu. Nemazat pokus jiné karty. Nové kliknutí vždy získá novou transakci.
 - **Návrat při chybě.** Pro web použít pevnou cestu `/login` a povolený stav pro lokalizovanou zprávu, například `external_cancelled`, `external_expired` nebo `external_failed`. V Blazoru odstranit příslušný rozpracovaný pokus i při návratu mimo `LoginCallback`. Navenek neprozrazovat blokaci, smazání ani vlastníka vazby. Nevypisovat původní chybový text poskytovatele.
 - **HTTP.** U citlivých odpovědí nastavit `Cache-Control: no-store` a `Referrer-Policy: no-referrer`. Přesný `Origin` kontrolovat u formulářů z vlastního webu. Návrat od poskytovatele chrání jeho handler korelací a kontrolou stavu. Nikam nelogovat kódy, tokeny, cookies, verifier, tajné klíče ani celé návratové URL. Odhlášení z PublicSafetyHub ukončí místní relaci a zachová propojení.
+
+## Postup implementace
+
+Postupovat po jednom bodu. Všechny položky níže jsou plánované. Každý bod uvádí konkrétní změnu a výsledek, který se má před pokračováním ověřit. První funkční verzi Googlu lze ve vývoji vyzkoušet po kroku 10. Facebook přichází až po dokončení společné správy účtů.
+
+Po každém kroku s úpravou kódu zkontrolovat změny a z kořene repozitáře sestavit Host včetně Blazoru. Příkaz nespouští vývojový databázový kontejner.
+
+```powershell
+dotnet build PublicSafetyHub.Host/PublicSafetyHub.Host.csproj -p:StartDevelopmentDatabase=false
+```
+
+Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací závislosti. Kontroly v prohlížeči provádět až u zapojených funkcí. Do předání kroku uvést provedené kontroly i to, co zůstává neověřené. Při vývoji ponechat poskytovatele v produkci vypnuté.
+
+### A. Příprava Hostu
+
+- [ ] **1. Přidat konfiguraci poskytovatelů.** V `PublicSafetyHub.Core/Configurations` přidat `IExternalAuthOptions` a `ExternalAuthOptions`. Načíst je v [DependencyInjectionExtension](../PublicSafetyHub.Host/BuilderExtensions/DependencyInjectionExtension.cs) přes `RegisterConfigurations`. Ověřit, že s oběma přepínači `false` Host nevyžaduje externí klíče a přihlášení heslem funguje.
+- [ ] **2. Připravit Google ve vývoji.** Zaregistrovat vývojovou adresu z tabulky, nastavit User Secrets Hostu a v `PublicSafetyHub.Host.csproj` přidat `Microsoft.AspNetCore.Authentication.OpenIdConnect` ve verzi odpovídající ASP.NET Core projektu. V [AuthServiceCollectionExtension](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) zapojit `Identity.External` a schéma `Google`. Ověřit, že samotná externí cookie nestačí pro `ApiAccess` a v klientských souborech nejsou tajné údaje.
+- [ ] **3. Oddělit druhy transakcí.** Rozšířit [AuthTransactionService](../PublicSafetyHub.Application/Services/AuthTransactionService.cs), `IAuthTransactionService` a modely v `ApplicationModels` o účel, fázi, `flow`, poskytovatele a expiraci. Uchovat původní parametry. Kontrolou ověřit, že přechody jsou atomické, nesprávná fáze selže a externí `tx` nelze použít jako místní `transaction_id`.
+- [ ] **4. Zpřístupnit povolené možnosti.** V [AuthController](../PublicSafetyHub.Host/Controllers/AuthController.cs) přidat anonymní `GET /api/v1/auth/external/providers`. Vrací jen seznam názvů zapnutých schémat. Ověřit odpovědi `[]` a `["Google"]`. Vypnutí poskytovatele musí vynutit i server při startu přihlášení.
+
+### B. Přihlášení přes Google
+
+- [ ] **5. Zahájit přesměrování.** Přidat anonymní `POST /api/v1/auth/external/start` a mapování na `Challenge` v Hostu. Application převezme původní transakci a připraví `tx`. Ověřit odmítnutí cizího originu, duplicitních polí, neznámého poskytovatele, `returnUrl` a opakovaného použití ID.
+- [ ] **6. Zpracovat návrat a zrušení.** Zapojit anonymní `GET /api/v1/auth/external/callback`, kontrolu cookie, `flow`, schématu a externího klíče. Obsloužit `OnAccessDenied` a `OnRemoteFailure`. Do zapojení dalších kroků pokus bezpečně ukončit. Ověřit, že chyba ani zrušení nevytvoří účet, kód ani webovou relaci.
+- [ ] **7. Vyhledat místní účet.** V [serverové AuthService](../PublicSafetyHub.Application/Services/AuthService.cs) rozlišit aktivní vazbu, nedostupný účet a neznámou identitu. Do `IUserRepository` a [UserRepository](../PublicSafetyHub.Data/Repositories/UserRepository.cs) doplnit kontrolu obsazenosti vazby včetně smazaných účtů. Ověřit, že shodný e-mail nemůže sám vybrat účet pro přihlášení.
+- [ ] **8. Obnovit autorizaci.** Doplnit větev `resume` v middleware a předání výsledku do `AuthService` přes `IUserContext`. Sdílet s přihlášením heslem sestavení místního principalu a vytvoření autorizace. Ověřit, že běžný GET vrací JSON, pouze ověřené pokračování vydá kód a změna stampu či opakovaný návrat ho zablokuje.
+- [ ] **9. Přidat tlačítko do Blazoru.** V [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor) zobrazit jen dostupné poskytovatele. V klientské `IAuthService` a `AuthService` připravit transakci a samostatný formulář. Doplnit úklid pokusu a lokalizaci v `AuthMessages.resx` a `AuthMessages.en.resx` pro klienta i server. Ověřit odchod ve stejné kartě bez vyplnění hesla, zrušení a nový pokus.
+- [ ] **10. Dokončit registraci Gmailu a Workspace.** Postupovat ve třech dílčích změnách.
+  1. V Application vyhodnotit [pravidla pro e-mail](#kdy-ověřit-e-mail) z ověřeného tokenu. Změněnou adresu a cizí schránku bez `hd` zatím nepřijmout bez potvrzení.
+  2. Do `IUserRepository` a `UserRepository` přidat `CreateUserAsync(UserEntity user)`. Uložení uživatele a vazby musí být atomické i při souběhu.
+  3. Zapojit `PublicSafetyHub.Blazor/Pages/ExternalRegister.razor`, GET pro předvyplnění, POST pro souhlas a pokračování přes `resume`. Ověřit první i další přihlášení bez SMTP, jediný účet, stejný místní identifikátor a funkční obnovu i odhlášení.
+
+### C. Ostatní adresy a správa účtu
+
+- [ ] **11. Potvrdit další adresy odkazem.** Rozšířit `IEmailService`, [EmailService](../PublicSafetyHub.Application/Services/EmailService.cs) a registrační formulář o samostatné potvrzení externí registrace. Ověřit Google s cizí schránkou bez `hd`, změnu předvyplněné adresy, chybějící adresu, chybu SMTP, expiraci a opakované otevření odkazu. Bez platného potvrzení se účet neuloží.
+- [ ] **12. Propojit existující účet.** V nastavení účtu v Blazoru a v `AuthController` přidat chráněnou přípravu a potvrzení propojení. Pro přesměrování použít jednorázový pokus s účelem propojení. Ověřit zachování ID, rolí a historie. Změna relace nebo vazba patřící jinému uživateli musí operaci zastavit.
+- [ ] **13. Umožnit smazání účtu bez hesla.** Doplnit nové ověření propojené identity, `DeleteUserRequest`, [DeleteUserRequestValidator](../PublicSafetyHub.Application/Validators/DeleteUserRequestValidator.cs) a `AuthService.DeleteUserAsync`. Ověřit, že pouhé vynechání hesla nestačí, důkaz nejde použít dvakrát a po smazání selže obnova všech relací. U místního účtu dál vyžadovat heslo.
+
+### D. Facebook a nasazení
+
+- [ ] **14. Připojit Facebook.** Nastavit aplikaci v Meta, přidat odpovídající `Microsoft.AspNetCore.Authentication.Facebook` do Hostu a zaregistrovat `AddFacebook()`. Použít společné kroky 3–13. Ověřit přihlášení s e-mailem i bez něj, odmítnutí souhlasu a přístup přes Google i Facebook ke stejnému výslovně propojenému účtu.
+- [ ] **15. Ověřit nasazení.** Prověřit veřejné HTTPS adresy, konfiguraci proxy, dostupnost klíčů Data Protection a odstranění citlivých údajů z logů. V prohlížeči ověřit dvě karty, návrat po restartu, obnovu stránky, odhlášení, vypnutí jednoho poskytovatele i [původní přihlášení](#provozní-ověření-současného-přihlášení). V UI zkontrolovat češtinu, angličtinu, mobilní i desktopovou šířku, klávesnici a chyby konzole. Zapínat každého poskytovatele zvlášť.
