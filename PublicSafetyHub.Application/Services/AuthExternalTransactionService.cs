@@ -7,7 +7,7 @@ using PublicSafetyHub.Core.Enums;
 
 namespace PublicSafetyHub.Application.Services;
 
-public sealed class ExternalAuthTransactionService : IExternalAuthTransactionService
+public sealed class AuthExternalTransactionService : IAuthExternalTransactionService
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
     private const int Capacity = 4096;

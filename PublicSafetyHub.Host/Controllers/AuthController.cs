@@ -24,7 +24,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [EnableRateLimiting("Auth")]
 [ProducesResponseType(StatusCodes.Status200OK)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions, IGoogleAuthOptions googleAuthOptions, IExternalAuthTransactionService externalAuthTransactionService, IWebSessionService webSessionService) : ControllerBase
+public class AuthController(IAuthService authService, IAuthExternalService externalAuthService, IAuthRegistrationService registrationService, ITokenService tokenService, IAuthOptions authOptions, IGoogleAuthOptions googleAuthOptions, IAuthExternalTransactionService externalAuthTransactionService, IWebSessionService webSessionService) : ControllerBase
 {
     [AllowAnonymous]
     [ApiVersionNeutral]
@@ -73,7 +73,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         }
 
         var (transactionId, provider) = startRequest.Value;
-        var result = authService.StartExternalLogin(transactionId, provider);
+        var result = externalAuthService.StartExternalLogin(transactionId, provider);
 
         if (!result.IsSuccess)
         {
@@ -98,7 +98,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
         }
 
-        var callbackResult = await authService.HandleExternalCallbackAsync(callback.Value.TransactionId, callback.Value.Flow, callback.Value.Provider, callback.Value.ProviderKey, callback.Value.Email, callback.Value.EmailVerified, callback.Value.HostedDomain);
+        var callbackResult = await externalAuthService.HandleExternalCallbackAsync(callback.Value.TransactionId, callback.Value.Flow, callback.Value.Provider, callback.Value.ProviderKey, callback.Value.Email, callback.Value.EmailVerified, callback.Value.HostedDomain);
 
         if (callbackResult == ExternalCallbackResult.ReadyToAuthorize)
         {
@@ -128,7 +128,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     public async Task<IActionResult> GetExternalRegistrationAsync([FromQuery] string flow)
     {
         var transactionId = await ExternalAuthHttpHelper.ReadExternalTransactionIdAsync(HttpContext);
-        var result = authService.GetExternalRegistration(transactionId, flow);
+        var result = externalAuthService.GetExternalRegistration(transactionId, flow);
 
         return result.ToActionResult();
     }
@@ -149,7 +149,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             return transactionResult.ToActionResult();
         }
 
-        var result = await authService.CompleteExternalRegistrationAsync(transactionResult.Value, request);
+        var result = await externalAuthService.CompleteExternalRegistrationAsync(transactionResult.Value, request);
         return result.ToActionResult();
     }
 
@@ -159,7 +159,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [ProducesResponseType(StatusCodes.Status302Found)]
     public async Task<IActionResult> ConfirmEmailAsync([FromQuery] string userId, [FromQuery] string confirmationCode)
     {
-        var result = await authService.ConfirmEmailAsync(userId, confirmationCode);
+        var result = await registrationService.ConfirmEmailAsync(userId, confirmationCode);
         var confirmationQueryValue = result.IsSuccess ? EmailConfirmationStatus.Confirmed : EmailConfirmationStatus.Invalid;
         return LocalRedirect($"{AccountUrlHelper.Login}?{EmailConfirmationStatus.QueryParameter}={confirmationQueryValue}");
     }
@@ -173,7 +173,7 @@ public class AuthController(IAuthService authService, ITokenService tokenService
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> ResendEmailConfirmationAsync([FromBody] ResendEmailConfirmationRequest request)
     {
-        var result = await authService.ResendEmailConfirmationAsync(request);
+        var result = await registrationService.ResendEmailConfirmationAsync(request);
         return result.ToActionResult();
     }
 

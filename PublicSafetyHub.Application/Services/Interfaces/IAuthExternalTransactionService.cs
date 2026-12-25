@@ -4,7 +4,7 @@ using PublicSafetyHub.Core.Enums;
 
 namespace PublicSafetyHub.Application.Services.Interfaces;
 
-public interface IExternalAuthTransactionService
+public interface IAuthExternalTransactionService
 {
     ExternalAuthTransactionTicket CreateTransaction(OpenIddictRequest request, AuthTransactionPurpose purpose, string provider);
 

@@ -141,7 +141,7 @@ internal static class ExternalAuthHttpHelper
             : null;
     }
 
-    public static async Task ClearExternalAuthStateAsync(HttpContext context, IExternalAuthTransactionService externalAuthTransactionService, AuthenticationProperties properties = null, string flow = null)
+    public static async Task ClearExternalAuthStateAsync(HttpContext context, IAuthExternalTransactionService externalAuthTransactionService, AuthenticationProperties properties = null, string flow = null)
     {
         if (properties?.Items is not null && properties.Items.TryGetValue(ExternalAuthConstants.TransactionIdProperty, out var transactionId))
         {
@@ -187,7 +187,7 @@ internal static class ExternalAuthHttpHelper
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
 
-        var transactionService = context.RequestServices.GetRequiredService<IExternalAuthTransactionService>();
+        var transactionService = context.RequestServices.GetRequiredService<IAuthExternalTransactionService>();
         await ClearExternalAuthStateAsync(context, transactionService, properties);
 
         context.Response.Redirect(BuildLoginErrorRedirectUrl(errorCode));

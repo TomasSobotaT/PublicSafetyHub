@@ -1,10 +1,7 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
-using System.Text;
-using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.ApplicationModels;
@@ -14,7 +11,6 @@ using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Entities;
-using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
@@ -32,16 +28,11 @@ public class AuthService(
     IOpenIddictAuthorizationManager authorizationManager,
     IOpenIddictTokenManager tokenManager,
     IUserContext httpUserContext,
-    IValidator<RegisterUserRequest> registerUserRequestValidator,
     IValidator<DeleteUserRequest> deleteUserRequestValidator,
     IAuthOptions authOptions,
     IAuthTransactionService authTransactionService,
-    IExternalAuthTransactionService externalAuthTransactionService,
-    IEmailService emailService,
-    IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
-    PartitionedRateLimiter<int> emailConfirmationRateLimiter,
-    IStringLocalizer<AuthMessages> localizer)
-    : IAuthService
+    IAuthRegistrationService registrationService,
+    IStringLocalizer<AuthMessages> localizer) : IAuthService
 {
     public async Task<ApplicationResult<AuthorizationFlowResult>> PrepareAuthorizationAsync()
     {
@@ -63,224 +54,6 @@ public class AuthService(
         return await ResumeExternalAuthorizationAsync(externalResult, request);
     }
 
-    public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
-    {
-        if (provider != "Google")
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        if (!authTransactionService.TryConsumeTransaction(transactionId, out var originalRequest))
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        var ticket = externalAuthTransactionService.CreateTransaction(originalRequest, AuthTransactionPurpose.ExternalLogin, provider);
-
-        if (ticket is null)
-        {
-            return ResultHelper.Unavailable(localizer["Authorization_Unavailable"]);
-        }
-
-        return ticket;
-    }
-
-    public async Task<ExternalCallbackResult> HandleExternalCallbackAsync(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain)
-    {
-        var user = await userRepository.GetUserByExternalLoginAsync(provider, providerKey);
-
-        if (user is not null)
-        {
-            if (user.IsDeleted || user.IsBlocked || await userManager.IsLockedOutAsync(user))
-            {
-                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
-                return ExternalCallbackResult.UnavailableAccount;
-            }
-
-            if (!user.EmailConfirmed)
-            {
-                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
-                return ExternalCallbackResult.EmailConfirmationRequired;
-            }
-
-            var securityStamp = await userManager.GetSecurityStampAsync(user);
-            var callbackCompleted = externalAuthTransactionService.TryCompleteCallback(transactionId, flow, provider, user.Id, securityStamp);
-
-            return callbackCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
-        }
-
-        var externalLoginExists = await userRepository.ExternalLoginExistsAsync(provider, providerKey);
-
-        if (externalLoginExists)
-        {
-            externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
-            return ExternalCallbackResult.UnavailableAccount;
-        }
-
-        var registration = new ExternalRegistrationInfo
-        {
-            Provider = provider,
-            ProviderKey = providerKey,
-            Email = email,
-            EmailVerified = emailVerified,
-            HostedDomain = hostedDomain
-        };
-
-        if (IsTrustedGoogleEmail(registration, email))
-        {
-            var creation = await CreateExternalUserAsync(registration, email.Trim());
-
-            if (!creation.IsSuccess)
-            {
-                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
-                return ExternalCallbackResult.UnavailableAccount;
-            }
-
-            var createdUser = creation.Value;
-            var securityStamp = await userManager.GetSecurityStampAsync(createdUser);
-            var callbackCompleted = externalAuthTransactionService.TryCompleteCallback(transactionId, flow, provider, createdUser.Id, securityStamp);
-
-            return callbackCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
-        }
-
-        var movedToRegistrationConsent = externalAuthTransactionService.TryMoveToRegistrationConsent(transactionId, flow, provider, providerKey, email, emailVerified, hostedDomain);
-
-        return movedToRegistrationConsent
-            ? ExternalCallbackResult.RegistrationRequired
-            : ExternalCallbackResult.InvalidTransaction;
-    }
-
-    public ApplicationResult<ExternalRegistrationResponse> GetExternalRegistration(string transactionId, string flow)
-    {
-        if (!externalAuthTransactionService.TryGetRegistration(transactionId, flow, out var registration))
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        return new ExternalRegistrationResponse
-        {
-            Provider = registration.Provider,
-            Email = registration.Email,
-            EmailVerificationRequired = !IsTrustedGoogleEmail(registration, registration.Email)
-        };
-    }
-
-    public async Task<ApplicationResult<CompleteExternalRegistrationResponse>> CompleteExternalRegistrationAsync(string transactionId, CompleteExternalRegistrationRequest request)
-    {
-        if (request is null || string.IsNullOrWhiteSpace(request.Flow) || string.IsNullOrWhiteSpace(request.Email))
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        if (!externalAuthTransactionService.TryGetRegistration(transactionId, request.Flow, out var registration))
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        var trimmedEmail = request.Email.Trim();
-
-        if (!IsTrustedGoogleEmail(registration, trimmedEmail))
-        {
-            return ResultHelper.Validation(localizer["Login_ConfirmationRequired"]);
-        }
-
-        var creation = await CreateExternalUserAsync(registration, trimmedEmail);
-
-        if (!creation.IsSuccess)
-        {
-            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
-            return creation.Error;
-        }
-
-        var user = creation.Value;
-        var securityStamp = await userManager.GetSecurityStampAsync(user);
-        var registrationCompleted = externalAuthTransactionService.TryCompleteRegistration(transactionId, request.Flow, user.Id, securityStamp);
-
-        if (!registrationCompleted)
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        return new CompleteExternalRegistrationResponse
-        {
-            ResumeUrl = $"/connect/authorize?resume={request.Flow}",
-            RequiresEmailVerification = false
-        };
-    }
-
-    private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
-    {
-        var normalizedEmail = userManager.NormalizeEmail(email);
-        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
-
-        if (emailExists)
-        {
-            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
-        var externalLoginExists = await userRepository.ExternalLoginExistsAsync(registration.Provider, registration.ProviderKey);
-
-        if (externalLoginExists)
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        var user = new UserEntity
-        {
-            UserName = email,
-            Email = email,
-            EmailConfirmed = true,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = null
-        };
-
-        await unitOfWork.BeginTransactionAsync();
-
-        var createResult = await userManager.CreateAsync(user);
-
-        if (!createResult.Succeeded)
-        {
-            await unitOfWork.RollbackTransactionAsync();
-            return ResultHelper.Validation(createResult.Errors.First().Description);
-        }
-
-        var userLoginInfo = new UserLoginInfo(registration.Provider, registration.ProviderKey, registration.Provider);
-        var addLoginResult = await userManager.AddLoginAsync(user, userLoginInfo);
-
-        if (!addLoginResult.Succeeded)
-        {
-            await unitOfWork.RollbackTransactionAsync();
-            return ResultHelper.Validation(addLoginResult.Errors.First().Description);
-        }
-
-        await unitOfWork.CommitTransactionAsync();
-
-        return user;
-    }
-
-    private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
-    {
-        if (registration is null || !string.Equals(registration.Provider, "Google", StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(registration.Email) || string.IsNullOrWhiteSpace(submittedEmail))
-        {
-            return false;
-        }
-
-        if (!string.Equals(registration.Email.Trim(), submittedEmail.Trim(), StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        var isGmail = registration.Email.Trim().EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase);
-        var isVerifiedWorkspace = registration.EmailVerified && !string.IsNullOrWhiteSpace(registration.HostedDomain);
-
-        return isGmail || isVerifiedWorkspace;
-    }
-
     public async Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync()
     {
         var submission = httpUserContext.GetAuthorizationSubmission();
@@ -300,7 +73,7 @@ public class AuthService(
 
         if (submission.Intent == "register")
         {
-            var registration = await RegisterUserAsync(new RegisterUserRequest
+            var registration = await registrationService.RegisterUserAsync(new RegisterUserRequest
             {
                 Email = submission.Email,
                 Password = submission.Password,
@@ -320,54 +93,6 @@ public class AuthService(
         }
 
         return AuthorizationFlowResult.Success(login.Value);
-    }
-
-    public async Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode)
-    {
-        var invalidLinkMessage = localizer["Email_InvalidConfirmationLink"];
-
-        if (!int.TryParse(userId, out var parsedUserId) || parsedUserId <= 0 || !TryDecodeEmailConfirmationToken(confirmationCode, out var confirmationToken))
-        {
-            return ResultHelper.Validation(invalidLinkMessage);
-        }
-
-        var user = await userRepository.GetAsync(parsedUserId);
-
-        if (user is null || user.IsDeleted || user.IsBlocked)
-        {
-            return ResultHelper.Validation(invalidLinkMessage);
-        }
-
-        var result = await userManager.ConfirmEmailAsync(user, confirmationToken);
-
-        return result.Succeeded ? NoValueResult.Value : ResultHelper.Validation(invalidLinkMessage);
-    }
-
-    public async Task<ApplicationResult<NoValueResult>> ResendEmailConfirmationAsync(ResendEmailConfirmationRequest request)
-    {
-        var validation = await resendEmailConfirmationRequestValidator.ValidateAsync(request);
-
-        if (!validation.IsValid)
-        {
-            return ResultHelper.Validation(validation.Errors[0].ErrorMessage);
-        }
-
-        var normalizedEmail = userManager.NormalizeEmail(request.Email.Trim());
-        var user = await userRepository.GetUserByEmailAsync(normalizedEmail);
-
-        if (user is null || user.EmailConfirmed || user.IsDeleted || user.IsBlocked)
-        {
-            return NoValueResult.Value;
-        }
-
-        using var rateLimitLease = emailConfirmationRateLimiter.AttemptAcquire(user.Id);
-
-        if (rateLimitLease.IsAcquired)
-        {
-            return await emailService.SendEmailConfirmationAsync(user);
-        }
-
-        return NoValueResult.Value;
     }
 
     public async Task<ApplicationResult<ClaimsPrincipal>> LoginAsync(string email, string password, string clientId, IEnumerable<string> scopes)
@@ -397,51 +122,7 @@ public class AuthService(
             return ResultHelper.Forbidden(localizer["Login_ConfirmationRequired"], EmailConfirmationStatus.RequiredErrorCode);
         }
 
-        var principal = await CreateAuthorizedPrincipalAsync(user, clientId, scopes);
-
-        return principal;
-    }
-
-    private async Task<ApplicationResult<AuthorizationFlowResult>> ResumeExternalAuthorizationAsync(ExternalAuthorizationResult externalResult, OpenIddictRequest request)
-    {
-        var user = await userRepository.GetAsync(externalResult.UserId);
-
-        if (user is null || user.IsDeleted || user.IsBlocked || !user.EmailConfirmed || await userManager.IsLockedOutAsync(user))
-        {
-            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account is not available for sign-in.");
-        }
-
-        var currentSecurityStamp = await userManager.GetSecurityStampAsync(user);
-
-        if (!string.Equals(currentSecurityStamp, externalResult.SecurityStamp, StringComparison.Ordinal))
-        {
-            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account security state changed.");
-        }
-
-        var logins = await userManager.GetLoginsAsync(user);
-
-        if (!logins.Any(login => string.Equals(login.LoginProvider, externalResult.Provider, StringComparison.Ordinal)))
-        {
-            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The external login is no longer linked.");
-        }
-
-        var principal = await CreateAuthorizedPrincipalAsync(user, request.ClientId, request.GetScopes());
-
-        return AuthorizationFlowResult.Success(principal);
-    }
-
-    private async Task<ClaimsPrincipal> CreateAuthorizedPrincipalAsync(UserEntity user, string clientId, IEnumerable<string> scopes)
-    {
-        var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");
-        var applicationId = await applicationManager.GetIdAsync(client);
-        var grantedScopes = scopes.ToImmutableArray();
-        var principal = await CreatePrincipalAsync(user, grantedScopes);
-        var authorization = await authorizationManager.CreateAsync((ClaimsIdentity)principal.Identity, user.Id.ToString(), applicationId, AuthorizationTypes.Permanent, grantedScopes);
-
-        var authorizationId = await authorizationManager.GetIdAsync(authorization);
-        principal.SetAuthorizationId(authorizationId);
-
-        return principal;
+        return await CreateAuthorizedPrincipalAsync(user, clientId, scopes);
     }
 
     public async Task<ApplicationResult<ClaimsPrincipal>> RefreshAsync(ClaimsPrincipal principal, IEnumerable<string> scopes)
@@ -565,6 +246,48 @@ public class AuthService(
         return NoValueResult.Value;
     }
 
+    private async Task<ApplicationResult<AuthorizationFlowResult>> ResumeExternalAuthorizationAsync(ExternalAuthorizationResult externalResult, OpenIddictRequest request)
+    {
+        var user = await userRepository.GetAsync(externalResult.UserId);
+
+        if (user is null || user.IsDeleted || user.IsBlocked || !user.EmailConfirmed || await userManager.IsLockedOutAsync(user))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account is not available for sign-in.");
+        }
+
+        var currentSecurityStamp = await userManager.GetSecurityStampAsync(user);
+
+        if (!string.Equals(currentSecurityStamp, externalResult.SecurityStamp, StringComparison.Ordinal))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account security state changed.");
+        }
+
+        var logins = await userManager.GetLoginsAsync(user);
+
+        if (!logins.Any(login => string.Equals(login.LoginProvider, externalResult.Provider, StringComparison.Ordinal)))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The external login is no longer linked.");
+        }
+
+        var principal = await CreateAuthorizedPrincipalAsync(user, request.ClientId, request.GetScopes());
+
+        return AuthorizationFlowResult.Success(principal);
+    }
+
+    private async Task<ClaimsPrincipal> CreateAuthorizedPrincipalAsync(UserEntity user, string clientId, IEnumerable<string> scopes)
+    {
+        var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");
+        var applicationId = await applicationManager.GetIdAsync(client);
+        var grantedScopes = scopes.ToImmutableArray();
+        var principal = await CreatePrincipalAsync(user, grantedScopes);
+        var authorization = await authorizationManager.CreateAsync((ClaimsIdentity)principal.Identity, user.Id.ToString(), applicationId, AuthorizationTypes.Permanent, grantedScopes);
+
+        var authorizationId = await authorizationManager.GetIdAsync(authorization);
+        principal.SetAuthorizationId(authorizationId);
+
+        return principal;
+    }
+
     private AuthorizationFlowResult ValidateAuthorizationRequest(OpenIddictRequest request)
     {
         var client = authOptions.Clients.SingleOrDefault(client => client.Enabled && string.Equals(client.ClientId, request.ClientId, StringComparison.Ordinal));
@@ -606,42 +329,6 @@ public class AuthService(
         return AuthorizationFlowResult.Interaction(id);
     }
 
-    private async Task<ApplicationResult<NoValueResult>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
-    {
-        var validationResult = await registerUserRequestValidator.ValidateAsync(registerUserRequest);
-
-        if (!validationResult.IsValid)
-        {
-            return ResultHelper.Validation(validationResult.Errors[0].ErrorMessage);
-        }
-
-        var email = registerUserRequest.Email.Trim();
-        var normalizedEmail = userManager.NormalizeEmail(email);
-        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
-
-        if (emailExists)
-        {
-            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
-        var user = new UserEntity
-        {
-            UserName = email,
-            Email = email,
-            EmailConfirmed = false,
-            CreatedAt = DateTime.UtcNow,
-            UpdatedAt = null
-        };
-        var result = await userManager.CreateAsync(user, registerUserRequest.Password);
-
-        if (!result.Succeeded)
-        {
-            return MapIdentityErrors(result);
-        }
-
-        return await emailService.SendEmailConfirmationAsync(user);
-    }
-
     private async Task<ClaimsPrincipal> CreatePrincipalAsync(UserEntity user, IEnumerable<string> scopes)
     {
         var identity = new ClaimsIdentity("OpenIddict", Claims.Name, Claims.Role);
@@ -662,27 +349,6 @@ public class AuthService(
         return principal;
     }
 
-    private static bool TryDecodeEmailConfirmationToken(string confirmationCode, out string confirmationToken)
-    {
-        confirmationToken = null;
-
-        if (string.IsNullOrWhiteSpace(confirmationCode))
-        {
-            return false;
-        }
-
-        try
-        {
-            var tokenBytes = WebEncoders.Base64UrlDecode(confirmationCode);
-            confirmationToken = Encoding.UTF8.GetString(tokenBytes);
-            return true;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
-
     private static void SetClaimDestinations(ClaimsPrincipal principal)
     {
         principal.SetDestinations(claim => claim.Type switch
@@ -696,18 +362,12 @@ public class AuthService(
 
     private ApplicationError MapIdentityErrors(IdentityResult result)
     {
-        if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
-        {
-            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
         if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))
         {
             return ResultHelper.Validation(localizer["Register_AccountChanged"]);
         }
 
         var message = result.Errors.Select(error => error.Description).FirstOrDefault() ?? localizer["Register_AccountRequirements"];
-
         return ResultHelper.Validation(message);
     }
 }

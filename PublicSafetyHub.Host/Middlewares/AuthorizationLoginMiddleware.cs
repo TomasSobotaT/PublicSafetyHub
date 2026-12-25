@@ -12,7 +12,7 @@ using PublicSafetyHub.Host.Auth;
 
 namespace PublicSafetyHub.Host.Middlewares;
 
-public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTransactions, IExternalAuthTransactionService externalAuthTransactions, IAuthOptions authOptions) : IMiddleware
+public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTransactions, IAuthExternalTransactionService externalAuthTransactions, IAuthOptions authOptions) : IMiddleware
 {
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {

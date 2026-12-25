@@ -1,14 +1,12 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
-using System.Text;
-using System.Threading.RateLimiting;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Moq;
 using OpenIddict.Abstractions;
+using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Application.UserContext;
@@ -27,7 +25,7 @@ namespace PublicSafetyHub.Test.Unit.Services;
 
 [Trait("Category", "Unit")]
 [Trait("Feature", "Auth")]
-public sealed class AuthServiceTests : IDisposable
+public sealed class AuthServiceTests
 {
     private readonly Mock<UserManager<UserEntity>> userManagerMock;
     private readonly Mock<SignInManager<UserEntity>> signInManagerMock;
@@ -37,13 +35,10 @@ public sealed class AuthServiceTests : IDisposable
     private readonly Mock<IOpenIddictAuthorizationManager> authorizationManagerMock;
     private readonly Mock<IOpenIddictTokenManager> tokenManagerMock;
     private readonly Mock<IUserContext> httpUserContextMock;
-    private readonly Mock<IValidator<RegisterUserRequest>> registerUserRequestValidatorMock;
     private readonly Mock<IValidator<DeleteUserRequest>> deleteUserRequestValidatorMock;
     private readonly Mock<IAuthOptions> authOptionsMock;
     private readonly Mock<IAuthTransactionService> authTransactionServiceMock;
-    private readonly Mock<IEmailService> emailServiceMock;
-    private readonly Mock<IValidator<ResendEmailConfirmationRequest>> resendEmailConfirmationRequestValidatorMock;
-    private readonly PartitionedRateLimiter<int> emailConfirmationRateLimiter;
+    private readonly Mock<IAuthRegistrationService> authRegistrationServiceMock;
     private readonly AuthService authService;
 
     public AuthServiceTests()
@@ -60,19 +55,10 @@ public sealed class AuthServiceTests : IDisposable
         authorizationManagerMock = new Mock<IOpenIddictAuthorizationManager>();
         tokenManagerMock = new Mock<IOpenIddictTokenManager>();
         httpUserContextMock = new Mock<IUserContext>();
-        registerUserRequestValidatorMock = new Mock<IValidator<RegisterUserRequest>>();
         deleteUserRequestValidatorMock = new Mock<IValidator<DeleteUserRequest>>();
         authOptionsMock = new Mock<IAuthOptions>();
         authTransactionServiceMock = new Mock<IAuthTransactionService>();
-        emailServiceMock = new Mock<IEmailService>();
-        resendEmailConfirmationRequestValidatorMock = new Mock<IValidator<ResendEmailConfirmationRequest>>();
-        emailConfirmationRateLimiter = PartitionedRateLimiter.Create<int, int>(userId =>
-            RateLimitPartition.GetFixedWindowLimiter(userId, _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 1,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0
-            }));
+        authRegistrationServiceMock = new Mock<IAuthRegistrationService>();
 
         authService = new AuthService(
             userManagerMock.Object,
@@ -83,31 +69,24 @@ public sealed class AuthServiceTests : IDisposable
             authorizationManagerMock.Object,
             tokenManagerMock.Object,
             httpUserContextMock.Object,
-            registerUserRequestValidatorMock.Object,
             deleteUserRequestValidatorMock.Object,
             authOptionsMock.Object,
             authTransactionServiceMock.Object,
-            emailServiceMock.Object,
-            resendEmailConfirmationRequestValidatorMock.Object,
-            emailConfirmationRateLimiter,
+            authRegistrationServiceMock.Object,
             TestLocalizer.Create<AuthMessages>());
     }
 
-    public void Dispose()
-    {
-        emailConfirmationRateLimiter.Dispose();
-    }
-
     [Fact]
-    public void PrepareAuthorization_WhenRequestIsValid_ReturnsTransactionId()
+    public async Task PrepareAuthorizationAsync_WhenRequestIsValid_ReturnsTransactionIdAsync()
     {
         SetupValidWebClientOptions();
         var request = CreateValidWebAuthorizationRequest();
 
         httpUserContextMock.Setup(x => x.GetTokenRequest()).Returns(request);
+        httpUserContextMock.Setup(x => x.GetExternalAuthorizationResult()).Returns((ExternalAuthorizationResult)null);
         authTransactionServiceMock.Setup(x => x.CreateTransaction(request)).Returns("tx-123");
 
-        var result = authService.PrepareAuthorization();
+        var result = await authService.PrepareAuthorizationAsync();
 
         Assert.True(result.IsSuccess);
         Assert.Equal("tx-123", result.Value.TransactionId);
@@ -115,12 +94,12 @@ public sealed class AuthServiceTests : IDisposable
     }
 
     [Fact]
-    public void PrepareAuthorization_WhenClientIsUnknown_ReturnsUnauthorizedClientError()
+    public async Task PrepareAuthorizationAsync_WhenClientIsUnknown_ReturnsUnauthorizedClientErrorAsync()
     {
         authOptionsMock.SetupGet(x => x.Clients).Returns([]);
         httpUserContextMock.Setup(x => x.GetTokenRequest()).Returns(CreateValidWebAuthorizationRequest());
 
-        var result = authService.PrepareAuthorization();
+        var result = await authService.PrepareAuthorizationAsync();
 
         authTransactionServiceMock.Verify(x => x.CreateTransaction(It.IsAny<OpenIddictRequest>()), Times.Never);
 
@@ -129,7 +108,7 @@ public sealed class AuthServiceTests : IDisposable
     }
 
     [Fact]
-    public void PrepareAuthorization_WhenCredentialsArePassedInQuery_ReturnsInvalidRequestError()
+    public async Task PrepareAuthorizationAsync_WhenCredentialsArePassedInQuery_ReturnsInvalidRequestErrorAsync()
     {
         SetupValidWebClientOptions();
         var request = CreateValidWebAuthorizationRequest();
@@ -137,11 +116,69 @@ public sealed class AuthServiceTests : IDisposable
 
         httpUserContextMock.Setup(x => x.GetTokenRequest()).Returns(request);
 
-        var result = authService.PrepareAuthorization();
+        var result = await authService.PrepareAuthorizationAsync();
 
         authTransactionServiceMock.Verify(x => x.CreateTransaction(It.IsAny<OpenIddictRequest>()), Times.Never);
         Assert.True(result.IsSuccess);
         Assert.Equal(Errors.InvalidRequest, result.Value.Error);
+    }
+
+    [Fact]
+    public async Task PrepareAuthorizationAsync_WhenExternalResultIsValid_ReturnsPrincipalAsync()
+    {
+        SetupValidWebClientOptions();
+        var user = new UserEntity { Id = 1, Email = "user@gmail.com", UserName = "user@gmail.com", EmailConfirmed = true };
+        var client = new object();
+        var authorization = new object();
+
+        httpUserContextMock.Setup(x => x.GetTokenRequest()).Returns(CreateValidWebAuthorizationRequest());
+        httpUserContextMock.Setup(x => x.GetExternalAuthorizationResult()).Returns(new ExternalAuthorizationResult
+        {
+            UserId = 1,
+            SecurityStamp = "stamp-1",
+            Provider = "Google"
+        });
+        userRepositoryMock.Setup(x => x.GetAsync(1)).ReturnsAsync(user);
+        userManagerMock.Setup(x => x.IsLockedOutAsync(user)).ReturnsAsync(false);
+        userManagerMock.Setup(x => x.GetSecurityStampAsync(user)).ReturnsAsync("stamp-1");
+        userManagerMock.Setup(x => x.GetLoginsAsync(user)).ReturnsAsync([new UserLoginInfo("Google", "sub-1", "Google")]);
+        applicationManagerMock.Setup(x => x.FindByClientIdAsync(AuthConstants.WebClientId, It.IsAny<CancellationToken>())).ReturnsAsync(client);
+        applicationManagerMock.Setup(x => x.GetIdAsync(client, It.IsAny<CancellationToken>())).ReturnsAsync("app-id-1");
+        userManagerMock.Setup(x => x.GetRolesAsync(user)).ReturnsAsync([]);
+        authorizationManagerMock.Setup(x => x.GetIdAsync(authorization, It.IsAny<CancellationToken>())).ReturnsAsync("auth-id-1");
+        authorizationManagerMock
+            .Setup(x => x.CreateAsync(It.IsAny<ClaimsIdentity>(), "1", "app-id-1", AuthorizationTypes.Permanent, It.IsAny<ImmutableArray<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(authorization);
+
+        var result = await authService.PrepareAuthorizationAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Value.Principal);
+        Assert.Equal("1", result.Value.Principal.GetClaim(Claims.Subject));
+        Assert.Equal("auth-id-1", result.Value.Principal.GetAuthorizationId());
+    }
+
+    [Fact]
+    public async Task PrepareAuthorizationAsync_WhenExternalSecurityStampChanged_ReturnsAccessDeniedAsync()
+    {
+        SetupValidWebClientOptions();
+        var user = new UserEntity { Id = 1, Email = "user@gmail.com", EmailConfirmed = true };
+
+        httpUserContextMock.Setup(x => x.GetTokenRequest()).Returns(CreateValidWebAuthorizationRequest());
+        httpUserContextMock.Setup(x => x.GetExternalAuthorizationResult()).Returns(new ExternalAuthorizationResult
+        {
+            UserId = 1,
+            SecurityStamp = "old-stamp",
+            Provider = "Google"
+        });
+        userRepositoryMock.Setup(x => x.GetAsync(1)).ReturnsAsync(user);
+        userManagerMock.Setup(x => x.IsLockedOutAsync(user)).ReturnsAsync(false);
+        userManagerMock.Setup(x => x.GetSecurityStampAsync(user)).ReturnsAsync("new-stamp");
+
+        var result = await authService.PrepareAuthorizationAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(Errors.AccessDenied, result.Value.Error);
     }
 
     [Fact]
@@ -152,39 +189,31 @@ public sealed class AuthServiceTests : IDisposable
         httpUserContextMock.Setup(x => x.GetAuthorizationSubmission())
             .Returns(new AuthorizationLoginSubmission("register", "user@example.com", "StrongPass123!", "StrongPass123!"));
 
-        registerUserRequestValidatorMock.Setup(x => x.ValidateAsync(It.IsAny<RegisterUserRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResult());
-
-        userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
-        userRepositoryMock.Setup(x => x.UserExistsByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(false);
-        userRepositoryMock.Setup(x => x.CreateUserAsync(It.IsAny<UserEntity>(), "StrongPass123!")).ReturnsAsync(IdentityResult.Success);
-        emailServiceMock.Setup(x => x.SendEmailConfirmationAsync(It.IsAny<UserEntity>())).ReturnsAsync(NoValueResult.Value);
+        authRegistrationServiceMock
+            .Setup(x => x.RegisterUserAsync(It.IsAny<RegisterUserRequest>()))
+            .ReturnsAsync(NoValueResult.Value);
 
         var result = await authService.AuthorizeAsync();
 
-        userRepositoryMock.Verify(x => x.CreateUserAsync(It.Is<UserEntity>(u => u.Email == "user@example.com" && !u.EmailConfirmed), "StrongPass123!"), Times.Once);
-        emailServiceMock.Verify(x => x.SendEmailConfirmationAsync(It.IsAny<UserEntity>()), Times.Once);
+        authRegistrationServiceMock.Verify(x => x.RegisterUserAsync(It.Is<RegisterUserRequest>(r => r.Email == "user@example.com")), Times.Once);
         Assert.True(result.IsSuccess);
         Assert.True(result.Value.IsRegistrationCreated);
     }
 
     [Fact]
-    public async Task AuthorizeAsync_WhenEmailAlreadyExistsDuringRegistration_ReturnsValidationErrorAsync()
+    public async Task AuthorizeAsync_WhenRegisterIntentFails_ReturnsValidationErrorAsync()
     {
         SetupValidWebClientOptions();
         httpUserContextMock.Setup(x => x.GetTokenRequest()).Returns(CreateValidWebAuthorizationRequest());
         httpUserContextMock.Setup(x => x.GetAuthorizationSubmission())
             .Returns(new AuthorizationLoginSubmission("register", "user@example.com", "StrongPass123!", "StrongPass123!"));
 
-        registerUserRequestValidatorMock.Setup(x => x.ValidateAsync(It.IsAny<RegisterUserRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResult());
-
-        userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
-        userRepositoryMock.Setup(x => x.UserExistsByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(true);
+        authRegistrationServiceMock
+            .Setup(x => x.RegisterUserAsync(It.IsAny<RegisterUserRequest>()))
+            .ReturnsAsync(ResultHelper.Validation("Already exists", EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode));
 
         var result = await authService.AuthorizeAsync();
 
-        userRepositoryMock.Verify(x => x.CreateUserAsync(It.IsAny<UserEntity>(), It.IsAny<string>()), Times.Never);
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error.Type);
         Assert.Equal(EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode, result.Error.Code);
@@ -200,55 +229,6 @@ public sealed class AuthServiceTests : IDisposable
 
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error.Type);
-    }
-
-    [Fact]
-    public async Task ConfirmEmailAsync_WhenUserAndCodeAreValid_ConfirmsEmailAsync()
-    {
-        var user = new UserEntity { Id = 5, Email = "user@example.com" };
-        var encodedCode = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes("raw-confirmation-token"));
-
-        userRepositoryMock.Setup(x => x.GetAsync(5)).ReturnsAsync(user);
-        userManagerMock.Setup(x => x.ConfirmEmailAsync(user, "raw-confirmation-token")).ReturnsAsync(IdentityResult.Success);
-
-        var result = await authService.ConfirmEmailAsync("5", encodedCode);
-
-        userManagerMock.Verify(x => x.ConfirmEmailAsync(user, "raw-confirmation-token"), Times.Once);
-        Assert.True(result.IsSuccess);
-    }
-
-    [Theory]
-    [InlineData("invalid-id", "dGVzdA")]
-    [InlineData("0", "dGVzdA")]
-    [InlineData("5", "%%%not-base64%%%")]
-    public async Task ConfirmEmailAsync_WhenParametersAreInvalid_ReturnsValidationErrorAsync(string userId, string confirmationCode)
-    {
-        var result = await authService.ConfirmEmailAsync(userId, confirmationCode);
-
-        userRepositoryMock.Verify(x => x.GetAsync(It.IsAny<int>()), Times.Never);
-        Assert.False(result.IsSuccess);
-        Assert.Equal(ErrorType.Validation, result.Error.Type);
-    }
-
-    [Fact]
-    public async Task ResendEmailConfirmationAsync_WhenUserIsUnconfirmed_RespectsRateLimitAsync()
-    {
-        var request = new ResendEmailConfirmationRequest { Email = "user@example.com" };
-        var user = new UserEntity { Id = 10, Email = "user@example.com", EmailConfirmed = false };
-
-        resendEmailConfirmationRequestValidatorMock.Setup(x => x.ValidateAsync(request, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ValidationResult());
-
-        userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
-        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(user);
-        emailServiceMock.Setup(x => x.SendEmailConfirmationAsync(user)).ReturnsAsync(NoValueResult.Value);
-
-        var firstResult = await authService.ResendEmailConfirmationAsync(request);
-        var secondResult = await authService.ResendEmailConfirmationAsync(request);
-
-        emailServiceMock.Verify(x => x.SendEmailConfirmationAsync(user), Times.Once);
-        Assert.True(firstResult.IsSuccess);
-        Assert.True(secondResult.IsSuccess);
     }
 
     [Fact]
