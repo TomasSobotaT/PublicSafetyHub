@@ -147,7 +147,7 @@ Změny vrací HTTP 200 při úspěchu, 404 pro chybějící či smazaný účet 
 
 ## Externí přihlášení přes Google a Facebook
 
-**Webové přihlášení.** Na `/login` je při nastaveném Googlu k dispozici volba „Pokračovat přes Google“. Webová relace a oprávnění se řídí stejnými pravidly jako při přihlášení heslem. Přihlášení heslem funguje i bez nastavení Googlu. Pro Facebook je zatím připravená pouze konfigurace.
+**Webové přihlášení.** Na `/login` se vždy zobrazuje tlačítko „Pokračovat přes Google“. Webová relace a oprávnění se řídí stejnými pravidly jako při přihlášení heslem. Přihlášení heslem funguje i bez nastavení Googlu. Pro Facebook je zatím připravená pouze konfigurace.
 
 **Gmail a ověřený Google Workspace.** Při prvním přihlášení s dosud volnou adresou vznikne místní účet bez hesla a vazba na Google přímo v callbacku. Uživatel už nemusí registraci potvrzovat. PublicSafetyHub neposílá e-mail a pokračuje rovnou v přihlášení. Při dalších návštěvách rozhoduje uložená vazba na Google. [Pravidla pro ostatní adresy](#kdy-ověřit-e-mail) se použijí jen při zakládání účtu.
 
@@ -167,7 +167,7 @@ Při změně veřejného originu aktualizujte také registrace u poskytovatelů.
 | `GoogleAuthOptions:ClientId`, `GoogleAuthOptions:ClientSecret` | Prázdné v `appsettings.json`, hodnoty patří do User Secrets projektu Host ve vývoji a do tajného nastavení prostředí při nasazení. |
 | `FacebookAuthOptions:AppId`, `FacebookAuthOptions:AppSecret` | Stejně jako u Googlu. V proměnných prostředí se dvojtečka zapisuje jako `__`. |
 
-Host zaregistruje schéma `Google` jen při vyplnění obou hodnot `ClientId` a `ClientSecret`. Do HTML předá pouze příznak `data-google-login`, podle kterého Blazor zobrazí tlačítko. K tomu není potřeba další endpoint ani konfigurační přepínač. Server dostupnost kontroluje nezávisle na klientovi a přijímá pouze `provider=Google`.
+Host zaregistruje schéma `Google` jen při vyplnění obou hodnot `ClientId` a `ClientSecret`. Při nasazení je lze předat Hostu jako proměnné prostředí `GoogleAuthOptions__ClientId` a `GoogleAuthOptions__ClientSecret`. Server při zahájení přihlášení kontroluje konfiguraci a přijímá pouze `provider=Google`. Pokud některý údaj chybí, uživatel se po kliknutí vrátí na přihlášení s chybovou zprávou.
 
 - **Google přes OpenID Connect.** V [OIDC handleru ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authentication/configure-oidc-web-authentication?view=aspnetcore-10.0) je nastaveno `Authority = https://accounts.google.com`, `CallbackPath = /signin-google`, `ResponseType = code`, `ResponseMode = query`, `UsePkce = true`, `MapInboundClaims = false` a scopes `openid email`. Ověření podpisu, vydavatele, publika, platnosti, korelace a `nonce` zajišťuje handler. Host z ověřeného ID tokenu čte `sub`, `email`, `email_verified` a `hd`. Tuto variantu volíme kvůli rozhodování o vlastnictví adresy. Samotné `AddGoogle()` používá [OAuth handler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.google.googlehandler?view=aspnetcore-10.0) a takovou validaci ID tokenu nezajišťuje.
 - **Plánované přihlášení přes Facebook a OAuth 2.0.** [FacebookHandler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.facebook.facebookhandler?view=aspnetcore-10.0) ověří stav a korelaci, na serveru vymění kód a načte profil. Použít jeho mapování `id` na `ClaimTypes.NameIdentifier`. Facebooku nepřisuzovat kontroly OIDC `nonce` ani ID tokenu.

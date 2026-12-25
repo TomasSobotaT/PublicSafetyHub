@@ -8,7 +8,6 @@
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Auth.Responses
 @inject IAuthService AuthService
-@inject IJSRuntime JsRuntime
 @inject NavigationManager Navigation
 @inject IToastService ToastService
 @inject IStringLocalizer<SiteMessages> siteLocalizer
@@ -59,26 +58,23 @@
         }
     </form>
 
-    @if (googleAvailable)
-    {
-        <div class="auth-divider">@Localizer["Login_OrDivider"]</div>
+    <div class="auth-divider">@Localizer["Login_OrDivider"]</div>
 
-        <div class="d-grid gap-2">
-            <button class="btn btn-outline-secondary auth-external" type="button" disabled="@IsFormBusy" @onclick="StartGoogleLoginAsync">
-                @if (isStartingExternalLogin)
-                {
-                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span class="visually-hidden">@Localizer["Login_Submitting"]</span>
-                }
-                else
-                {
-                    <SiteIcon Name="SiteIconName.Google" Size="18" />
-                    <span>@Localizer["Login_ContinueWithGoogle"]</span>
-                }
-            </button>
-            <p class="form-text auth-external-hint text-center mb-0">@Localizer["Login_ExternalHint"]</p>
-        </div>
-    }
+    <div class="d-grid gap-2">
+        <button class="btn btn-outline-secondary auth-external" type="button" disabled="@IsFormBusy" @onclick="StartGoogleLoginAsync">
+            @if (isStartingExternalLogin)
+            {
+                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                <span class="visually-hidden">@Localizer["Login_Submitting"]</span>
+            }
+            else
+            {
+                <SiteIcon Name="SiteIconName.Google" Size="18" />
+                <span>@Localizer["Login_ContinueWithGoogle"]</span>
+            }
+        </button>
+        <p class="form-text auth-external-hint text-center mb-0">@Localizer["Login_ExternalHint"]</p>
+    </div>
 </section>
 
 @code {
@@ -92,7 +88,6 @@
 
     private bool isSubmitting;
     private bool isResendingConfirmation;
-    private bool googleAvailable;
     private bool isStartingExternalLogin;
     private bool loginRejected;
     private string email;
@@ -100,15 +95,6 @@
 
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            googleAvailable = await JsRuntime.InvokeAsync<bool>("publicSafetyHubAuth.isGoogleAvailable");
-        }
-        catch (JSException)
-        {
-            googleAvailable = false;
-        }
-
         switch (ConfirmationStatus)
         {
             case EmailConfirmationStatus.Confirmed:
