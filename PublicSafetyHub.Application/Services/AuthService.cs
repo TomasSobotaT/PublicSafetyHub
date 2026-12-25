@@ -124,6 +124,125 @@ public class AuthService(
             : ExternalCallbackResult.InvalidTransaction;
     }
 
+    public ApplicationResult<ExternalRegistrationResponse> GetExternalRegistration(string transactionId, string flow)
+    {
+        if (!externalAuthTransactionService.TryGetRegistration(transactionId, flow, out var registration))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        return new ExternalRegistrationResponse
+        {
+            Provider = registration.Provider,
+            Email = registration.Email,
+            EmailVerificationRequired = !IsTrustedGoogleEmail(registration, registration.Email)
+        };
+    }
+
+    public async Task<ApplicationResult<CompleteExternalRegistrationResponse>> CompleteExternalRegistrationAsync(string transactionId, CompleteExternalRegistrationRequest request)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.Flow) || string.IsNullOrWhiteSpace(request.Email))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        if (!externalAuthTransactionService.TryGetRegistration(transactionId, request.Flow, out var registration))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var trimmedEmail = request.Email.Trim();
+
+        if (!IsTrustedGoogleEmail(registration, trimmedEmail))
+        {
+            return ResultHelper.Validation(localizer["Login_ConfirmationRequired"]);
+        }
+
+        var normalizedEmail = userManager.NormalizeEmail(trimmedEmail);
+        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
+
+        if (emailExists)
+        {
+            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
+            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+        }
+
+        var externalLoginExists = await userRepository.ExternalLoginExistsAsync(registration.Provider, registration.ProviderKey);
+
+        if (externalLoginExists)
+        {
+            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var user = new UserEntity
+        {
+            UserName = trimmedEmail,
+            Email = trimmedEmail,
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = null
+        };
+
+        await unitOfWork.BeginTransactionAsync();
+
+        var createResult = await userManager.CreateAsync(user);
+
+        if (!createResult.Succeeded)
+        {
+            await unitOfWork.RollbackTransactionAsync();
+            return ResultHelper.Validation(createResult.Errors.First().Description);
+        }
+
+        var userLoginInfo = new UserLoginInfo(registration.Provider, registration.ProviderKey, registration.Provider);
+        var addLoginResult = await userManager.AddLoginAsync(user, userLoginInfo);
+
+        if (!addLoginResult.Succeeded)
+        {
+            await unitOfWork.RollbackTransactionAsync();
+            return ResultHelper.Validation(addLoginResult.Errors.First().Description);
+        }
+
+        await unitOfWork.CommitTransactionAsync();
+
+        var securityStamp = await userManager.GetSecurityStampAsync(user);
+        var registrationCompleted = externalAuthTransactionService.TryCompleteRegistration(transactionId, request.Flow, user.Id, securityStamp);
+
+        if (!registrationCompleted)
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        return new CompleteExternalRegistrationResponse
+        {
+            ResumeUrl = $"/connect/authorize?resume={request.Flow}",
+            RequiresEmailVerification = false
+        };
+    }
+
+    private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
+    {
+        if (registration is null || !string.Equals(registration.Provider, "Google", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(registration.Email) || string.IsNullOrWhiteSpace(submittedEmail))
+        {
+            return false;
+        }
+
+        if (!string.Equals(registration.Email.Trim(), submittedEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var isGmail = registration.Email.Trim().EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase);
+        var isVerifiedWorkspace = registration.EmailVerified && !string.IsNullOrWhiteSpace(registration.HostedDomain);
+
+        return isGmail || isVerifiedWorkspace;
+    }
+
     public async Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync()
     {
         var submission = httpUserContext.GetAuthorizationSubmission();
@@ -467,8 +586,15 @@ public class AuthService(
             return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
-        var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
-        var result = await userRepository.CreateUserAsync(user, registerUserRequest.Password);
+        var user = new UserEntity
+        {
+            UserName = email,
+            Email = email,
+            EmailConfirmed = false,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = null
+        };
+        var result = await userManager.CreateAsync(user, registerUserRequest.Password);
 
         if (!result.Succeeded)
         {

@@ -119,6 +119,7 @@ public static class BlazorExtension
 
         return string.Equals(path, AccountUrlHelper.Login, StringComparison.OrdinalIgnoreCase)
             || string.Equals(path, AccountUrlHelper.Register, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(path, AccountUrlHelper.ExternalRegister, StringComparison.OrdinalIgnoreCase)
             || string.Equals(path, AccountUrlHelper.LoginCallback, StringComparison.OrdinalIgnoreCase);
     }
 

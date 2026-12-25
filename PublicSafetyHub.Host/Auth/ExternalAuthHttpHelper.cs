@@ -113,6 +113,34 @@ internal static class ExternalAuthHttpHelper
         };
     }
 
+    public static async Task<ApplicationResult<string>> ReadTrustedExternalTransactionIdAsync(HttpContext context, string issuer)
+    {
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+
+        if (!context.Request.IsHttps || !WebSessionHttpHelper.HasTrustedOrigin(context.Request, issuer))
+        {
+            return ResultHelper.Forbidden("Invalid request origin.");
+        }
+
+        return await ReadExternalTransactionIdAsync(context);
+    }
+
+    public static async Task<string> ReadExternalTransactionIdAsync(HttpContext context)
+    {
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+
+        var authResult = await context.AuthenticateAsync(IdentityConstants.ExternalScheme);
+
+        if (!authResult.Succeeded || authResult.Properties?.Items is null)
+        {
+            return null;
+        }
+
+        return authResult.Properties.Items.TryGetValue(ExternalAuthConstants.TransactionIdProperty, out var transactionId)
+            ? transactionId
+            : null;
+    }
+
     public static async Task ClearExternalAuthStateAsync(HttpContext context, IExternalAuthTransactionService externalAuthTransactionService, AuthenticationProperties properties = null, string flow = null)
     {
         if (properties?.Items is not null && properties.Items.TryGetValue(ExternalAuthConstants.TransactionIdProperty, out var transactionId))

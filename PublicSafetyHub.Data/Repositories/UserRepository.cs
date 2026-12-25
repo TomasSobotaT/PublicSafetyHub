@@ -1,23 +1,14 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PublicSafetyHub.Base.Repositories;
 using PublicSafetyHub.Core.Entities;
-using PublicSafetyHub.Data.Context;
 using PublicSafetyHub.Core.Repositories;
+using PublicSafetyHub.Data.Context;
 
 namespace PublicSafetyHub.Data.Repositories;
 
-public class UserRepository(PublicSafetyHubDbContext dbContext, UserManager<UserEntity> userManager)
+public class UserRepository(PublicSafetyHubDbContext dbContext)
     : ExtendedBaseRepository<UserEntity, int>(dbContext), IUserRepository
 {
-    public async Task<IdentityResult> CreateUserAsync(UserEntity user, string password)
-    {
-        user.CreatedAt = DateTime.UtcNow;
-        user.UpdatedAt = null;
-
-        return await userManager.CreateAsync(user, password);
-    }
-
     public async Task<UserEntity> GetUserByEmailAsync(string email)
     {
         return await GetQueryable().FirstOrDefaultAsync(user => user.NormalizedEmail == email);

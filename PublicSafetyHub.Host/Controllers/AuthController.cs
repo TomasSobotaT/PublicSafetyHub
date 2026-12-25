@@ -106,6 +106,11 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             return LocalRedirect($"/connect/authorize?resume={callback.Value.Flow}");
         }
 
+        if (callbackResult == ExternalCallbackResult.RegistrationRequired)
+        {
+            return LocalRedirect($"{AccountUrlHelper.ExternalRegister}?flow={callback.Value.Flow}");
+        }
+
         externalAuthTransactionService.TryRemoveTransaction(callback.Value.TransactionId, callback.Value.Flow);
         await ExternalAuthHttpHelper.ClearExternalAuthStateAsync(HttpContext, externalAuthTransactionService);
 
@@ -114,6 +119,39 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             : ExternalAuthConstants.FailedError;
 
         return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(errorCode));
+    }
+
+    [AllowAnonymous]
+    [HttpGet("external/registration")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<ExternalRegistrationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetExternalRegistrationAsync([FromQuery] string flow)
+    {
+        var transactionId = await ExternalAuthHttpHelper.ReadExternalTransactionIdAsync(HttpContext);
+        var result = authService.GetExternalRegistration(transactionId, flow);
+
+        return result.ToActionResult();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("external/register")]
+    [Consumes("application/json")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<CompleteExternalRegistrationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> CompleteExternalRegistrationAsync([FromBody] CompleteExternalRegistrationRequest request)
+    {
+        var transactionResult = await ExternalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(HttpContext, authOptions.Issuer);
+
+        if (!transactionResult.IsSuccess)
+        {
+            return transactionResult.ToActionResult();
+        }
+
+        var result = await authService.CompleteExternalRegistrationAsync(transactionResult.Value, request);
+        return result.ToActionResult();
     }
 
     [AllowAnonymous]

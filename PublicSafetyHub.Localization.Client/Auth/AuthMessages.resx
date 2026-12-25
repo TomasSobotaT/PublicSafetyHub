@@ -169,4 +169,19 @@
   <data name="Login_ExternalFailed" xml:space="preserve">
     <value>Přihlášení přes externího poskytovatele se nepodařilo.</value>
   </data>
+  <data name="ExternalRegister_Title" xml:space="preserve">
+    <value>Dokončení registrace</value>
+  </data>
+  <data name="ExternalRegister_Description" xml:space="preserve">
+    <value>Potvrďte prosím vytvoření účtu přes {0}.</value>
+  </data>
+  <data name="ExternalRegister_VerificationNotice" xml:space="preserve">
+    <value>Tato e-mailová adresa zatím vyžaduje ověření odkazem, které doplníme v dalším kroku.</value>
+  </data>
+  <data name="ExternalRegister_Submit" xml:space="preserve">
+    <value>Vytvořit účet</value>
+  </data>
+  <data name="ExternalRegister_Cancel" xml:space="preserve">
+    <value>Zrušit a zpět na přihlášení</value>
+  </data>
 </root>

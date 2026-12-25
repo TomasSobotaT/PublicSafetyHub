@@ -1,5 +1,6 @@
 using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Models.Auth.Requests;
+using PublicSafetyHub.Models.Auth.Responses;
 
 namespace PublicSafetyHub.Blazor.Services.Interfaces;
 
@@ -10,6 +11,10 @@ public interface IAuthService
     Task<WebLoginResult> SubmitWebLoginAsync(string email, string password);
 
     Task StartExternalLoginAsync(string provider);
+
+    Task<ExternalRegistrationResponse> GetExternalRegistrationAsync(string flow);
+
+    Task<CompleteExternalRegistrationResponse> CompleteExternalRegistrationAsync(CompleteExternalRegistrationRequest request);
 
     Task ClearPendingWebAuthorizationAsync();
 
