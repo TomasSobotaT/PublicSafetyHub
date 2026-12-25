@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
@@ -17,6 +18,7 @@ using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Context;
 using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Host.Middlewares;
+using PublicSafetyHub.Localization.Server.Auth;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -216,10 +218,11 @@ public static class AuthServiceCollectionExtension
                         return;
                     }
 
+                    var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<AuthMessages>>();
                     await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
                     {
                         Status = StatusCodes.Status429TooManyRequests,
-                        Title = "Too many requests. Please try again later."
+                        Title = localizer["Authorization_TooManyRequests"]
                     }, options: null, contentType: "application/problem+json");
                 };
             });

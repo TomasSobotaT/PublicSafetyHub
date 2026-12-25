@@ -30,8 +30,15 @@ public class AuthExternalTransactionServiceTests
 
         var ticket = authExternalTransactionService.CreateTransaction(originalRequest, AuthTransactionPurpose.ExternalLogin, "Google");
         var completed = authExternalTransactionService.TryCompleteCallback(ticket.TransactionId, ticket.Flow, "Google", 7, "stamp-1");
-        var consumed = authExternalTransactionService.TryConsumeReadyAuthorization(ticket.TransactionId, ticket.Flow, out var restoredRequest, out var userId, out var securityStamp, out var provider);
-        var secondConsume = authExternalTransactionService.TryConsumeReadyAuthorization(ticket.TransactionId, ticket.Flow, out _, out _, out _, out _);
+        var callback = new ExternalCallbackData
+        {
+            TransactionId = ticket.TransactionId,
+            Flow = ticket.Flow,
+            Provider = "Google",
+            ProviderKey = "sub-1"
+        };
+        var consumed = authExternalTransactionService.TryResumeExternalAuthorization(callback, out var restoredRequest, out var authorization);
+        var secondConsume = authExternalTransactionService.TryResumeExternalAuthorization(callback, out _, out _);
 
         Assert.NotNull(ticket);
         Assert.Equal(43, ticket.TransactionId.Length);
@@ -42,9 +49,9 @@ public class AuthExternalTransactionServiceTests
         Assert.Equal(originalRequest.ClientId, restoredRequest.ClientId);
         Assert.Equal(originalRequest.RedirectUri, restoredRequest.RedirectUri);
         Assert.Equal(originalRequest.State, restoredRequest.State);
-        Assert.Equal(7, userId);
-        Assert.Equal("stamp-1", securityStamp);
-        Assert.Equal("Google", provider);
+        Assert.Equal(7, authorization.UserId);
+        Assert.Equal("stamp-1", authorization.SecurityStamp);
+        Assert.Equal("Google", authorization.Provider);
     }
 
     [Fact]
@@ -60,7 +67,7 @@ public class AuthExternalTransactionServiceTests
     {
         var ticket = authExternalTransactionService.CreateTransaction(new OpenIddictRequest { ClientId = "public-safety-hub-web" }, AuthTransactionPurpose.ExternalLogin, "Google");
 
-        var moved = authExternalTransactionService.TryMoveToRegistrationConsent(new ExternalCallbackData
+        var callback = new ExternalCallbackData
         {
             TransactionId = ticket.TransactionId,
             Flow = ticket.Flow,
@@ -68,12 +75,13 @@ public class AuthExternalTransactionServiceTests
             ProviderKey = "sub-1",
             Email = "user@seznam.cz",
             EmailVerified = true
-        });
+        };
+        var moved = authExternalTransactionService.TryMoveToRegistrationConsent(callback);
         var read = authExternalTransactionService.TryGetRegistration(ticket.TransactionId, ticket.Flow, out var registration);
         var completed = authExternalTransactionService.TryBeginAccountCreation(
             ticket.TransactionId, ticket.Flow, "Google", ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
             && authExternalTransactionService.TryFinishAccountCreation(ticket.TransactionId, ticket.Flow, 42, "stamp-new");
-        var consumed = authExternalTransactionService.TryConsumeReadyAuthorization(ticket.TransactionId, ticket.Flow, out _, out var userId, out var securityStamp, out _);
+        var consumed = authExternalTransactionService.TryResumeExternalAuthorization(callback, out _, out var authorization);
 
         Assert.True(moved);
         Assert.True(read);
@@ -81,8 +89,8 @@ public class AuthExternalTransactionServiceTests
         Assert.Equal("sub-1", registration.ProviderKey);
         Assert.True(completed);
         Assert.True(consumed);
-        Assert.Equal(42, userId);
-        Assert.Equal("stamp-new", securityStamp);
+        Assert.Equal(42, authorization.UserId);
+        Assert.Equal("stamp-new", authorization.SecurityStamp);
     }
 
     [Fact]

@@ -3,16 +3,22 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Primitives;
 using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Host.Auth;
+using PublicSafetyHub.Localization.Server.Auth;
 
 namespace PublicSafetyHub.Host.Middlewares;
 
-public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTransactions, IAuthExternalTransactionService externalAuthTransactions, IAuthOptions authOptions) : IMiddleware
+public sealed class AuthorizationLoginMiddleware(
+    IAuthTransactionService authTransactions,
+    IAuthExternalTransactionService externalAuthTransactions,
+    IAuthOptions authOptions,
+    IStringLocalizer<AuthMessages> localizer) : IMiddleware
 {
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -36,7 +42,7 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
 
         if (!request.IsHttps || !string.Equals(requestOrigin, issuerOrigin, StringComparison.Ordinal))
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid authorization request."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_InvalidRequest"]));
             return;
         }
 
@@ -56,13 +62,13 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
 
         if (origin.Count != 1 || !string.Equals(origin[0], issuerOrigin, StringComparison.Ordinal))
         {
-            await RejectAsync(context, ResultHelper.Forbidden("Invalid request origin."));
+            await RejectAsync(context, ResultHelper.Forbidden(localizer["Authorization_InvalidOrigin"]));
             return;
         }
 
         if (!IsValidAuthorizationPostRequest(request))
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid authorization request."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_InvalidRequest"]));
             return;
         }
 
@@ -81,13 +87,13 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
         }
         catch (Exception exception) when (exception is InvalidDataException or BadHttpRequestException)
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid authorization request."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_InvalidRequest"]));
             return;
         }
 
         if (form.Files.Count != 0 || form.Any(field => field.Value.Count != 1) || !HasExpectedFields(form) || !authTransactions.TryConsumeTransaction(form["transaction_id"].ToString(), out var originalRequest))
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid or expired authorization transaction. Start authorization again."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_Expired"]));
             return;
         }
 
@@ -111,37 +117,25 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
 
         if (query.Count != 1 || query["resume"].Count != 1)
         {
-            await context.SignOutAsync(IdentityConstants.ExternalScheme);
             context.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
             return;
         }
 
         var flow = query["resume"].ToString();
-        var authResult = await context.AuthenticateAsync(IdentityConstants.ExternalScheme);
-        string transactionId = null;
+        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(context, flow);
 
-        if (authResult.Succeeded && authResult.Properties?.Items is not null)
-        {
-            authResult.Properties.Items.TryGetValue(ExternalAuthConstants.TransactionIdProperty, out transactionId);
-        }
-
-        await context.SignOutAsync(IdentityConstants.ExternalScheme);
-
-        if (!externalAuthTransactions.TryConsumeReadyAuthorization(transactionId, flow, out var originalRequest, out var userId, out var securityStamp, out var provider))
+        if (!externalAuthTransactions.TryResumeExternalAuthorization(callback, out var originalRequest, out var authorization))
         {
             context.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
             return;
         }
 
+        await context.SignOutAsync(IdentityConstants.ExternalScheme);
+
         var restoredQuery = originalRequest.GetParameters().Select(parameter => new KeyValuePair<string, string>(parameter.Key, parameter.Value.ToString()));
         context.Request.QueryString = QueryString.Create(restoredQuery);
 
-        context.Items[typeof(ExternalAuthorizationResult)] = new ExternalAuthorizationResult
-        {
-            UserId = userId,
-            SecurityStamp = securityStamp,
-            Provider = provider
-        };
+        context.Items[typeof(ExternalAuthorizationResult)] = authorization;
 
         try
         {

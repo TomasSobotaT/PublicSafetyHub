@@ -2,6 +2,7 @@
 @using PublicSafetyHub.Blazor.Helpers
 @attribute [Route(AccountUrlHelper.ExternalRegister)]
 @using System.Text.Json
+@using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Errors
 @using PublicSafetyHub.Blazor.Services.Interfaces
@@ -30,21 +31,23 @@
     else
     {
         <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
-            <p class="mb-0">@Localizer["ExternalRegister_Description", provider ?? string.Empty]</p>
-
-            <div>
-                <label class="form-label" for="external-register-email">@Localizer["Form_Email"]</label>
-                <input class="form-control" id="external-register-email" name="email" type="email" autocomplete="email"
-                       @bind="email" @bind:event="oninput" disabled="@(isSubmitting || emailVerificationRequired)" maxlength="256" required />
-            </div>
-
             @if (emailVerificationRequired)
             {
-                <p class="form-text mb-0">@Localizer["ExternalRegister_VerificationNotice"]</p>
+                <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice"]</p>
+                <button class="btn auth-submit" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Register)">
+                    @Localizer["ExternalRegister_UsePassword"]
+                </button>
             }
             else
             {
-                <button class="btn auth-submit" type="submit" disabled="@isSubmitting">
+                <p class="mb-0">@Localizer["ExternalRegister_Description", provider ?? string.Empty]</p>
+                <div>
+                    <label class="form-label" for="external-register-email">@Localizer["Form_Email"]</label>
+                    <input class="form-control" id="external-register-email" name="email" type="email" autocomplete="email"
+                           @bind="email" @bind:event="oninput" disabled="@IsBusy" maxlength="256" required />
+                </div>
+
+                <button class="btn auth-submit" type="submit" disabled="@IsBusy">
                     @if (isSubmitting)
                     {
                         <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
@@ -57,7 +60,9 @@
                 </button>
             }
 
-            <a class="btn btn-outline-secondary py-2" href="@AccountUrlHelper.Login">@Localizer["ExternalRegister_Cancel"]</a>
+            <button class="btn btn-outline-secondary py-2" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Login)">
+                @Localizer["ExternalRegister_Cancel"]
+            </button>
         </form>
     }
 </section>
@@ -66,7 +71,10 @@
     [SupplyParameterFromQuery(Name = "flow")]
     private string Flow { get; set; }
 
+    private bool IsBusy => isSubmitting || isCancelling;
+
     private bool isLoading = true;
+    private bool isCancelling;
     private bool loadFailed;
     private bool isSubmitting;
     private bool emailVerificationRequired;
@@ -100,9 +108,34 @@
         }
     }
 
+    private async Task CancelAsync(string destination)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        isCancelling = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            await AuthService.CancelExternalRegistrationAsync(Flow);
+            Navigation.NavigateTo(destination, replace: true);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JSException or OperationCanceledException)
+        {
+            ToastService.ShowError(Localizer["ExternalRegister_CancelFailed"].Value);
+        }
+        finally
+        {
+            isCancelling = false;
+        }
+    }
+
     private async Task SubmitAsync()
     {
-        if (isSubmitting || loadFailed || emailVerificationRequired)
+        if (IsBusy || loadFailed || emailVerificationRequired)
         {
             return;
         }

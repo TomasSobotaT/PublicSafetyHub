@@ -16,6 +16,8 @@ public interface IAuthService
 
     Task<CompleteExternalRegistrationResponse> CompleteExternalRegistrationAsync(CompleteExternalRegistrationRequest request);
 
+    Task CancelExternalRegistrationAsync(string flow);
+
     Task ClearPendingWebAuthorizationAsync();
 
     Task RegisterAsync(RegisterUserRequest request);

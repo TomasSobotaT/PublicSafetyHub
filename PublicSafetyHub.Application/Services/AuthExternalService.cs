@@ -43,6 +43,16 @@ public class AuthExternalService(
         return ticket;
     }
 
+    public ApplicationResult<NoValueResult> CancelExternalRegistration(string transactionId, string flow)
+    {
+        if (!externalAuthTransactionService.TryCancelRegistration(transactionId, flow))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        return NoValueResult.Value;
+    }
+
     public async Task<ExternalCallbackResult> HandleExternalCallbackAsync(ExternalCallbackData callback)
     {
         var user = await userRepository.GetUserByExternalLoginAsync(callback.Provider, callback.ProviderKey);

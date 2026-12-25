@@ -20,7 +20,7 @@ public interface IAuthExternalTransactionService
 
     bool TryCancelRegistration(string transactionId, string flow);
 
-    bool TryConsumeReadyAuthorization(string transactionId, string flow, out OpenIddictRequest request, out int userId, out string securityStamp, out string provider);
+    bool TryResumeExternalAuthorization(ExternalCallbackData callback, out OpenIddictRequest originalRequest, out ExternalAuthorizationResult authorization);
 
     bool TryRemoveTransaction(string transactionId, string flow);
 }

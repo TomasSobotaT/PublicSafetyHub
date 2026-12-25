@@ -181,31 +181,41 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         }
     }
 
-    public bool TryConsumeReadyAuthorization(string transactionId, string flow, out OpenIddictRequest request, out int userId, out string securityStamp, out string provider)
+    public bool TryResumeExternalAuthorization(ExternalCallbackData callback, out OpenIddictRequest originalRequest, out ExternalAuthorizationResult authorization)
     {
-        request = null;
-        userId = 0;
-        securityStamp = null;
-        provider = null;
+        originalRequest = null;
+        authorization = null;
+
+        if (callback is null || string.IsNullOrWhiteSpace(callback.ProviderKey))
+        {
+            return false;
+        }
 
         lock (gate)
         {
-            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.ReadyToAuthorize || !transaction.UserId.HasValue)
+            if (!TryGetValidTransactionLocked(callback.TransactionId, callback.Flow, out var transaction) ||
+                transaction.Phase != ExternalAuthTransactionPhase.ReadyToAuthorize ||
+                transaction.Provider != callback.Provider ||
+                !transaction.UserId.HasValue)
             {
                 return false;
             }
 
-            transactions.Remove(transactionId);
-            request = new OpenIddictRequest();
+            transactions.Remove(callback.TransactionId);
+            originalRequest = new OpenIddictRequest();
 
             foreach (var parameter in transaction.Parameters)
             {
-                request.SetParameter(parameter.Key, parameter.Value);
+                originalRequest.SetParameter(parameter.Key, parameter.Value);
             }
 
-            userId = transaction.UserId.Value;
-            securityStamp = transaction.SecurityStamp;
-            provider = transaction.Provider;
+            authorization = new ExternalAuthorizationResult
+            {
+                UserId = transaction.UserId.Value,
+                SecurityStamp = transaction.SecurityStamp,
+                Provider = transaction.Provider,
+                ProviderKey = callback.ProviderKey
+            };
 
             return true;
         }

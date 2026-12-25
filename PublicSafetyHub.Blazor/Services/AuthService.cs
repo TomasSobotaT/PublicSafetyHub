@@ -22,6 +22,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
     private const string ExternalLoginStartPath = "api/v1/auth/external/start";
     private const string ExternalRegistrationPath = "api/v1/auth/external/registration";
     private const string ExternalRegisterPath = "api/v1/auth/external/register";
+    private const string ExternalCancelPath = "api/v1/auth/external/cancel";
     private const string WebClientId = "public-safety-hub-web";
     private const string WebScopes = "roles offline_access public-safety-hub-api";
     private const string WebCallbackPath = "authentication/login-callback";
@@ -96,7 +97,15 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
             ["provider"] = provider
         };
 
-        await jsRuntime.InvokeVoidAsync("publicSafetyHubAuth.submitPostForm", startUri.AbsoluteUri, fields);
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("publicSafetyHubAuth.submitPostForm", startUri.AbsoluteUri, fields);
+        }
+        catch (JSException)
+        {
+            await ClearPendingWebAuthorizationAsync();
+            throw;
+        }
     }
 
     public async Task<ExternalRegistrationResponse> GetExternalRegistrationAsync(string flow)
@@ -121,6 +130,24 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
         await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
 
         return await response.Content.ReadFromJsonAsync<CompleteExternalRegistrationResponse>();
+    }
+
+    public async Task CancelExternalRegistrationAsync(string flow)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, ExternalCancelPath)
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["flow"] = flow })
+        };
+
+        request.SetBrowserRequestCredentials(BrowserRequestCredentials.SameOrigin);
+        using var response = await httpClient.SendAsync(request);
+
+        if (response.StatusCode != HttpStatusCode.BadRequest)
+        {
+            await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
+        }
+
+        await ClearPendingWebAuthorizationAsync();
     }
 
     public async Task ClearPendingWebAuthorizationAsync()

@@ -155,7 +155,7 @@
     <value>Continue with Google</value>
   </data>
   <data name="Login_ExternalHint" xml:space="preserve">
-    <value>An account will be created automatically on your first sign-in.</value>
+    <value>We’ll create an account when you first sign in with Gmail or a verified Google Workspace account.</value>
   </data>
   <data name="Login_OrDivider" xml:space="preserve">
     <value>or</value>
@@ -173,13 +173,19 @@
     <value>Complete registration</value>
   </data>
   <data name="ExternalRegister_Description" xml:space="preserve">
-    <value>Please confirm creating your account using {0}.</value>
+    <value>Please confirm that you want to create an account with {0}.</value>
   </data>
   <data name="ExternalRegister_VerificationNotice" xml:space="preserve">
-    <value>This email address requires verification via link, which will be added in the next step.</value>
+    <value>Google can’t confirm that this email address belongs to you. You can sign up with an email address and password.</value>
   </data>
   <data name="ExternalRegister_Submit" xml:space="preserve">
     <value>Create account</value>
+  </data>
+  <data name="ExternalRegister_UsePassword" xml:space="preserve">
+    <value>Sign up with email and password</value>
+  </data>
+  <data name="ExternalRegister_CancelFailed" xml:space="preserve">
+    <value>We couldn’t cancel your registration. Please try again.</value>
   </data>
   <data name="ExternalRegister_Cancel" xml:space="preserve">
     <value>Cancel and return to sign-in</value>

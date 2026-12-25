@@ -43,6 +43,21 @@
   <data name="Authorization_InvalidRequest" xml:space="preserve">
     <value>Invalid authorization request.</value>
   </data>
+  <data name="Authorization_InvalidOrigin" xml:space="preserve">
+    <value>Invalid request origin.</value>
+  </data>
+  <data name="Authorization_Expired" xml:space="preserve">
+    <value>The sign-in attempt is invalid or has expired. Please start again.</value>
+  </data>
+  <data name="Authorization_TooManyRequests" xml:space="preserve">
+    <value>Too many requests. Please try again later.</value>
+  </data>
+  <data name="Login_ExternalUnavailable" xml:space="preserve">
+    <value>The selected sign-in method is unavailable.</value>
+  </data>
+  <data name="Login_ExternalFailed" xml:space="preserve">
+    <value>External sign-in failed. Please try again.</value>
+  </data>
   <data name="Authorization_Unavailable" xml:space="preserve">
     <value>Authorization is temporarily unavailable. Please try again later.</value>
   </data>
