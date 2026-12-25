@@ -11,6 +11,11 @@
 
 .article-search-field {
     display: flex;
+    border-radius: .375rem;
+}
+
+.article-search-field:focus-within {
+    box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25);
 }
 
 .article-search .form-control {
@@ -18,6 +23,10 @@
     min-block-size: 2.75rem;
     border-start-end-radius: 0;
     border-end-end-radius: 0;
+}
+
+.article-search .form-control:focus {
+    box-shadow: none;
 }
 
 .article-search-submit {

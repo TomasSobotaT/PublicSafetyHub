@@ -80,7 +80,19 @@
 }
 
 .auth-external {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
     inline-size: 100%;
     min-block-size: 2.75rem;
     font-weight: 600;
+}
+
+.auth-external-icon {
+    flex: none;
+}
+
+.auth-external-hint {
+    font-size: .8125rem;
 }

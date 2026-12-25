@@ -155,7 +155,7 @@
     <value>Pokračovat přes Google</value>
   </data>
   <data name="Login_ExternalHint" xml:space="preserve">
-    <value>Při prvním přihlášení vám automaticky vytvoříme účet.</value>
+    <value>Při prvním přihlášení se automaticky vytvoří účet.</value>
   </data>
   <data name="Login_OrDivider" xml:space="preserve">
     <value>nebo</value>

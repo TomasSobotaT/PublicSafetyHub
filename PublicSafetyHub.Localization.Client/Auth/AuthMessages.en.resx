@@ -155,7 +155,7 @@
     <value>Continue with Google</value>
   </data>
   <data name="Login_ExternalHint" xml:space="preserve">
-    <value>We will automatically create an account on your first sign-in.</value>
+    <value>An account will be created automatically on your first sign-in.</value>
   </data>
   <data name="Login_OrDivider" xml:space="preserve">
     <value>or</value>
