@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using PublicSafetyHub.Blazor.Configurations;
 using PublicSafetyHub.Blazor.Handlers;
 using PublicSafetyHub.Blazor.Services;
 using PublicSafetyHub.Blazor.Services.Interfaces;
@@ -11,12 +12,20 @@ public static class DependencyInjectionExtension
 
     extension(IServiceCollection services)
     {
-        public void AddDependencyInjectionRegistration(string baseAddress)
+        public void AddDependencyInjectionRegistration(string baseAddress, IConfiguration configuration)
         {
+            services.AddConfigurations(configuration);
             services.AddHttpClients(baseAddress);
             services.AddServices();
             services.AddAuthRegistration();
             services.AddLocalizationRegistration();
+        }
+
+        private void AddConfigurations(IConfiguration configuration)
+        {
+            var analyticsOptions = new AnalyticsOptions();
+            configuration.GetSection(nameof(AnalyticsOptions)).Bind(analyticsOptions);
+            services.AddSingleton<IAnalyticsOptions>(analyticsOptions);
         }
 
         private void AddHttpClients(string baseAddress)
@@ -40,14 +49,16 @@ public static class DependencyInjectionExtension
             services.AddScoped<IArticlesService, ArticlesService>();
             services.AddScoped<IChatService, ChatService>();
             services.AddScoped<IToastService, ToastService>();
+            services.AddScoped<ICookieConsentService, CookieConsentService>();
+            services.AddScoped<IAnalyticsService, AnalyticsService>();
         }
 
         private void AddAuthRegistration()
         {
-            services.AddScoped<IAuthService, AuthService>();
             services.AddAuthorizationCore();
-            services.AddScoped<AuthenticationStateProvider, WebAuthenticationStateService>();
             services.AddCascadingAuthenticationState();
+            services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<AuthenticationStateProvider, WebAuthenticationStateService>();
         }
 
         private void AddLocalizationRegistration()

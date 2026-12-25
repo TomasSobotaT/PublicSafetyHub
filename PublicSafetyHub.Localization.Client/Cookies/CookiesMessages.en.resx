@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Cookie preferences</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>We use essential cookies and storage to operate this website. Only with your permission will we use Google Analytics to measure visits and improve the site. You can change your choice in the footer at any time.</value>
+  </data>
+  <data name="Privacy_Summary" xml:space="preserve">
+    <value>Privacy and cookie information</value>
+  </data>
+  <data name="Privacy_Text" xml:space="preserve">
+    <value>Essential items ensure site functionality, sign-in, language, colour theme, and remembering your cookie choice. Analytics (Google Analytics 4) will only start after your explicit consent, without advertising features, search queries, or sensitive routes. Your choice is stored locally in your browser for 6 months and can be changed at any time from the footer.</value>
+  </data>
+  <data name="Essential_Title" xml:space="preserve">
+    <value>Essential</value>
+  </data>
+  <data name="Essential_Description" xml:space="preserve">
+    <value>Sign-in, site functionality, language, theme, and remembering your choice.</value>
+  </data>
+  <data name="Always_Active" xml:space="preserve">
+    <value>Always active</value>
+  </data>
+  <data name="Analytics_Title" xml:space="preserve">
+    <value>Analytics</value>
+  </data>
+  <data name="Analytics_Description" xml:space="preserve">
+    <value>Google Analytics 4 – website traffic statistics without advertising cookies.</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Cookie settings</value>
+  </data>
+  <data name="Settings_Back" xml:space="preserve">
+    <value>Basic preferences</value>
+  </data>
+  <data name="Reject_Optional" xml:space="preserve">
+    <value>Reject optional</value>
+  </data>
+  <data name="Accept_All" xml:space="preserve">
+    <value>Accept all</value>
+  </data>
+  <data name="Save_Preferences" xml:space="preserve">
+    <value>Save preferences</value>
+  </data>
+  <data name="Storage_Unavailable" xml:space="preserve">
+    <value>Your browser could not save your cookie preferences. Analytics remains disabled; you can try again.</value>
+  </data>
+</root>

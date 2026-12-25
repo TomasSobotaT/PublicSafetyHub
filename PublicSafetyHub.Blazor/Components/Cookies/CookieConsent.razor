@@ -1,0 +1,249 @@
+@inherits LocalizedComponent<CookiesMessages>
+@using Microsoft.JSInterop
+@using PublicSafetyHub.Blazor.Enums
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@implements IAsyncDisposable
+@inject ICookieConsentService CookieConsentService
+
+
+@if (CookieConsentService.IsBannerOpen)
+{
+    <section @ref="bannerElement"
+             class="cookie-banner"
+             role="region"
+             aria-labelledby="cookie-banner-title"
+             aria-describedby="cookie-banner-text">
+        <div class="cookie-topline">
+            <span class="cookie-mark" aria-hidden="true">
+                <SiteIcon Name="SiteIconName.Cookie" Size="22" />
+            </span>
+            <h2 id="cookie-banner-title">@Localizer["Title"]</h2>
+        </div>
+
+        <p id="cookie-banner-text" class="cookie-description">@Localizer["Description"]</p>
+
+        <details class="cookie-legal">
+            <summary>@Localizer["Privacy_Summary"]</summary>
+            <p>@Localizer["Privacy_Text"]</p>
+        </details>
+
+        @if (CookieConsentService.StorageUnavailable)
+        {
+            <div class="cookie-storage-alert" role="alert">
+                <span>@Localizer["Storage_Unavailable"]</span>
+            </div>
+        }
+
+        @if (CookieConsentService.IsSettingsExpanded)
+        {
+            <div id="cookie-banner-details" class="cookie-details">
+                <div class="cookie-choice">
+                    <div class="cookie-choice-text">
+                        <strong>@Localizer["Essential_Title"]</strong>
+                        <small>@Localizer["Essential_Description"]</small>
+                    </div>
+                    <span class="cookie-choice-state">@Localizer["Always_Active"]</span>
+                </div>
+
+                <label class="cookie-choice cookie-choice-interactive" for="cookie-analytics-checkbox">
+                    <div class="cookie-choice-text">
+                        <strong>@Localizer["Analytics_Title"]</strong>
+                        <small>@Localizer["Analytics_Description"]</small>
+                    </div>
+                    <input id="cookie-analytics-checkbox"
+                           type="checkbox"
+                           @bind="analyticsEnabled" />
+                </label>
+            </div>
+        }
+
+        <div class="cookie-actions">
+            <button @ref="settingsButton"
+                    type="button"
+                    class="cookie-link-button cookie-settings-toggle"
+                    aria-expanded="@(CookieConsentService.IsSettingsExpanded ? "true" : "false")"
+                    aria-controls="cookie-banner-details"
+                    disabled="@isSaving"
+                    @onclick="ToggleSettings">
+                @Localizer[CookieConsentService.IsSettingsExpanded ? "Settings_Back" : "Settings"]
+            </button>
+
+            <button type="button"
+                    class="cookie-action-button"
+                    disabled="@isSaving"
+                    @onclick="RejectAsync">
+                @Localizer["Reject_Optional"]
+            </button>
+
+            <button type="button"
+                    class="cookie-action-button"
+                    disabled="@isSaving"
+                    @onclick="AcceptOrSaveAsync">
+                @Localizer[CookieConsentService.IsSettingsExpanded ? "Save_Preferences" : "Accept_All"]
+            </button>
+        </div>
+    </section>
+}
+
+@code {
+    private ElementReference bannerElement;
+    private ElementReference settingsButton;
+    private IJSObjectReference bannerOffsetHandle;
+    private bool analyticsEnabled;
+    private bool isSaving;
+    private bool wasBannerOpen;
+    private bool shouldFocusSettings;
+
+    [Parameter]
+    public EventCallback OnClosedFromFooter { get; set; }
+
+    protected override void OnInitialized()
+    {
+        CookieConsentService.Changed += OnConsentChanged;
+        analyticsEnabled = CookieConsentService.Status == CookieConsentStatus.Granted;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var isOpen = CookieConsentService.IsBannerOpen;
+
+        if (isOpen && !wasBannerOpen)
+        {
+            wasBannerOpen = true;
+            await AttachBannerOffsetAsync();
+
+            if (shouldFocusSettings)
+            {
+                shouldFocusSettings = false;
+                await FocusElementAsync(settingsButton);
+            }
+        }
+        else if (!isOpen && wasBannerOpen)
+        {
+            wasBannerOpen = false;
+            await DetachBannerOffsetAsync();
+
+            if (CookieConsentService.OpenedFromFooter)
+            {
+                CookieConsentService.ClearOpenedFromFooter();
+                await OnClosedFromFooter.InvokeAsync();
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        CookieConsentService.Changed -= OnConsentChanged;
+        await DetachBannerOffsetAsync();
+    }
+
+    private void OnConsentChanged()
+    {
+        if (CookieConsentService.IsBannerOpen && !wasBannerOpen)
+        {
+            analyticsEnabled = CookieConsentService.Status == CookieConsentStatus.Granted;
+            shouldFocusSettings = CookieConsentService.OpenedFromFooter;
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void ToggleSettings()
+    {
+        if (!CookieConsentService.IsSettingsExpanded)
+        {
+            analyticsEnabled = CookieConsentService.Status == CookieConsentStatus.Granted;
+        }
+
+        CookieConsentService.ToggleSettingsExpanded();
+    }
+
+    private async Task RejectAsync()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+
+        try
+        {
+            await CookieConsentService.RejectOptionalAsync();
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task AcceptOrSaveAsync()
+    {
+        if (isSaving)
+        {
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            if (CookieConsentService.IsSettingsExpanded)
+            {
+                await CookieConsentService.SavePreferencesAsync(analyticsEnabled);
+            }
+            else
+            {
+                await CookieConsentService.AcceptAllAsync();
+            }
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+
+    private async Task AttachBannerOffsetAsync()
+    {
+        try
+        {
+            await DetachBannerOffsetAsync();
+            var module = await CookieConsentService.GetModuleAsync();
+            bannerOffsetHandle = await module.InvokeAsync<IJSObjectReference>("observeBannerOffset", bannerElement);
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    private async Task DetachBannerOffsetAsync()
+    {
+        if (bannerOffsetHandle is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await bannerOffsetHandle.InvokeVoidAsync("dispose");
+            await bannerOffsetHandle.DisposeAsync();
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        {
+        }
+        finally
+        {
+            bannerOffsetHandle = null;
+        }
+    }
+
+    private static async Task FocusElementAsync(ElementReference element)
+    {
+        try
+        {
+            await element.FocusAsync();
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
+        {
+        }
+    }
+}

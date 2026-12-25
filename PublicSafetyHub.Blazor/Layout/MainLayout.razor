@@ -2,8 +2,10 @@
 @using System.Text.Json
 @using PublicSafetyHub.Blazor.Components.Chat
 @using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Components.Cookies
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject IAuthService AuthService
+@inject ICookieConsentService CookieConsentService
 
 <ToastOutlet />
 
@@ -17,12 +19,15 @@
         @Body
     </main>
 
-    <Footer />
+    <Footer @ref="footer" />
 </div>
 
 <ChatWidget />
+<CookieConsent OnClosedFromFooter="FocusFooterCookieSettingsAsync" />
 
 @code {
+    private Footer footer;
+
     protected override async Task OnInitializedAsync()
     {
         try
@@ -33,5 +38,18 @@
         {
 
         }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await CookieConsentService.InitializeAsync();
+        }
+    }
+
+    private Task FocusFooterCookieSettingsAsync()
+    {
+        return footer is not null ? footer.FocusCookieSettingsAsync() : Task.CompletedTask;
     }
 }

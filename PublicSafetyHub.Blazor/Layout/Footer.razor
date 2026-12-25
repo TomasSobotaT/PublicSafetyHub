@@ -1,4 +1,8 @@
 @inherits LocalizedComponent<SiteMessages>
+@using Microsoft.JSInterop
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@inject ICookieConsentService CookieConsentService
+
 <footer class="site-footer">
     <div class="footer-content">
         <div>
@@ -7,6 +11,12 @@
                 <span>@Localizer["Brand_Name"]</span>
             </p>
             <p>@Localizer["Footer_Description"]</p>
+            <button @ref="cookieSettingsButton"
+                    type="button"
+                    class="footer-cookie-button"
+                    @onclick="OpenCookieSettings">
+                @Localizer["Footer_CookieSettings"]
+            </button>
         </div>
         <div class="footer-author">
             <p>@Localizer["Footer_Author"]</p>
@@ -16,3 +26,23 @@
         </div>
     </div>
 </footer>
+
+@code {
+    private ElementReference cookieSettingsButton;
+
+    public async Task FocusCookieSettingsAsync()
+    {
+        try
+        {
+            await cookieSettingsButton.FocusAsync();
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    private void OpenCookieSettings()
+    {
+        CookieConsentService.OpenSettingsFromFooter();
+    }
+}

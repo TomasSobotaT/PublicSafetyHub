@@ -31,4 +31,7 @@
   <data name="Toast_Close" xml:space="preserve">
     <value>Zavřít oznámení</value>
   </data>
+  <data name="Footer_CookieSettings" xml:space="preserve">
+    <value>Nastavení cookies</value>
+  </data>
 </root>
