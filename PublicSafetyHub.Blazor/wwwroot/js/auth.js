@@ -1,8 +1,4 @@
 window.publicSafetyHubAuth = {
-    isGoogleAvailable() {
-        return document.documentElement.dataset.googleLogin === "true";
-    },
-
     submitPostForm(actionUrl, fields) {
         const form = document.createElement("form");
         form.method = "POST";
