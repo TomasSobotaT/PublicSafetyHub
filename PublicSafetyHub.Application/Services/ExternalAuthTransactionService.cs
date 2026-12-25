@@ -41,6 +41,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
             var transactionId = GenerateToken();
             var flow = GenerateToken();
             var expiresAt = now.Add(Lifetime);
+
             transactions.Add(transactionId, new ExternalAuthTransaction
             {
                 TransactionId = transactionId,
@@ -77,6 +78,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
             transaction.UserId = userId;
             transaction.SecurityStamp = securityStamp;
             transaction.Phase = ExternalAuthTransactionPhase.ReadyToAuthorize;
+
             return true;
         }
     }
@@ -100,6 +102,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
             transaction.EmailVerified = emailVerified;
             transaction.HostedDomain = hostedDomain;
             transaction.Phase = ExternalAuthTransactionPhase.WaitingForRegistrationConsent;
+
             return true;
         }
     }
@@ -145,6 +148,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
             transaction.UserId = userId;
             transaction.SecurityStamp = securityStamp;
             transaction.Phase = ExternalAuthTransactionPhase.ReadyToAuthorize;
+
             return true;
         }
     }
