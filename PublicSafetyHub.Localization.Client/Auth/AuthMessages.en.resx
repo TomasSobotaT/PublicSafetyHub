@@ -151,4 +151,22 @@
   <data name="Request_Failed" xml:space="preserve">
     <value>Something went wrong.</value>
   </data>
+  <data name="Login_ContinueWithGoogle" xml:space="preserve">
+    <value>Continue with Google</value>
+  </data>
+  <data name="Login_ExternalHint" xml:space="preserve">
+    <value>We will automatically create an account on your first sign-in.</value>
+  </data>
+  <data name="Login_OrDivider" xml:space="preserve">
+    <value>or</value>
+  </data>
+  <data name="Login_ExternalCancelled" xml:space="preserve">
+    <value>Sign-in was cancelled. You can try again.</value>
+  </data>
+  <data name="Login_ExternalExpired" xml:space="preserve">
+    <value>The sign-in attempt expired. Please start again.</value>
+  </data>
+  <data name="Login_ExternalFailed" xml:space="preserve">
+    <value>External sign-in failed. Please try again.</value>
+  </data>
 </root>

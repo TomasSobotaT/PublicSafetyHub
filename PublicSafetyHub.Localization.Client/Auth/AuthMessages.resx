@@ -151,4 +151,22 @@
   <data name="Request_Failed" xml:space="preserve">
     <value>Došlo k chybě.</value>
   </data>
+  <data name="Login_ContinueWithGoogle" xml:space="preserve">
+    <value>Pokračovat přes Google</value>
+  </data>
+  <data name="Login_ExternalHint" xml:space="preserve">
+    <value>Při prvním přihlášení vám automaticky vytvoříme účet.</value>
+  </data>
+  <data name="Login_OrDivider" xml:space="preserve">
+    <value>nebo</value>
+  </data>
+  <data name="Login_ExternalCancelled" xml:space="preserve">
+    <value>Přihlášení bylo zrušeno. Můžete to zkusit znovu.</value>
+  </data>
+  <data name="Login_ExternalExpired" xml:space="preserve">
+    <value>Pokus o přihlášení vypršel. Začněte prosím znovu.</value>
+  </data>
+  <data name="Login_ExternalFailed" xml:space="preserve">
+    <value>Přihlášení přes externího poskytovatele se nepodařilo.</value>
+  </data>
 </root>

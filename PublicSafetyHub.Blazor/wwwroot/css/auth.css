@@ -62,3 +62,25 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 3px;
 }
+
+.auth-divider {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-block: 1rem;
+    color: var(--color-text-muted);
+    font-size: .875rem;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+    flex: 1;
+    border-block-start: 1px solid var(--color-border-panel);
+}
+
+.auth-external {
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    font-weight: 600;
+}

@@ -9,6 +9,10 @@ public interface IAuthService
 
     Task<WebLoginResult> SubmitWebLoginAsync(string email, string password);
 
+    Task StartExternalLoginAsync(string provider);
+
+    Task ClearPendingWebAuthorizationAsync();
+
     Task RegisterAsync(RegisterUserRequest request);
 
     Task ResendEmailConfirmationAsync(string email);

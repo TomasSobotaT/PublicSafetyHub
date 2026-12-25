@@ -7,7 +7,8 @@
             try
             {
                 return localStorage.getItem(storageKey);
-            } catch
+            }
+            catch
             {
                 return null;
             }
