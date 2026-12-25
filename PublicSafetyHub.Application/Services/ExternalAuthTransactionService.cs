@@ -27,11 +27,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
         lock (gate)
         {
             var now = DateTime.UtcNow;
-
-            foreach (var key in transactions.Where(entry => entry.Value.ExpiresAt <= now).Select(entry => entry.Key).ToArray())
-            {
-                transactions.Remove(key);
-            }
+            RemoveExpiredTransactionsLocked(now);
 
             if (transactions.Count >= Capacity)
             {
@@ -70,7 +66,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
 
         lock (gate)
         {
-            if (!TryGetValidLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForProvider || !string.Equals(transaction.Provider, provider, StringComparison.Ordinal))
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForProvider || !string.Equals(transaction.Provider, provider, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -92,7 +88,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
 
         lock (gate)
         {
-            if (!TryGetValidLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForProvider || !string.Equals(transaction.Provider, provider, StringComparison.Ordinal))
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForProvider || !string.Equals(transaction.Provider, provider, StringComparison.Ordinal))
             {
                 return false;
             }
@@ -113,7 +109,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
 
         lock (gate)
         {
-            if (!TryGetValidLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
             {
                 return false;
             }
@@ -126,7 +122,6 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
                 EmailVerified = transaction.EmailVerified,
                 HostedDomain = transaction.HostedDomain
             };
-
             return true;
         }
     }
@@ -140,7 +135,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
 
         lock (gate)
         {
-            if (!TryGetValidLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
             {
                 return false;
             }
@@ -162,7 +157,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
 
         lock (gate)
         {
-            if (!TryGetValidLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.ReadyToAuthorize || !transaction.UserId.HasValue)
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.ReadyToAuthorize || !transaction.UserId.HasValue)
             {
                 return false;
             }
@@ -206,7 +201,7 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
         }
     }
 
-    private bool TryGetValidLocked(string transactionId, string flow, out ExternalAuthTransaction transaction)
+    private bool TryGetValidTransactionLocked(string transactionId, string flow, out ExternalAuthTransaction transaction)
     {
         transaction = null;
 
@@ -230,13 +225,21 @@ public sealed class ExternalAuthTransactionService : IExternalAuthTransactionSer
         return true;
     }
 
+    private void RemoveExpiredTransactionsLocked(DateTime now)
+    {
+        foreach (var key in transactions.Where(entry => entry.Value.ExpiresAt <= now).Select(entry => entry.Key).ToArray())
+        {
+            transactions.Remove(key);
+        }
+    }
+
     private static string GenerateToken()
     {
         return WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     }
 
-    private static bool IsValidToken(string token)
+    private static bool IsValidToken(string value)
     {
-        return token is not null && token.Length == TokenLength;
+        return value is not null && value.Length == TokenLength;
     }
 }
