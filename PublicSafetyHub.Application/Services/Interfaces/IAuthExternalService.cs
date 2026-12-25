@@ -10,7 +10,7 @@ public interface IAuthExternalService
 {
     ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider);
 
-    Task<ExternalCallbackResult> HandleExternalCallbackAsync(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain);
+    Task<ExternalCallbackResult> HandleExternalCallbackAsync(ExternalCallbackData callback);
 
     ApplicationResult<ExternalRegistrationResponse> GetExternalRegistration(string transactionId, string flow);
 

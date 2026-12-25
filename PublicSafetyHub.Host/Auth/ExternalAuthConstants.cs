@@ -6,6 +6,7 @@ public static class ExternalAuthConstants
     public const string FacebookProvider = "Facebook";
     public const string TransactionIdProperty = "transaction_id";
     public const string ProviderProperty = "provider";
+    public const string FlowProperty = "flow";
     public const string CallbackPath = "/api/v1/auth/external/callback";
     public const string ErrorQueryParameter = "external_error";
     public const string CancelledError = "external_cancelled";

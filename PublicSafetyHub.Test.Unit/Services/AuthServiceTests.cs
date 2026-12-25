@@ -136,7 +136,8 @@ public sealed class AuthServiceTests
         {
             UserId = 1,
             SecurityStamp = "stamp-1",
-            Provider = "Google"
+            Provider = "Google",
+            ProviderKey = "sub-1"
         });
         userRepositoryMock.Setup(x => x.GetAsync(1)).ReturnsAsync(user);
         userManagerMock.Setup(x => x.IsLockedOutAsync(user)).ReturnsAsync(false);
@@ -169,7 +170,8 @@ public sealed class AuthServiceTests
         {
             UserId = 1,
             SecurityStamp = "old-stamp",
-            Provider = "Google"
+            Provider = "Google",
+            ProviderKey = "sub-1"
         });
         userRepositoryMock.Setup(x => x.GetAsync(1)).ReturnsAsync(user);
         userManagerMock.Setup(x => x.IsLockedOutAsync(user)).ReturnsAsync(false);
@@ -246,6 +248,7 @@ public sealed class AuthServiceTests
 
         userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
         userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(user);
+        userManagerMock.Setup(x => x.HasPasswordAsync(user)).ReturnsAsync(true);
         signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, "ValidPassword123!", true)).ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
         applicationManagerMock.Setup(x => x.FindByClientIdAsync(AuthConstants.WebClientId, It.IsAny<CancellationToken>())).ReturnsAsync(client);
         applicationManagerMock.Setup(x => x.GetIdAsync(client, It.IsAny<CancellationToken>())).ReturnsAsync("app-id-1");
@@ -281,6 +284,7 @@ public sealed class AuthServiceTests
 
         userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
         userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(user);
+        userManagerMock.Setup(x => x.HasPasswordAsync(user)).ReturnsAsync(true);
         signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, "ValidPassword123!", true)).ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
 
         var result = await authService.LoginAsync("user@example.com", "ValidPassword123!", AuthConstants.WebClientId, [AuthConstants.ApiScope]);
@@ -338,6 +342,7 @@ public sealed class AuthServiceTests
 
         httpUserContextMock.Setup(x => x.GetUserId()).Returns(1);
         userRepositoryMock.Setup(x => x.GetAsync(1)).ReturnsAsync(user);
+        userManagerMock.Setup(x => x.HasPasswordAsync(user)).ReturnsAsync(true);
         signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, request.Password, true)).ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
         userManagerMock.Setup(x => x.UpdateSecurityStampAsync(user)).ReturnsAsync(IdentityResult.Success);
 
@@ -360,6 +365,7 @@ public sealed class AuthServiceTests
 
         httpUserContextMock.Setup(x => x.GetUserId()).Returns(1);
         userRepositoryMock.Setup(x => x.GetAsync(1)).ReturnsAsync(user);
+        userManagerMock.Setup(x => x.HasPasswordAsync(user)).ReturnsAsync(true);
         signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, request.Password, true)).ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
         userManagerMock.Setup(x => x.UpdateSecurityStampAsync(user))
             .ReturnsAsync(IdentityResult.Failed(new IdentityError { Code = "ConcurrencyFailure", Description = "Changed" }));

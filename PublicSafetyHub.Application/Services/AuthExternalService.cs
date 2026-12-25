@@ -43,72 +43,73 @@ public class AuthExternalService(
         return ticket;
     }
 
-    public async Task<ExternalCallbackResult> HandleExternalCallbackAsync(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain)
+    public async Task<ExternalCallbackResult> HandleExternalCallbackAsync(ExternalCallbackData callback)
     {
-        var user = await userRepository.GetUserByExternalLoginAsync(provider, providerKey);
+        var user = await userRepository.GetUserByExternalLoginAsync(callback.Provider, callback.ProviderKey);
 
         if (user is not null)
         {
             if (user.IsDeleted || user.IsBlocked || await userManager.IsLockedOutAsync(user))
             {
-                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+                externalAuthTransactionService.TryRemoveTransaction(callback.TransactionId, callback.Flow);
                 return ExternalCallbackResult.UnavailableAccount;
             }
 
             if (!user.EmailConfirmed)
             {
-                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+                externalAuthTransactionService.TryRemoveTransaction(callback.TransactionId, callback.Flow);
                 return ExternalCallbackResult.EmailConfirmationRequired;
             }
 
             var securityStamp = await userManager.GetSecurityStampAsync(user);
-            var callbackCompleted = externalAuthTransactionService.TryCompleteCallback(transactionId, flow, provider, user.Id, securityStamp);
+            var callbackCompleted = externalAuthTransactionService.TryCompleteCallback(callback.TransactionId, callback.Flow, callback.Provider, user.Id, securityStamp);
 
             return callbackCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
         }
 
-        var externalLoginExists = await userRepository.ExternalLoginExistsAsync(provider, providerKey);
+        var externalLoginExists = await userRepository.ExternalLoginExistsAsync(callback.Provider, callback.ProviderKey);
 
         if (externalLoginExists)
         {
-            externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+            externalAuthTransactionService.TryRemoveTransaction(callback.TransactionId, callback.Flow);
             return ExternalCallbackResult.UnavailableAccount;
         }
 
         var registration = new ExternalRegistrationInfo
         {
-            Provider = provider,
-            ProviderKey = providerKey,
-            Email = email,
-            EmailVerified = emailVerified,
-            HostedDomain = hostedDomain
+            Provider = callback.Provider,
+            ProviderKey = callback.ProviderKey,
+            Email = callback.Email,
+            EmailVerified = callback.EmailVerified,
+            HostedDomain = callback.HostedDomain
         };
 
-        if (IsTrustedGoogleEmail(registration, email))
+        if (IsTrustedGoogleEmail(registration, callback.Email))
         {
-            var accountCreationStarted = externalAuthTransactionService.TryBeginAccountCreation(transactionId, flow, provider, ExternalAuthTransactionPhase.WaitingForProvider);
+            var accountCreationStarted = externalAuthTransactionService.TryBeginAccountCreation(
+                callback.TransactionId, callback.Flow, callback.Provider, ExternalAuthTransactionPhase.WaitingForProvider);
 
             if (!accountCreationStarted)
             {
                 return ExternalCallbackResult.InvalidTransaction;
             }
 
-            var createUserResult = await CreateExternalUserAsync(registration, email.Trim());
+            var createUserResult = await CreateExternalUserAsync(registration, callback.Email.Trim());
 
             if (!createUserResult.IsSuccess)
             {
-                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+                externalAuthTransactionService.TryRemoveTransaction(callback.TransactionId, callback.Flow);
                 return ExternalCallbackResult.UnavailableAccount;
             }
 
             var createdUser = createUserResult.Value;
             var securityStamp = await userManager.GetSecurityStampAsync(createdUser);
-            var accountCreationCompleted = externalAuthTransactionService.TryFinishAccountCreation(transactionId, flow, createdUser.Id, securityStamp);
+            var accountCreationCompleted = externalAuthTransactionService.TryFinishAccountCreation(callback.TransactionId, callback.Flow, createdUser.Id, securityStamp);
 
             return accountCreationCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
         }
 
-        var movedToRegistrationConsent = externalAuthTransactionService.TryMoveToRegistrationConsent(transactionId, flow, provider, providerKey, email, emailVerified, hostedDomain);
+        var movedToRegistrationConsent = externalAuthTransactionService.TryMoveToRegistrationConsent(callback);
 
         return movedToRegistrationConsent
             ? ExternalCallbackResult.RegistrationRequired

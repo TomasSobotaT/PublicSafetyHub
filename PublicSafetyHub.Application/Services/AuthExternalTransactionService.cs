@@ -17,7 +17,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
 
     public ExternalAuthTransactionTicket CreateTransaction(OpenIddictRequest request, AuthTransactionPurpose purpose, string provider)
     {
-        if (purpose == AuthTransactionPurpose.LocalAuthorization || string.IsNullOrWhiteSpace(provider))
+        if (purpose != AuthTransactionPurpose.ExternalLogin || string.IsNullOrWhiteSpace(provider))
         {
             return null;
         }
@@ -79,24 +79,26 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         }
     }
 
-    public bool TryMoveToRegistrationConsent(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain)
+    public bool TryMoveToRegistrationConsent(ExternalCallbackData callback)
     {
-        if (string.IsNullOrWhiteSpace(providerKey))
+        if (string.IsNullOrWhiteSpace(callback.ProviderKey))
         {
             return false;
         }
 
         lock (gate)
         {
-            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForProvider || !string.Equals(transaction.Provider, provider, StringComparison.Ordinal))
+            if (!TryGetValidTransactionLocked(callback.TransactionId, callback.Flow, out var transaction) ||
+                transaction.Phase != ExternalAuthTransactionPhase.WaitingForProvider ||
+                transaction.Provider != callback.Provider)
             {
                 return false;
             }
 
-            transaction.ProviderKey = providerKey;
-            transaction.Email = email;
-            transaction.EmailVerified = emailVerified;
-            transaction.HostedDomain = hostedDomain;
+            transaction.ProviderKey = callback.ProviderKey;
+            transaction.Email = callback.Email;
+            transaction.EmailVerified = callback.EmailVerified;
+            transaction.HostedDomain = callback.HostedDomain;
             transaction.Phase = ExternalAuthTransactionPhase.WaitingForRegistrationConsent;
 
             return true;
@@ -127,25 +129,13 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         }
     }
 
-    public bool TryCompleteRegistration(string transactionId, string flow, int userId, string securityStamp)
+    public bool TryCancelRegistration(string transactionId, string flow)
     {
-        if (userId <= 0 || string.IsNullOrWhiteSpace(securityStamp))
-        {
-            return false;
-        }
-
         lock (gate)
         {
-            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
-            {
-                return false;
-            }
-
-            transaction.UserId = userId;
-            transaction.SecurityStamp = securityStamp;
-            transaction.Phase = ExternalAuthTransactionPhase.ReadyToAuthorize;
-
-            return true;
+            return TryGetValidTransactionLocked(transactionId, flow, out var transaction)
+                && transaction.Phase == ExternalAuthTransactionPhase.WaitingForRegistrationConsent
+                && transactions.Remove(transactionId);
         }
     }
 
@@ -221,26 +211,11 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         }
     }
 
-    public bool TryRemoveTransaction(string transactionId, string flow = null)
+    public bool TryRemoveTransaction(string transactionId, string flow)
     {
-        if (!IsValidToken(transactionId))
-        {
-            return false;
-        }
-
         lock (gate)
         {
-            if (!transactions.TryGetValue(transactionId, out var transaction))
-            {
-                return false;
-            }
-
-            if (flow is not null && !string.Equals(transaction.Flow, flow, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            return transactions.Remove(transactionId);
+            return TryGetValidTransactionLocked(transactionId, flow, out _) && transactions.Remove(transactionId);
         }
     }
 
@@ -258,7 +233,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
             return false;
         }
 
-        if (found.ExpiresAt <= DateTime.UtcNow)
+        if (found.Purpose != AuthTransactionPurpose.ExternalLogin || found.ExpiresAt <= DateTime.UtcNow)
         {
             transactions.Remove(transactionId);
             return false;

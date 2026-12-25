@@ -105,7 +105,7 @@ public class AuthService(
         var normalizedEmail = userManager.NormalizeEmail(email.Trim());
         var user = await userRepository.GetUserByEmailAsync(normalizedEmail);
 
-        if (user is null || user.IsDeleted || user.IsBlocked)
+        if (user is null || user.IsDeleted || user.IsBlocked || !await userManager.HasPasswordAsync(user))
         {
             return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
@@ -221,6 +221,11 @@ public class AuthService(
             return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
+        if (!await userManager.HasPasswordAsync(user))
+        {
+            return ResultHelper.Validation(localizer["Account_DeleteFailed"]);
+        }
+
         var passwordResult = await signInManager.CheckPasswordSignInAsync(user, deleteUserRequest.Password, lockoutOnFailure: true);
 
         if (!passwordResult.Succeeded)
@@ -252,21 +257,22 @@ public class AuthService(
 
         if (user is null || user.IsDeleted || user.IsBlocked || !user.EmailConfirmed || await userManager.IsLockedOutAsync(user))
         {
-            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account is not available for sign-in.");
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, localizer["Login_ExternalFailed"]);
         }
 
         var currentSecurityStamp = await userManager.GetSecurityStampAsync(user);
 
         if (!string.Equals(currentSecurityStamp, externalResult.SecurityStamp, StringComparison.Ordinal))
         {
-            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The account security state changed.");
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, localizer["Login_ExternalFailed"]);
         }
 
         var logins = await userManager.GetLoginsAsync(user);
 
-        if (!logins.Any(login => string.Equals(login.LoginProvider, externalResult.Provider, StringComparison.Ordinal)))
+        if (string.IsNullOrWhiteSpace(externalResult.ProviderKey) ||
+            !logins.Any(login => login.LoginProvider == externalResult.Provider && login.ProviderKey == externalResult.ProviderKey))
         {
-            return AuthorizationFlowResult.Failure(Errors.AccessDenied, "The external login is no longer linked.");
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, localizer["Login_ExternalFailed"]);
         }
 
         var principal = await CreateAuthorizedPrincipalAsync(user, request.ClientId, request.GetScopes());

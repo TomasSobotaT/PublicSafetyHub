@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -29,7 +28,7 @@ public static class AuthServiceCollectionExtension
         {
             services.AddDataProtectionConfiguration(environment);
             services.AddIdentityConfiguration();
-            services.AddAuthenticationAndExternalProviders();
+            services.AddAuthenticationConfiguration();
             services.AddOpenIddictConfiguration();
 
             services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
@@ -71,7 +70,7 @@ public static class AuthServiceCollectionExtension
             .AddEntityFrameworkStores<PublicSafetyHubDbContext>();
         }
 
-        private void AddAuthenticationAndExternalProviders()
+        private void AddAuthenticationConfiguration()
         {
             var authenticationBuilder = services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
 
@@ -83,15 +82,17 @@ public static class AuthServiceCollectionExtension
             }));
 
             authenticationBuilder.AddExternalIdentityCookie();
-            services.AddGoogleOpenIdConnect(authenticationBuilder);
         }
 
-        private void AddGoogleOpenIdConnect(AuthenticationBuilder authenticationBuilder)
+        internal void AddGoogleOpenIdConnect(IGoogleAuthOptions googleOptions)
         {
-            authenticationBuilder.AddOpenIdConnect("Google", _ => { });
+            if (!ExternalAuthHttpHelper.IsGoogleConfigured(googleOptions))
+            {
+                return;
+            }
 
-            services.AddOptions<OpenIdConnectOptions>("Google")
-                .Configure<IGoogleAuthOptions>((options, googleOptions) =>
+            services.AddAuthentication()
+                .AddOpenIdConnect(ExternalAuthConstants.GoogleProvider, options =>
                 {
                     options.Authority = "https://accounts.google.com";
                     options.CallbackPath = "/signin-google";
@@ -207,6 +208,12 @@ public static class AuthServiceCollectionExtension
                     {
                         context.HttpContext.Response.Headers.RetryAfter = Math.Ceiling(retryAfter.TotalSeconds)
                             .ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    }
+
+                    if (ExternalAuthHttpHelper.IsStartNavigation(context.HttpContext.Request))
+                    {
+                        context.HttpContext.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+                        return;
                     }
 
                     await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails

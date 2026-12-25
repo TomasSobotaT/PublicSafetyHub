@@ -1,4 +1,5 @@
 using OpenIddict.Abstractions;
+using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Core.Enums;
 using Xunit;
@@ -59,9 +60,19 @@ public class AuthExternalTransactionServiceTests
     {
         var ticket = authExternalTransactionService.CreateTransaction(new OpenIddictRequest { ClientId = "public-safety-hub-web" }, AuthTransactionPurpose.ExternalLogin, "Google");
 
-        var moved = authExternalTransactionService.TryMoveToRegistrationConsent(ticket.TransactionId, ticket.Flow, "Google", "sub-1", "user@seznam.cz", true, null);
+        var moved = authExternalTransactionService.TryMoveToRegistrationConsent(new ExternalCallbackData
+        {
+            TransactionId = ticket.TransactionId,
+            Flow = ticket.Flow,
+            Provider = "Google",
+            ProviderKey = "sub-1",
+            Email = "user@seznam.cz",
+            EmailVerified = true
+        });
         var read = authExternalTransactionService.TryGetRegistration(ticket.TransactionId, ticket.Flow, out var registration);
-        var completed = authExternalTransactionService.TryCompleteRegistration(ticket.TransactionId, ticket.Flow, 42, "stamp-new");
+        var completed = authExternalTransactionService.TryBeginAccountCreation(
+            ticket.TransactionId, ticket.Flow, "Google", ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+            && authExternalTransactionService.TryFinishAccountCreation(ticket.TransactionId, ticket.Flow, 42, "stamp-new");
         var consumed = authExternalTransactionService.TryConsumeReadyAuthorization(ticket.TransactionId, ticket.Flow, out _, out var userId, out var securityStamp, out _);
 
         Assert.True(moved);

@@ -1,6 +1,6 @@
-namespace PublicSafetyHub.Host.Auth;
+namespace PublicSafetyHub.Application.ApplicationModels;
 
-internal sealed class ExternalCallbackData
+public sealed class ExternalCallbackData
 {
     public string TransactionId { get; set; }
 

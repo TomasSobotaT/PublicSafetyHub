@@ -5,7 +5,9 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using PublicSafetyHub.Blazor.Helpers;
+using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Helpers;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Localization.Client.Articles;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
@@ -23,6 +25,7 @@ public static class BlazorExtension
             var origin = GetPublicOrigin(app.Configuration["Seo:PublicOrigin"]);
             var sharingMetadata = ArticleCategoryHelper.Options.ToDictionary(category => category, category => CreateSharingMetadata(origin, category));
             var websiteMetadata = CreateWebsiteStructuredData(origin);
+            var googleAvailable = ExternalAuthHttpHelper.IsGoogleConfigured(app.Services.GetRequiredService<IGoogleAuthOptions>());
 
             foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js", "/images" })
             {
@@ -49,6 +52,12 @@ public static class BlazorExtension
 
             async Task<IResult> RenderPageAsync(HttpContext context, int statusCode)
             {
+                if (IsAccountPage(context.Request.Path))
+                {
+                    context.Response.Headers.CacheControl = "no-store";
+                    context.Response.Headers["Referrer-Policy"] = "same-origin";
+                }
+
                 var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
 
                 if (!index.Exists)
@@ -58,6 +67,12 @@ public static class BlazorExtension
 
                 using var reader = new StreamReader(index.CreateReadStream());
                 var html = await reader.ReadToEndAsync();
+
+                // Blazor může na přihlášení přejít z libovolné stránky bez nového načtení HTML.
+                if (googleAvailable)
+                {
+                    html = html.Replace("data-google-login=\"false\"", "data-google-login=\"true\"", StringComparison.Ordinal);
+                }
 
                 if (statusCode == StatusCodes.Status200OK)
                 {

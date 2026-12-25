@@ -7,4 +7,6 @@ public sealed class ExternalAuthorizationResult
     public string SecurityStamp { get; set; }
 
     public string Provider { get; set; }
+
+    public string ProviderKey { get; set; }
 }

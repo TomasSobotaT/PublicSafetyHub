@@ -10,7 +10,7 @@ public interface IAuthExternalTransactionService
 
     bool TryCompleteCallback(string transactionId, string flow, string provider, int userId, string securityStamp);
 
-    bool TryMoveToRegistrationConsent(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain);
+    bool TryMoveToRegistrationConsent(ExternalCallbackData callback);
 
     bool TryBeginAccountCreation(string transactionId, string flow, string provider, ExternalAuthTransactionPhase expectedPhase);
 
@@ -18,9 +18,9 @@ public interface IAuthExternalTransactionService
 
     bool TryGetRegistration(string transactionId, string flow, out ExternalRegistrationInfo registration);
 
-    bool TryCompleteRegistration(string transactionId, string flow, int userId, string securityStamp);
+    bool TryCancelRegistration(string transactionId, string flow);
 
     bool TryConsumeReadyAuthorization(string transactionId, string flow, out OpenIddictRequest request, out int userId, out string securityStamp, out string provider);
 
-    bool TryRemoveTransaction(string transactionId, string flow = null);
+    bool TryRemoveTransaction(string transactionId, string flow);
 }
