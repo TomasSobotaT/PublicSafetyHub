@@ -89,10 +89,6 @@
     font-weight: 600;
 }
 
-.auth-external-icon {
-    flex: none;
-}
-
 .auth-external-hint {
-    font-size: .8125rem;
+    font-size: .75rem;
 }
