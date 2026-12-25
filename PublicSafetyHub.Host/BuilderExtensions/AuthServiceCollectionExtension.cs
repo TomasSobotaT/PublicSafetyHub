@@ -1,12 +1,15 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Validation.AspNetCore;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Base.OpenIddictAuth;
+using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Context;
@@ -49,7 +52,39 @@ public static class AuthServiceCollectionExtension
             .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<PublicSafetyHubDbContext>();
 
-            services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+            var authenticationBuilder = services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
+            authenticationBuilder.AddExternalCookie()
+                .Configure(options =>
+                {
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.Path = "/";
+                    options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                    options.SlidingExpiration = false;
+                });
+
+            authenticationBuilder.AddOpenIdConnect("Google", _ => { });
+
+            services.AddOptions<OpenIdConnectOptions>("Google")
+                .Configure<IGoogleAuthOptions>((options, googleOptions) =>
+                {
+                    options.Authority = "https://accounts.google.com";
+                    options.CallbackPath = "/signin-google";
+                    options.ClientId = googleOptions.ClientId;
+                    options.ClientSecret = googleOptions.ClientSecret;
+                    options.ResponseType = OpenIdConnectResponseType.Code;
+                    options.ResponseMode = OpenIdConnectResponseMode.Query;
+                    options.UsePkce = true;
+                    options.MapInboundClaims = false;
+                    options.SignInScheme = IdentityConstants.ExternalScheme;
+                    options.SaveTokens = false;
+                    options.Scope.Clear();
+                    options.Scope.Add("openid");
+                    options.Scope.Add("email");
+                });
+
             services.AddAuthorization(options => options.AddPolicy("ApiAccess", policy =>
             {
                 policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
