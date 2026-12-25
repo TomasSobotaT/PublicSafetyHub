@@ -1,18 +1,16 @@
 using System.Collections.Immutable;
 using System.Security.Claims;
-using System.Text;
-using System.Threading.RateLimiting;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using OpenIddict.Abstractions;
+using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
-using PublicSafetyHub.Base.OpenIddictAuth;
-using PublicSafetyHub.Core.Entities;
-using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Application.UserContext;
+using PublicSafetyHub.Base.OpenIddictAuth;
+using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
+using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
@@ -30,24 +28,30 @@ public class AuthService(
     IOpenIddictAuthorizationManager authorizationManager,
     IOpenIddictTokenManager tokenManager,
     IUserContext httpUserContext,
-    IValidator<RegisterUserRequest> registerUserRequestValidator,
     IValidator<DeleteUserRequest> deleteUserRequestValidator,
     IAuthOptions authOptions,
     IAuthTransactionService authTransactionService,
-    IEmailService emailService,
-    IValidator<ResendEmailConfirmationRequest> resendEmailConfirmationRequestValidator,
-    PartitionedRateLimiter<int> emailConfirmationRateLimiter,
-    IStringLocalizer<AuthMessages> localizer)
-    : IAuthService
+    IAuthRegistrationService registrationService,
+    IStringLocalizer<AuthMessages> localizer) : IAuthService
 {
-    public ApplicationResult<AuthorizationFlowResult> PrepareAuthorization()
+    public async Task<ApplicationResult<AuthorizationFlowResult>> PrepareAuthorizationAsync()
     {
         var request = httpUserContext.GetTokenRequest();
         var validation = ValidateAuthorizationRequest(request);
 
-        return validation is not null
-            ? validation
-            : CreateAuthorizationTransaction(request);
+        if (validation is not null)
+        {
+            return validation;
+        }
+
+        var externalResult = httpUserContext.GetExternalAuthorizationResult();
+
+        if (externalResult is null)
+        {
+            return CreateAuthorizationTransaction(request);
+        }
+
+        return await ResumeExternalAuthorizationAsync(externalResult, request);
     }
 
     public async Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync()
@@ -69,7 +73,7 @@ public class AuthService(
 
         if (submission.Intent == "register")
         {
-            var registration = await RegisterUserAsync(new RegisterUserRequest
+            var registration = await registrationService.RegisterUserAsync(new RegisterUserRequest
             {
                 Email = submission.Email,
                 Password = submission.Password,
@@ -91,54 +95,6 @@ public class AuthService(
         return AuthorizationFlowResult.Success(login.Value);
     }
 
-    public async Task<ApplicationResult<NoValueResult>> ConfirmEmailAsync(string userId, string confirmationCode)
-    {
-        var invalidLinkMessage = localizer["Email_InvalidConfirmationLink"];
-
-        if (!int.TryParse(userId, out var parsedUserId) || parsedUserId <= 0 || !TryDecodeEmailConfirmationToken(confirmationCode, out var confirmationToken))
-        {
-            return ResultHelper.Validation(invalidLinkMessage);
-        }
-
-        var user = await userRepository.GetAsync(parsedUserId);
-
-        if (user is null || user.IsDeleted || user.IsBlocked)
-        {
-            return ResultHelper.Validation(invalidLinkMessage);
-        }
-
-        var result = await userManager.ConfirmEmailAsync(user, confirmationToken);
-
-        return result.Succeeded ? NoValueResult.Value : ResultHelper.Validation(invalidLinkMessage);
-    }
-
-    public async Task<ApplicationResult<NoValueResult>> ResendEmailConfirmationAsync(ResendEmailConfirmationRequest request)
-    {
-        var validation = await resendEmailConfirmationRequestValidator.ValidateAsync(request);
-
-        if (!validation.IsValid)
-        {
-            return ResultHelper.Validation(validation.Errors[0].ErrorMessage);
-        }
-
-        var normalizedEmail = userManager.NormalizeEmail(request.Email.Trim());
-        var user = await userRepository.GetUserByEmailAsync(normalizedEmail);
-
-        if (user is null || user.EmailConfirmed || user.IsDeleted || user.IsBlocked)
-        {
-            return NoValueResult.Value;
-        }
-
-        using var rateLimitLease = emailConfirmationRateLimiter.AttemptAcquire(user.Id);
-
-        if (rateLimitLease.IsAcquired)
-        {
-            return await emailService.SendEmailConfirmationAsync(user);
-        }
-
-        return NoValueResult.Value;
-    }
-
     public async Task<ApplicationResult<ClaimsPrincipal>> LoginAsync(string email, string password, string clientId, IEnumerable<string> scopes)
     {
         if (string.IsNullOrWhiteSpace(email) || email.Length > 256 || string.IsNullOrWhiteSpace(password) || password.Length > 128)
@@ -149,7 +105,7 @@ public class AuthService(
         var normalizedEmail = userManager.NormalizeEmail(email.Trim());
         var user = await userRepository.GetUserByEmailAsync(normalizedEmail);
 
-        if (user is null || user.IsDeleted || user.IsBlocked)
+        if (user is null || user.IsDeleted || user.IsBlocked || !await userManager.HasPasswordAsync(user))
         {
             return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
@@ -166,16 +122,7 @@ public class AuthService(
             return ResultHelper.Forbidden(localizer["Login_ConfirmationRequired"], EmailConfirmationStatus.RequiredErrorCode);
         }
 
-        var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");
-        var applicationId = await applicationManager.GetIdAsync(client);
-        var grantedScopes = scopes.ToImmutableArray();
-        var principal = await CreatePrincipalAsync(user, grantedScopes);
-        var authorization = await authorizationManager.CreateAsync((ClaimsIdentity)principal.Identity, user.Id.ToString(), applicationId, AuthorizationTypes.Permanent, grantedScopes);
-
-        var authorizationId = await authorizationManager.GetIdAsync(authorization);
-        principal.SetAuthorizationId(authorizationId);
-
-        return principal;
+        return await CreateAuthorizedPrincipalAsync(user, clientId, scopes);
     }
 
     public async Task<ApplicationResult<ClaimsPrincipal>> RefreshAsync(ClaimsPrincipal principal, IEnumerable<string> scopes)
@@ -274,6 +221,11 @@ public class AuthService(
             return ResultHelper.Unauthorized(localizer["Login_InvalidCredentials"]);
         }
 
+        if (!await userManager.HasPasswordAsync(user))
+        {
+            return ResultHelper.Validation(localizer["Account_DeleteFailed"]);
+        }
+
         var passwordResult = await signInManager.CheckPasswordSignInAsync(user, deleteUserRequest.Password, lockoutOnFailure: true);
 
         if (!passwordResult.Succeeded)
@@ -297,6 +249,49 @@ public class AuthService(
         await unitOfWork.CommitTransactionAsync();
 
         return NoValueResult.Value;
+    }
+
+    private async Task<ApplicationResult<AuthorizationFlowResult>> ResumeExternalAuthorizationAsync(ExternalAuthorizationResult externalResult, OpenIddictRequest request)
+    {
+        var user = await userRepository.GetAsync(externalResult.UserId);
+
+        if (user is null || user.IsDeleted || user.IsBlocked || !user.EmailConfirmed || await userManager.IsLockedOutAsync(user))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, localizer["Login_ExternalFailed"]);
+        }
+
+        var currentSecurityStamp = await userManager.GetSecurityStampAsync(user);
+
+        if (!string.Equals(currentSecurityStamp, externalResult.SecurityStamp, StringComparison.Ordinal))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, localizer["Login_ExternalFailed"]);
+        }
+
+        var logins = await userManager.GetLoginsAsync(user);
+
+        if (string.IsNullOrWhiteSpace(externalResult.ProviderKey) ||
+            !logins.Any(login => login.LoginProvider == externalResult.Provider && login.ProviderKey == externalResult.ProviderKey))
+        {
+            return AuthorizationFlowResult.Failure(Errors.AccessDenied, localizer["Login_ExternalFailed"]);
+        }
+
+        var principal = await CreateAuthorizedPrincipalAsync(user, request.ClientId, request.GetScopes());
+
+        return AuthorizationFlowResult.Success(principal);
+    }
+
+    private async Task<ClaimsPrincipal> CreateAuthorizedPrincipalAsync(UserEntity user, string clientId, IEnumerable<string> scopes)
+    {
+        var client = await applicationManager.FindByClientIdAsync(clientId) ?? throw new InvalidOperationException("The validated OAuth client could not be found.");
+        var applicationId = await applicationManager.GetIdAsync(client);
+        var grantedScopes = scopes.ToImmutableArray();
+        var principal = await CreatePrincipalAsync(user, grantedScopes);
+        var authorization = await authorizationManager.CreateAsync((ClaimsIdentity)principal.Identity, user.Id.ToString(), applicationId, AuthorizationTypes.Permanent, grantedScopes);
+
+        var authorizationId = await authorizationManager.GetIdAsync(authorization);
+        principal.SetAuthorizationId(authorizationId);
+
+        return principal;
     }
 
     private AuthorizationFlowResult ValidateAuthorizationRequest(OpenIddictRequest request)
@@ -340,35 +335,6 @@ public class AuthService(
         return AuthorizationFlowResult.Interaction(id);
     }
 
-    private async Task<ApplicationResult<NoValueResult>> RegisterUserAsync(RegisterUserRequest registerUserRequest)
-    {
-        var validationResult = await registerUserRequestValidator.ValidateAsync(registerUserRequest);
-
-        if (!validationResult.IsValid)
-        {
-            return ResultHelper.Validation(validationResult.Errors[0].ErrorMessage);
-        }
-
-        var email = registerUserRequest.Email.Trim();
-        var normalizedEmail = userManager.NormalizeEmail(email);
-        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
-
-        if (emailExists)
-        {
-            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
-        var user = new UserEntity { UserName = email, Email = email, EmailConfirmed = false };
-        var result = await userRepository.CreateUserAsync(user, registerUserRequest.Password);
-
-        if (!result.Succeeded)
-        {
-            return MapIdentityErrors(result);
-        }
-
-        return await emailService.SendEmailConfirmationAsync(user);
-    }
-
     private async Task<ClaimsPrincipal> CreatePrincipalAsync(UserEntity user, IEnumerable<string> scopes)
     {
         var identity = new ClaimsIdentity("OpenIddict", Claims.Name, Claims.Role);
@@ -389,27 +355,6 @@ public class AuthService(
         return principal;
     }
 
-    private static bool TryDecodeEmailConfirmationToken(string confirmationCode, out string confirmationToken)
-    {
-        confirmationToken = null;
-
-        if (string.IsNullOrWhiteSpace(confirmationCode))
-        {
-            return false;
-        }
-
-        try
-        {
-            var tokenBytes = WebEncoders.Base64UrlDecode(confirmationCode);
-            confirmationToken = Encoding.UTF8.GetString(tokenBytes);
-            return true;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
-
     private static void SetClaimDestinations(ClaimsPrincipal principal)
     {
         principal.SetDestinations(claim => claim.Type switch
@@ -423,18 +368,12 @@ public class AuthService(
 
     private ApplicationError MapIdentityErrors(IdentityResult result)
     {
-        if (result.Errors.Any(error => error.Code is "DuplicateEmail" or "DuplicateUserName"))
-        {
-            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
         if (result.Errors.Any(error => error.Code == "ConcurrencyFailure"))
         {
             return ResultHelper.Validation(localizer["Register_AccountChanged"]);
         }
 
         var message = result.Errors.Select(error => error.Description).FirstOrDefault() ?? localizer["Register_AccountRequirements"];
-
         return ResultHelper.Validation(message);
     }
 }

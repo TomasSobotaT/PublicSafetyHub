@@ -1,19 +1,24 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
-using OpenIddict.Validation.AspNetCore;
 using OpenIddict.Abstractions;
+using OpenIddict.Validation.AspNetCore;
+using PublicSafetyHub.Application.Services;
+using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
+using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Context;
-using PublicSafetyHub.Host.Middlewares;
 using PublicSafetyHub.Host.Auth;
-using PublicSafetyHub.Application.Services;
-using PublicSafetyHub.Application.Services.Interfaces;
+using PublicSafetyHub.Host.Middlewares;
+using PublicSafetyHub.Localization.Server.Auth;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -23,6 +28,20 @@ public static class AuthServiceCollectionExtension
     {
         public void AddAuthRegistration(IWebHostEnvironment environment)
         {
+            services.AddDataProtectionConfiguration(environment);
+            services.AddIdentityConfiguration();
+            services.AddAuthenticationConfiguration();
+            services.AddOpenIddictConfiguration();
+
+            services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
+            services.AddSingleton<IAuthExternalTransactionService, AuthExternalTransactionService>();
+            services.AddTransient<AuthorizationLoginMiddleware>();
+
+            services.AddAuthRateLimiter();
+        }
+
+        private void AddDataProtectionConfiguration(IWebHostEnvironment environment)
+        {
             var dataProtection = services.AddDataProtection();
 
             if (environment.IsProduction())
@@ -30,7 +49,10 @@ public static class AuthServiceCollectionExtension
                 var keysPath = Path.Combine(environment.ContentRootPath, "..", "private", "keys");
                 dataProtection.SetApplicationName("PublicSafetyHub").PersistKeysToFileSystem(new DirectoryInfo(keysPath));
             }
+        }
 
+        private void AddIdentityConfiguration()
+        {
             services.AddIdentityCore<UserEntity>(options =>
             {
                 options.User.RequireUniqueEmail = true;
@@ -48,8 +70,12 @@ public static class AuthServiceCollectionExtension
             .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<PublicSafetyHubDbContext>();
+        }
 
-            services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+        private void AddAuthenticationConfiguration()
+        {
+            var authenticationBuilder = services.AddAuthentication(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
+
             services.AddAuthorization(options => options.AddPolicy("ApiAccess", policy =>
             {
                 policy.AddAuthenticationSchemes(OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme);
@@ -57,6 +83,38 @@ public static class AuthServiceCollectionExtension
                 policy.RequireAssertion(context => context.User.HasScope(AuthConstants.ApiScope));
             }));
 
+            authenticationBuilder.AddExternalIdentityCookie();
+        }
+
+        internal void AddGoogleOpenIdConnect(IGoogleAuthOptions googleOptions)
+        {
+            if (!ExternalAuthHttpHelper.IsGoogleConfigured(googleOptions))
+            {
+                return;
+            }
+
+            services.AddAuthentication()
+                .AddOpenIdConnect(ExternalAuthConstants.GoogleProvider, options =>
+                {
+                    options.Authority = "https://accounts.google.com";
+                    options.CallbackPath = "/signin-google";
+                    options.ClientId = googleOptions.ClientId;
+                    options.ClientSecret = googleOptions.ClientSecret;
+                    options.ResponseType = OpenIdConnectResponseType.Code;
+                    options.ResponseMode = OpenIdConnectResponseMode.Query;
+                    options.UsePkce = true;
+                    options.MapInboundClaims = false;
+                    options.SignInScheme = IdentityConstants.ExternalScheme;
+                    options.SaveTokens = false;
+                    options.Scope.Clear();
+                    options.Scope.Add("openid");
+                    options.Scope.Add("email");
+                    options.Events = ExternalAuthHttpHelper.CreateGoogleEvents();
+                });
+        }
+
+        private void AddOpenIddictConfiguration()
+        {
             services.AddOpenIddict()
                 .AddServer(options =>
                 {
@@ -129,10 +187,10 @@ public static class AuthServiceCollectionExtension
                     serverOptions.AccessTokenLifetime = TimeSpan.FromMinutes(authOptions.AccessTokenMinutes);
                     serverOptions.RefreshTokenLifetime = TimeSpan.FromDays(authOptions.RefreshTokenDays);
                 });
+        }
 
-            services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
-            services.AddTransient<AuthorizationLoginMiddleware>();
-
+        private void AddAuthRateLimiter()
+        {
             services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -154,13 +212,37 @@ public static class AuthServiceCollectionExtension
                             .ToString(System.Globalization.CultureInfo.InvariantCulture);
                     }
 
+                    if (ExternalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(context.HttpContext.Request))
+                    {
+                        context.HttpContext.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+                        return;
+                    }
+
+                    var localizer = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<AuthMessages>>();
                     await context.HttpContext.Response.WriteAsJsonAsync(new ProblemDetails
                     {
                         Status = StatusCodes.Status429TooManyRequests,
-                        Title = "Too many requests. Please try again later."
+                        Title = localizer["Authorization_TooManyRequests"]
                     }, options: null, contentType: "application/problem+json");
                 };
             });
+        }
+    }
+
+    extension(AuthenticationBuilder authenticationBuilder)
+    {
+        private void AddExternalIdentityCookie()
+        {
+            authenticationBuilder.AddExternalCookie()
+                .Configure(options =>
+                {
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                    options.Cookie.SameSite = SameSiteMode.Lax;
+                    options.Cookie.Path = "/";
+                    options.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                    options.SlidingExpiration = false;
+                });
         }
     }
 }

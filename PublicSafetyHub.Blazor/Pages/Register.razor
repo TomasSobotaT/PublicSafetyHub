@@ -63,8 +63,8 @@
                 }
             </button>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary py-2" href="@AccountUrlHelper.Login">@Localizer["Register_HasAccount"]</a>
-                <button class="btn btn-outline-primary ms-auto py-2" type="button" disabled="@IsFormBusy" @onclick="GeneratePassword">
+                <a class="btn btn-outline-secondary flex-fill py-2" href="@AccountUrlHelper.Login">@Localizer["Register_HasAccount"]</a>
+                <button class="btn btn-outline-primary flex-fill py-2" type="button" disabled="@IsFormBusy" @onclick="GeneratePassword">
                     @Localizer["Register_GeneratePassword"]
                 </button>
             </div>

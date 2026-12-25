@@ -43,6 +43,21 @@
   <data name="Authorization_InvalidRequest" xml:space="preserve">
     <value>Neplatný požadavek na autorizaci.</value>
   </data>
+  <data name="Authorization_InvalidOrigin" xml:space="preserve">
+    <value>Požadavek nepochází z povolené adresy.</value>
+  </data>
+  <data name="Authorization_Expired" xml:space="preserve">
+    <value>Pokus o přihlášení je neplatný nebo vypršel. Začněte znovu.</value>
+  </data>
+  <data name="Authorization_TooManyRequests" xml:space="preserve">
+    <value>Příliš mnoho požadavků. Zkuste to později.</value>
+  </data>
+  <data name="Login_ExternalUnavailable" xml:space="preserve">
+    <value>Vybraný způsob přihlášení není dostupný.</value>
+  </data>
+  <data name="Login_ExternalFailed" xml:space="preserve">
+    <value>Přihlášení přes externího poskytovatele se nepodařilo.</value>
+  </data>
   <data name="Authorization_Unavailable" xml:space="preserve">
     <value>Autorizace je dočasně nedostupná. Zkuste to později.</value>
   </data>

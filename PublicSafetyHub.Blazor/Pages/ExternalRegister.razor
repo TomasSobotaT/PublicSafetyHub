@@ -1,0 +1,187 @@
+@inherits LocalizedComponent<AuthMessages>
+@using PublicSafetyHub.Blazor.Helpers
+@attribute [Route(AccountUrlHelper.ExternalRegister)]
+@using System.Net
+@using System.Text.Json
+@using Microsoft.JSInterop
+@using PublicSafetyHub.Blazor.Components.Common
+@using PublicSafetyHub.Blazor.Errors
+@using PublicSafetyHub.Blazor.Services.Interfaces
+@using PublicSafetyHub.Models.Auth.Requests
+@inject IAuthService AuthService
+@inject NavigationManager Navigation
+@inject IToastService ToastService
+@inject IStringLocalizer<SiteMessages> siteLocalizer
+
+<PageTitle>@siteLocalizer["Page_Title", Localizer["ExternalRegister_Title"].Value]</PageTitle>
+
+<section class="auth-panel" aria-labelledby="external-register-title">
+    <h1 id="external-register-title">@Localizer["ExternalRegister_Title"]</h1>
+
+    @if (isLoading)
+    {
+        <LoadingIndicator Message="@Localizer["Login_Submitting"].Value" />
+    }
+    else if (loadErrorKey is not null)
+    {
+        <div class="auth-form">
+            <p class="mb-0">@Localizer[loadErrorKey]</p>
+            <a class="btn btn-outline-secondary" href="@AccountUrlHelper.Login">@Localizer["Register_GoToLogin"]</a>
+        </div>
+    }
+    else
+    {
+        <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+            @if (emailVerificationRequired)
+            {
+                <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice"]</p>
+                <button class="btn auth-submit" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Register)">
+                    @Localizer["ExternalRegister_UsePassword"]
+                </button>
+            }
+            else
+            {
+                <p class="mb-0">@Localizer["ExternalRegister_Description", provider ?? string.Empty]</p>
+                <div>
+                    <label class="form-label" for="external-register-email">@Localizer["Form_Email"]</label>
+                    <input class="form-control" id="external-register-email" name="email" type="email" autocomplete="email"
+                           @bind="email" @bind:event="oninput" disabled="@IsBusy" maxlength="256" required />
+                </div>
+
+                <button class="btn auth-submit" type="submit" disabled="@IsBusy">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span class="visually-hidden">@Localizer["Register_Submitting"]</span>
+                    }
+                    else
+                    {
+                        <span>@Localizer["ExternalRegister_Submit"]</span>
+                    }
+                </button>
+            }
+
+            <button class="btn btn-outline-secondary py-2" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Login)">
+                @Localizer["ExternalRegister_Cancel"]
+            </button>
+        </form>
+    }
+</section>
+
+@code {
+    [SupplyParameterFromQuery(Name = "flow")]
+    private string Flow { get; set; }
+
+    private bool IsBusy => isSubmitting || isCancelling;
+
+    private bool isLoading = true;
+    private bool isCancelling;
+    private string loadErrorKey;
+    private bool isSubmitting;
+    private bool emailVerificationRequired;
+    private string provider;
+    private string email;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrWhiteSpace(Flow))
+        {
+            loadErrorKey = "Login_ExternalExpired";
+            isLoading = false;
+            return;
+        }
+
+        try
+        {
+            var registration = await AuthService.GetExternalRegistrationAsync(Flow);
+
+            if (string.IsNullOrWhiteSpace(registration?.Provider))
+            {
+                loadErrorKey = "ExternalRegister_LoadFailed";
+                return;
+            }
+
+            provider = registration.Provider;
+            email = registration.Email;
+            emailVerificationRequired = registration.EmailVerificationRequired;
+        }
+        catch (ApiResponseException exception) when (exception.StatusCode == HttpStatusCode.BadRequest)
+        {
+            await AuthService.ClearPendingWebAuthorizationAsync();
+            loadErrorKey = "Login_ExternalExpired";
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            loadErrorKey = "ExternalRegister_LoadFailed";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task CancelAsync(string destination)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        isCancelling = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            await AuthService.CancelExternalRegistrationAsync(Flow);
+            Navigation.NavigateTo(destination, replace: true);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JSException or OperationCanceledException)
+        {
+            ToastService.ShowError(Localizer["ExternalRegister_CancelFailed"].Value);
+        }
+        finally
+        {
+            isCancelling = false;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (IsBusy || loadErrorKey is not null || emailVerificationRequired)
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            var result = await AuthService.CompleteExternalRegistrationAsync(new CompleteExternalRegistrationRequest
+            {
+                Flow = Flow,
+                Email = email?.Trim()
+            });
+
+            if (!string.IsNullOrWhiteSpace(result?.ResumeUrl))
+            {
+                Navigation.NavigateTo(result.ResumeUrl, forceLoad: true);
+                return;
+            }
+
+            ToastService.ShowError(Localizer["Register_Failed"].Value);
+        }
+        catch (ApiResponseException exception)
+        {
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            ToastService.ShowError(Localizer["Register_Failed"].Value);
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

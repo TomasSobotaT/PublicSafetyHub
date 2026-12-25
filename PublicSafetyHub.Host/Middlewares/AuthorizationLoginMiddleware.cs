@@ -1,14 +1,24 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Primitives;
+using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Host.Auth;
+using PublicSafetyHub.Localization.Server.Auth;
 
 namespace PublicSafetyHub.Host.Middlewares;
 
-public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTransactions, IAuthOptions authOptions) : IMiddleware
+public sealed class AuthorizationLoginMiddleware(
+    IAuthTransactionService authTransactions,
+    IAuthExternalTransactionService externalAuthTransactions,
+    IAuthOptions authOptions,
+    IStringLocalizer<AuthMessages> localizer) : IMiddleware
 {
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
@@ -32,12 +42,18 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
 
         if (!request.IsHttps || !string.Equals(requestOrigin, issuerOrigin, StringComparison.Ordinal))
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid authorization request."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_InvalidRequest"]));
             return;
         }
 
         if (!HttpMethods.IsPost(request.Method))
         {
+            if (HttpMethods.IsGet(request.Method) && request.Query.ContainsKey("resume"))
+            {
+                await HandleExternalResumeAsync(context, next);
+                return;
+            }
+
             await next(context);
             return;
         }
@@ -46,18 +62,18 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
 
         if (origin.Count != 1 || !string.Equals(origin[0], issuerOrigin, StringComparison.Ordinal))
         {
-            await RejectAsync(context, ResultHelper.Forbidden("Invalid request origin."));
+            await RejectAsync(context, ResultHelper.Forbidden(localizer["Authorization_InvalidOrigin"]));
             return;
         }
 
-        if (!string.Equals(request.ContentType?.Split(';')[0].Trim(), "application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) ||
-            request.QueryString.HasValue || request.ContentLength > 16384)
+        if (!IsValidAuthorizationPostRequest(request))
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid authorization request."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_InvalidRequest"]));
             return;
         }
 
         var bodyLimit = context.Features.Get<IHttpMaxRequestBodySizeFeature>();
+
         if (bodyLimit is { IsReadOnly: false })
         {
             bodyLimit.MaxRequestBodySize = 16384;
@@ -71,18 +87,17 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
         }
         catch (Exception exception) when (exception is InvalidDataException or BadHttpRequestException)
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid authorization request."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_InvalidRequest"]));
             return;
         }
 
         if (form.Files.Count != 0 || form.Any(field => field.Value.Count != 1) || !HasExpectedFields(form) || !authTransactions.TryConsumeTransaction(form["transaction_id"].ToString(), out var originalRequest))
         {
-            await RejectAsync(context, ResultHelper.Validation("Invalid or expired authorization transaction. Start authorization again."));
+            await RejectAsync(context, ResultHelper.Validation(localizer["Authorization_Expired"]));
             return;
         }
 
-        var submission = new AuthorizationLoginSubmission(form["intent"].ToString(), form["email"].ToString(),
-            form["password"].ToString(), form["confirm_password"].ToString());
+        var submission = new AuthorizationLoginSubmission(form["intent"].ToString(), form["email"].ToString(), form["password"].ToString(), form["confirm_password"].ToString());
         context.Items[typeof(AuthorizationLoginSubmission)] = submission;
         request.Form = new FormCollection(originalRequest.GetParameters().ToDictionary(parameter => parameter.Key, parameter => (StringValues)parameter.Value, StringComparer.Ordinal));
 
@@ -94,6 +109,52 @@ public sealed class AuthorizationLoginMiddleware(IAuthTransactionService authTra
         {
             context.Items.Remove(typeof(AuthorizationLoginSubmission));
         }
+    }
+
+    private async Task HandleExternalResumeAsync(HttpContext context, RequestDelegate next)
+    {
+        var query = context.Request.Query;
+
+        if (query.Count != 1 || query["resume"].Count != 1)
+        {
+            context.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
+            return;
+        }
+
+        var flow = query["resume"].ToString();
+        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(context, flow);
+
+        if (!externalAuthTransactions.TryResumeExternalAuthorization(callback, out var originalRequest, out var authorization))
+        {
+            context.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
+            return;
+        }
+
+        await context.SignOutAsync(IdentityConstants.ExternalScheme);
+
+        var restoredQuery = originalRequest.GetParameters().Select(parameter => new KeyValuePair<string, string>(parameter.Key, parameter.Value.ToString()));
+        context.Request.QueryString = QueryString.Create(restoredQuery);
+
+        context.Items[typeof(ExternalAuthorizationResult)] = authorization;
+
+        try
+        {
+            await next(context);
+        }
+        finally
+        {
+            context.Items.Remove(typeof(ExternalAuthorizationResult));
+        }
+    }
+
+    private static bool IsValidAuthorizationPostRequest(HttpRequest request)
+    {
+        var contentType = request.ContentType?.Split(';')[0].Trim();
+        var isFormUrlEncoded = string.Equals(contentType, "application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase);
+
+        var isWithinBodyLimit = !request.ContentLength.HasValue || request.ContentLength.Value <= 16384;
+
+        return isFormUrlEncoded && !request.QueryString.HasValue && isWithinBodyLimit;
     }
 
     private static bool HasExpectedFields(IFormCollection form)

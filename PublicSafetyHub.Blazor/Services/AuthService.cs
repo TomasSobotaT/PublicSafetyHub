@@ -19,6 +19,10 @@ namespace PublicSafetyHub.Blazor.Services;
 public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILanguageService languageService, IStringLocalizer<AuthMessages> Localizer) : IAuthService, IDisposable
 {
     private const string AuthorizationPath = "connect/authorize";
+    private const string ExternalLoginStartPath = "api/v1/auth/external/start";
+    private const string ExternalRegistrationPath = "api/v1/auth/external/registration";
+    private const string ExternalRegisterPath = "api/v1/auth/external/register";
+    private const string ExternalCancelPath = "api/v1/auth/external/cancel";
     private const string WebClientId = "public-safety-hub-web";
     private const string WebScopes = "roles offline_access public-safety-hub-api";
     private const string WebCallbackPath = "authentication/login-callback";
@@ -80,6 +84,75 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
         }
 
         throw new HttpRequestException(Localizer["Login_CallbackMissing"].Value);
+    }
+
+    public async Task StartExternalLoginAsync(string provider)
+    {
+        var transaction = await PrepareWebAuthorizationAsync(storePendingLogin: true);
+        var startUri = new Uri(httpClient.BaseAddress, ExternalLoginStartPath);
+
+        var fields = new Dictionary<string, string>
+        {
+            ["transaction_id"] = transaction.TransactionId,
+            ["provider"] = provider
+        };
+
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("publicSafetyHubAuth.submitPostForm", startUri.AbsoluteUri, fields);
+        }
+        catch (JSException)
+        {
+            await ClearPendingWebAuthorizationAsync();
+            throw;
+        }
+    }
+
+    public async Task<ExternalRegistrationResponse> GetExternalRegistrationAsync(string flow)
+    {
+        var url = $"{ExternalRegistrationPath}?flow={Uri.EscapeDataString(flow)}";
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.SetBrowserRequestCredentials(BrowserRequestCredentials.SameOrigin);
+        using var response = await httpClient.SendAsync(request);
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
+
+        return await response.Content.ReadFromJsonAsync<ExternalRegistrationResponse>();
+    }
+
+    public async Task<CompleteExternalRegistrationResponse> CompleteExternalRegistrationAsync(CompleteExternalRegistrationRequest request)
+    {
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, ExternalRegisterPath)
+        {
+            Content = JsonContent.Create(request)
+        };
+        httpRequest.SetBrowserRequestCredentials(BrowserRequestCredentials.SameOrigin);
+        using var response = await httpClient.SendAsync(httpRequest);
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
+
+        return await response.Content.ReadFromJsonAsync<CompleteExternalRegistrationResponse>();
+    }
+
+    public async Task CancelExternalRegistrationAsync(string flow)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, ExternalCancelPath)
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string> { ["flow"] = flow })
+        };
+
+        request.SetBrowserRequestCredentials(BrowserRequestCredentials.SameOrigin);
+        using var response = await httpClient.SendAsync(request);
+
+        if (response.StatusCode != HttpStatusCode.BadRequest)
+        {
+            await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
+        }
+
+        await ClearPendingWebAuthorizationAsync();
+    }
+
+    public async Task ClearPendingWebAuthorizationAsync()
+    {
+        await jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", PendingAuthorizationStorageKey);
     }
 
     public async Task RegisterAsync(RegisterUserRequest request)
@@ -231,6 +304,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
         var query = await encodedParameters.ReadAsStringAsync();
         var authorizationUrl = $"{AuthorizationPath}?{query}";
         using var response = await httpClient.GetAsync(authorizationUrl);
+
         await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
 
         var transaction = await response.Content.ReadFromJsonAsync<AuthorizationTransactionResponse>();

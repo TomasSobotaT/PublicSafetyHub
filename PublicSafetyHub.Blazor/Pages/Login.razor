@@ -8,6 +8,7 @@
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @using PublicSafetyHub.Models.Auth.Responses
 @inject IAuthService AuthService
+@inject IJSRuntime JsRuntime
 @inject NavigationManager Navigation
 @inject IToastService ToastService
 @inject IStringLocalizer<SiteMessages> siteLocalizer
@@ -57,22 +58,57 @@
             </button>
         }
     </form>
+
+    @if (googleAvailable)
+    {
+        <div class="auth-divider">@Localizer["Login_OrDivider"]</div>
+
+        <div class="d-grid gap-2">
+            <button class="btn btn-outline-secondary auth-external" type="button" disabled="@IsFormBusy" @onclick="StartGoogleLoginAsync">
+                @if (isStartingExternalLogin)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span class="visually-hidden">@Localizer["Login_Submitting"]</span>
+                }
+                else
+                {
+                    <SiteIcon Name="SiteIconName.Google" Size="18" />
+                    <span>@Localizer["Login_ContinueWithGoogle"]</span>
+                }
+            </button>
+            <p class="form-text auth-external-hint text-center mb-0">@Localizer["Login_ExternalHint"]</p>
+        </div>
+    }
 </section>
 
 @code {
     [SupplyParameterFromQuery(Name = EmailConfirmationStatus.QueryParameter)]
     private string ConfirmationStatus { get; set; }
 
-    private bool IsFormBusy => isSubmitting || isResendingConfirmation;
+    [SupplyParameterFromQuery(Name = "external_error")]
+    private string ExternalError { get; set; }
+
+    private bool IsFormBusy => isSubmitting || isResendingConfirmation || isStartingExternalLogin;
 
     private bool isSubmitting;
     private bool isResendingConfirmation;
+    private bool googleAvailable;
+    private bool isStartingExternalLogin;
     private bool loginRejected;
     private string email;
     private string password;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        try
+        {
+            googleAvailable = await JsRuntime.InvokeAsync<bool>("publicSafetyHubAuth.isGoogleAvailable");
+        }
+        catch (JSException)
+        {
+            googleAvailable = false;
+        }
+
         switch (ConfirmationStatus)
         {
             case EmailConfirmationStatus.Confirmed:
@@ -81,6 +117,45 @@
             case EmailConfirmationStatus.Invalid:
                 ToastService.ShowError(Localizer["Confirmation_LinkInvalid"].Value);
                 break;
+        }
+
+        if (!string.IsNullOrWhiteSpace(ExternalError))
+        {
+            await AuthService.ClearPendingWebAuthorizationAsync();
+
+            var messageKey = ExternalError switch
+            {
+                "external_cancelled" => "Login_ExternalCancelled",
+                "external_expired" => "Login_ExternalExpired",
+                _ => "Login_ExternalFailed"
+            };
+            ToastService.ShowError(Localizer[messageKey].Value);
+        }
+    }
+
+    private async Task StartGoogleLoginAsync()
+    {
+        if (IsFormBusy)
+        {
+            return;
+        }
+
+        isStartingExternalLogin = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            await AuthService.StartExternalLoginAsync("Google");
+        }
+        catch (ApiResponseException exception)
+        {
+            isStartingExternalLogin = false;
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
+        {
+            isStartingExternalLogin = false;
+            ToastService.ShowError(Localizer["Login_ExternalFailed"].Value);
         }
     }
 
@@ -100,11 +175,11 @@
 
             if (result.Callback is null)
             {
-                // Nový odkaz si lze vyžádat i po obecném odmítnutí přihlášení, bez ověření hesla.
                 loginRejected = true;
                 var emailConfirmationRequired = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
                 var message = emailConfirmationRequired ? Localizer["Login_ConfirmationRequired"].Value : result.ErrorMessage;
                 ToastService.ShowError(message);
+
                 return;
             }
 

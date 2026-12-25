@@ -2,7 +2,6 @@ using System.Threading.RateLimiting;
 using FluentValidation;
 using MailKit.Net.Imap;
 using MailKit.Net.Smtp;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PublicSafetyHub.AI.Tools.Interfaces;
 using PublicSafetyHub.Application.Jobs;
@@ -63,6 +62,12 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
+            services.AddConfiguration<IFacebookAuthOptions, FacebookAuthOptions>(configuration);
+
+            // Oba údaje potřebujeme už při rozhodnutí, zda registrovat schéma OIDC.
+            var googleOptions = configuration.GetSection(nameof(GoogleAuthOptions)).Get<GoogleAuthOptions>() ?? new();
+            services.AddSingleton<IGoogleAuthOptions>(googleOptions);
+            services.AddGoogleOpenIdConnect(googleOptions);
         }
 
         private void AddUserContext()
@@ -99,6 +104,8 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IImapClient, ImapClient>();
 
             services.TryAddScoped<IAuthService, AuthService>();
+            services.TryAddScoped<IAuthExternalService, AuthExternalService>();
+            services.TryAddScoped<IAuthRegistrationService, AuthRegistrationService>();
             services.TryAddScoped<IEmailService, EmailService>();
             services.TryAddScoped<IWebSessionService, WebSessionService>();
             services.TryAddScoped<IArticleService, ArticleService>();

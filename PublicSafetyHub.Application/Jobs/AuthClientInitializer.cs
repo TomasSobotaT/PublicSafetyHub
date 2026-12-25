@@ -5,7 +5,7 @@ using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Core.Helpers;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
-namespace PublicSafetyHub.Application.Services;
+namespace PublicSafetyHub.Application.Jobs;
 
 public class AuthClientInitializer(IServiceScopeFactory scopeFactory, IAuthOptions authOptions) : IHostedService
 {

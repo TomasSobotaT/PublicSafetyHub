@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
+using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.UserContext;
 using PublicSafetyHub.Core.Enums;
@@ -37,6 +38,11 @@ public class UserContext(IHttpContextAccessor httpContextAccessor) : HttpUserCon
     public AuthorizationLoginSubmission GetAuthorizationSubmission()
     {
         return GetHttpContext().Items.TryGetValue(typeof(AuthorizationLoginSubmission), out var value) ? value as AuthorizationLoginSubmission : null;
+    }
+
+    public ExternalAuthorizationResult GetExternalAuthorizationResult()
+    {
+        return GetHttpContext().Items.TryGetValue(typeof(ExternalAuthorizationResult), out var value) ? value as ExternalAuthorizationResult : null;
     }
 
     public async Task<ClaimsPrincipal> GetTokenPrincipalAsync()

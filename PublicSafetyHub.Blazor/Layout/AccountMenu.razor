@@ -14,7 +14,7 @@
         <span class="account-icon" aria-hidden="true"></span>
     </button>
 
-    <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="@Localizer["Account_Label"].Value" role="group">
+    <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="@Localizer["Account_Label"].Value" role="group" @ref="accountMenuPanel">
         <div class="account-preference">
             <span>@Localizer["Account_Language"]</span>
             <ToggleSwitch IsOn="@(LanguageService.Language == English)" IsOnChanged="ChangeLanguageAsync"
@@ -52,6 +52,7 @@
 @code {
     private const string Czech = "cs-CZ";
     private const string English = "en-GB";
+    private ElementReference accountMenuPanel;
     private bool isLoggingOut;
     private bool useDarkTheme;
 
@@ -93,6 +94,8 @@
         try
         {
             await AuthService.LogoutAsync();
+            await JsRuntime.InvokeVoidAsync("HTMLElement.prototype.hidePopover.call", accountMenuPanel);
+            ToastService.ShowSuccess(Localizer["Account_LogoutSucceeded"]);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
