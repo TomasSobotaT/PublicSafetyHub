@@ -35,25 +35,27 @@
             <div>
                 <label class="form-label" for="external-register-email">@Localizer["Form_Email"]</label>
                 <input class="form-control" id="external-register-email" name="email" type="email" autocomplete="email"
-                       @bind="email" @bind:event="oninput" disabled="@isSubmitting" maxlength="256" required />
+                       @bind="email" @bind:event="oninput" disabled="@(isSubmitting || emailVerificationRequired)" maxlength="256" required />
             </div>
 
             @if (emailVerificationRequired)
             {
                 <p class="form-text mb-0">@Localizer["ExternalRegister_VerificationNotice"]</p>
             }
-
-            <button class="btn auth-submit" type="submit" disabled="@isSubmitting">
-                @if (isSubmitting)
-                {
-                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                    <span class="visually-hidden">@Localizer["Register_Submitting"]</span>
-                }
-                else
-                {
-                    <span>@Localizer["ExternalRegister_Submit"]</span>
-                }
-            </button>
+            else
+            {
+                <button class="btn auth-submit" type="submit" disabled="@isSubmitting">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span class="visually-hidden">@Localizer["Register_Submitting"]</span>
+                    }
+                    else
+                    {
+                        <span>@Localizer["ExternalRegister_Submit"]</span>
+                    }
+                </button>
+            }
 
             <a class="btn btn-outline-secondary py-2" href="@AccountUrlHelper.Login">@Localizer["ExternalRegister_Cancel"]</a>
         </form>
@@ -100,7 +102,7 @@
 
     private async Task SubmitAsync()
     {
-        if (isSubmitting || loadFailed)
+        if (isSubmitting || loadFailed || emailVerificationRequired)
         {
             return;
         }

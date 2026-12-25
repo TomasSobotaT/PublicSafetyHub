@@ -86,19 +86,26 @@ public class AuthExternalService(
 
         if (IsTrustedGoogleEmail(registration, email))
         {
-            var creation = await CreateExternalUserAsync(registration, email.Trim());
+            var accountCreationStarted = externalAuthTransactionService.TryBeginAccountCreation(transactionId, flow, provider, ExternalAuthTransactionPhase.WaitingForProvider);
 
-            if (!creation.IsSuccess)
+            if (!accountCreationStarted)
+            {
+                return ExternalCallbackResult.InvalidTransaction;
+            }
+
+            var createUserResult = await CreateExternalUserAsync(registration, email.Trim());
+
+            if (!createUserResult.IsSuccess)
             {
                 externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
                 return ExternalCallbackResult.UnavailableAccount;
             }
 
-            var createdUser = creation.Value;
+            var createdUser = createUserResult.Value;
             var securityStamp = await userManager.GetSecurityStampAsync(createdUser);
-            var callbackCompleted = externalAuthTransactionService.TryCompleteCallback(transactionId, flow, provider, createdUser.Id, securityStamp);
+            var accountCreationCompleted = externalAuthTransactionService.TryFinishAccountCreation(transactionId, flow, createdUser.Id, securityStamp);
 
-            return callbackCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
+            return accountCreationCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
         }
 
         var movedToRegistrationConsent = externalAuthTransactionService.TryMoveToRegistrationConsent(transactionId, flow, provider, providerKey, email, emailVerified, hostedDomain);
@@ -142,19 +149,26 @@ public class AuthExternalService(
             return ResultHelper.Validation(localizer["Login_ConfirmationRequired"]);
         }
 
-        var creation = await CreateExternalUserAsync(registration, trimmedEmail);
+        var accountCreationStarted = externalAuthTransactionService.TryBeginAccountCreation(transactionId, request.Flow, registration.Provider, ExternalAuthTransactionPhase.WaitingForRegistrationConsent);
 
-        if (!creation.IsSuccess)
+        if (!accountCreationStarted)
         {
-            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
-            return creation.Error;
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
 
-        var user = creation.Value;
-        var securityStamp = await userManager.GetSecurityStampAsync(user);
-        var registrationCompleted = externalAuthTransactionService.TryCompleteRegistration(transactionId, request.Flow, user.Id, securityStamp);
+        var createUserResult = await CreateExternalUserAsync(registration, trimmedEmail);
 
-        if (!registrationCompleted)
+        if (!createUserResult.IsSuccess)
+        {
+            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
+            return createUserResult.Error;
+        }
+
+        var user = createUserResult.Value;
+        var securityStamp = await userManager.GetSecurityStampAsync(user);
+        var accountCreationCompleted = externalAuthTransactionService.TryFinishAccountCreation(transactionId, request.Flow, user.Id, securityStamp);
+
+        if (!accountCreationCompleted)
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }

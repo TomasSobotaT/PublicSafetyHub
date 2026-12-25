@@ -122,6 +122,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
                 EmailVerified = transaction.EmailVerified,
                 HostedDomain = transaction.HostedDomain
             };
+
             return true;
         }
     }
@@ -136,6 +137,48 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         lock (gate)
         {
             if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+            {
+                return false;
+            }
+
+            transaction.UserId = userId;
+            transaction.SecurityStamp = securityStamp;
+            transaction.Phase = ExternalAuthTransactionPhase.ReadyToAuthorize;
+
+            return true;
+        }
+    }
+
+    public bool TryBeginAccountCreation(string transactionId, string flow, string provider, ExternalAuthTransactionPhase expectedPhase)
+    {
+        if (expectedPhase != ExternalAuthTransactionPhase.WaitingForProvider && expectedPhase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != expectedPhase || !string.Equals(transaction.Provider, provider, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            transaction.Phase = ExternalAuthTransactionPhase.CreatingAccount;
+
+            return true;
+        }
+    }
+
+    public bool TryFinishAccountCreation(string transactionId, string flow, int userId, string securityStamp)
+    {
+        if (userId <= 0 || string.IsNullOrWhiteSpace(securityStamp))
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.CreatingAccount)
             {
                 return false;
             }

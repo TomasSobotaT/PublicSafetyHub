@@ -114,7 +114,10 @@ public sealed class AuthExternalServiceTests
         userManagerMock.Setup(x => x.AddLoginAsync(It.IsAny<UserEntity>(), It.IsAny<UserLoginInfo>())).ReturnsAsync(IdentityResult.Success);
         userManagerMock.Setup(x => x.GetSecurityStampAsync(It.IsAny<UserEntity>())).ReturnsAsync("stamp-new");
         authExternalTransactionServiceMock
-            .Setup(x => x.TryCompleteCallback("tx-1", "flow-1", "Google", It.IsAny<int>(), "stamp-new"))
+            .Setup(x => x.TryBeginAccountCreation("tx-1", "flow-1", "Google", ExternalAuthTransactionPhase.WaitingForProvider))
+            .Returns(true);
+        authExternalTransactionServiceMock
+            .Setup(x => x.TryFinishAccountCreation("tx-1", "flow-1", It.IsAny<int>(), "stamp-new"))
             .Returns(true);
 
         var result = await authExternalService.HandleExternalCallbackAsync("tx-1", "flow-1", "Google", "sub-new", "new@gmail.com", true, null);
@@ -131,6 +134,9 @@ public sealed class AuthExternalServiceTests
     {
         userRepositoryMock.Setup(x => x.GetUserByExternalLoginAsync("Google", "sub-new")).ReturnsAsync((UserEntity)null);
         userRepositoryMock.Setup(x => x.ExternalLoginExistsAsync("Google", "sub-new")).ReturnsAsync(false);
+        authExternalTransactionServiceMock
+            .Setup(x => x.TryBeginAccountCreation("tx-1", "flow-1", "Google", ExternalAuthTransactionPhase.WaitingForProvider))
+            .Returns(true);
         userManagerMock.Setup(x => x.NormalizeEmail("existing@gmail.com")).Returns("EXISTING@GMAIL.COM");
         userRepositoryMock.Setup(x => x.UserExistsByEmailAsync("EXISTING@GMAIL.COM")).ReturnsAsync(true);
 
@@ -198,5 +204,21 @@ public sealed class AuthExternalServiceTests
         userManagerMock.Verify(x => x.CreateAsync(It.IsAny<UserEntity>()), Times.Never);
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error.Type);
+    }
+
+    [Fact]
+    public async Task HandleExternalCallbackAsync_WhenTransactionClaimFails_DoesNotCreateUserAsync()
+    {
+        userRepositoryMock.Setup(x => x.GetUserByExternalLoginAsync("Google", "sub-new")).ReturnsAsync((UserEntity)null);
+        userRepositoryMock.Setup(x => x.ExternalLoginExistsAsync("Google", "sub-new")).ReturnsAsync(false);
+        authExternalTransactionServiceMock
+            .Setup(x => x.TryBeginAccountCreation("tx-1", "flow-1", "Google", ExternalAuthTransactionPhase.WaitingForProvider))
+            .Returns(false);
+
+        var result = await authExternalService.HandleExternalCallbackAsync("tx-1", "flow-1", "Google", "sub-new", "new@gmail.com", true, null);
+
+        userManagerMock.Verify(x => x.CreateAsync(It.IsAny<UserEntity>()), Times.Never);
+        unitOfWorkMock.Verify(x => x.BeginTransactionAsync(), Times.Never);
+        Assert.Equal(ExternalCallbackResult.InvalidTransaction, result);
     }
 }

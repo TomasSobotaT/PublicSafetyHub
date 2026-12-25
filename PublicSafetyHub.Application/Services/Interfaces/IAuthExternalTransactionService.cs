@@ -12,6 +12,10 @@ public interface IAuthExternalTransactionService
 
     bool TryMoveToRegistrationConsent(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain);
 
+    bool TryBeginAccountCreation(string transactionId, string flow, string provider, ExternalAuthTransactionPhase expectedPhase);
+
+    bool TryFinishAccountCreation(string transactionId, string flow, int userId, string securityStamp);
+
     bool TryGetRegistration(string transactionId, string flow, out ExternalRegistrationInfo registration);
 
     bool TryCompleteRegistration(string transactionId, string flow, int userId, string securityStamp);
