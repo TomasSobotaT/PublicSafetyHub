@@ -2,6 +2,7 @@ using System.Security.Claims;
 using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
+using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Models.Auth.Requests;
 
 namespace PublicSafetyHub.Application.Services.Interfaces;
@@ -11,6 +12,8 @@ public interface IAuthService
     ApplicationResult<AuthorizationFlowResult> PrepareAuthorization();
 
     ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider);
+
+    Task<ExternalCallbackResult> HandleExternalCallbackAsync(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain);
 
     Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync();
 

@@ -98,6 +98,8 @@ public class AuthController(IAuthService authService, ITokenService tokenService
             return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
         }
 
+        var callbackResult = await authService.HandleExternalCallbackAsync(callback.Value.TransactionId, callback.Value.Flow, callback.Value.Provider, callback.Value.ProviderKey, callback.Value.Email, callback.Value.EmailVerified, callback.Value.HostedDomain);
+
         externalAuthTransactionService.TryRemoveTransaction(callback.Value.TransactionId, callback.Value.Flow);
         await ExternalAuthHttpHelper.ClearExternalAuthStateAsync(HttpContext, externalAuthTransactionService);
 

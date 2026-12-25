@@ -75,6 +75,45 @@ public class AuthService(
         return ticket;
     }
 
+    public async Task<ExternalCallbackResult> HandleExternalCallbackAsync(string transactionId, string flow, string provider, string providerKey, string email, bool emailVerified, string hostedDomain)
+    {
+        var user = await userRepository.GetUserByExternalLoginAsync(provider, providerKey);
+
+        if (user is not null)
+        {
+            if (user.IsDeleted || user.IsBlocked || await userManager.IsLockedOutAsync(user))
+            {
+                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+                return ExternalCallbackResult.UnavailableAccount;
+            }
+
+            if (!user.EmailConfirmed)
+            {
+                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+                return ExternalCallbackResult.EmailConfirmationRequired;
+            }
+
+            var securityStamp = await userManager.GetSecurityStampAsync(user);
+            var callbackCompleted = externalAuthTransactionService.TryCompleteCallback(transactionId, flow, provider, user.Id, securityStamp);
+
+            return callbackCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
+        }
+
+        var externalLoginExists = await userRepository.ExternalLoginExistsAsync(provider, providerKey);
+
+        if (externalLoginExists)
+        {
+            externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+            return ExternalCallbackResult.UnavailableAccount;
+        }
+
+        var movedToRegistrationConsent = externalAuthTransactionService.TryMoveToRegistrationConsent(transactionId, flow, provider, providerKey, email, emailVerified, hostedDomain);
+
+        return movedToRegistrationConsent
+            ? ExternalCallbackResult.RegistrationRequired
+            : ExternalCallbackResult.InvalidTransaction;
+    }
+
     public async Task<ApplicationResult<AuthorizationFlowResult>> AuthorizeAsync()
     {
         var submission = httpUserContext.GetAuthorizationSubmission();

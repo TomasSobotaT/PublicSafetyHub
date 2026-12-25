@@ -27,4 +27,17 @@ public class UserRepository(PublicSafetyHubDbContext dbContext, UserManager<User
     {
         return await GetQueryable().IgnoreQueryFilters().AnyAsync(user => user.NormalizedEmail == email);
     }
+
+    public async Task<UserEntity> GetUserByExternalLoginAsync(string loginProvider, string providerKey)
+    {
+        return await dbContext.UserLogins
+            .Where(login => login.LoginProvider == loginProvider && login.ProviderKey == providerKey)
+            .Join(GetQueryable().IgnoreQueryFilters(), login => login.UserId, user => user.Id, (_, user) => user)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<bool> ExternalLoginExistsAsync(string loginProvider, string providerKey)
+    {
+        return await dbContext.UserLogins.AnyAsync(login => login.LoginProvider == loginProvider && login.ProviderKey == providerKey);
+    }
 }

@@ -11,4 +11,8 @@ public interface IUserRepository : IExtendedBaseRepository<UserEntity, int>
     Task<UserEntity> GetUserByEmailAsync(string email);
 
     Task<bool> UserExistsByEmailAsync(string email);
+
+    Task<UserEntity> GetUserByExternalLoginAsync(string loginProvider, string providerKey);
+
+    Task<bool> ExternalLoginExistsAsync(string loginProvider, string providerKey);
 }
