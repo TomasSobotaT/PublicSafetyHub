@@ -184,6 +184,9 @@
   <data name="ExternalRegister_UsePassword" xml:space="preserve">
     <value>Registrovat se e-mailem a heslem</value>
   </data>
+  <data name="ExternalRegister_LoadFailed" xml:space="preserve">
+    <value>Údaje pro registraci se nepodařilo načíst. Zkuste stránku obnovit.</value>
+  </data>
   <data name="ExternalRegister_CancelFailed" xml:space="preserve">
     <value>Registraci se nepodařilo zrušit. Zkuste to znovu.</value>
   </data>

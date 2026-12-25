@@ -184,6 +184,9 @@
   <data name="ExternalRegister_UsePassword" xml:space="preserve">
     <value>Sign up with email and password</value>
   </data>
+  <data name="ExternalRegister_LoadFailed" xml:space="preserve">
+    <value>We couldn’t load your registration details. Try refreshing the page.</value>
+  </data>
   <data name="ExternalRegister_CancelFailed" xml:space="preserve">
     <value>We couldn’t cancel your registration. Please try again.</value>
   </data>

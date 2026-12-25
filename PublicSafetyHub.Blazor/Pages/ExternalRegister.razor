@@ -1,6 +1,7 @@
 @inherits LocalizedComponent<AuthMessages>
 @using PublicSafetyHub.Blazor.Helpers
 @attribute [Route(AccountUrlHelper.ExternalRegister)]
+@using System.Net
 @using System.Text.Json
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
@@ -21,10 +22,10 @@
     {
         <LoadingIndicator Message="@Localizer["Login_Submitting"].Value" />
     }
-    else if (loadFailed)
+    else if (loadErrorKey is not null)
     {
         <div class="auth-form">
-            <p class="mb-0">@Localizer["Login_ExternalExpired"]</p>
+            <p class="mb-0">@Localizer[loadErrorKey]</p>
             <a class="btn btn-outline-secondary" href="@AccountUrlHelper.Login">@Localizer["Register_GoToLogin"]</a>
         </div>
     }
@@ -75,7 +76,7 @@
 
     private bool isLoading = true;
     private bool isCancelling;
-    private bool loadFailed;
+    private string loadErrorKey;
     private bool isSubmitting;
     private bool emailVerificationRequired;
     private string provider;
@@ -85,7 +86,7 @@
     {
         if (string.IsNullOrWhiteSpace(Flow))
         {
-            loadFailed = true;
+            loadErrorKey = "Login_ExternalExpired";
             isLoading = false;
             return;
         }
@@ -93,14 +94,25 @@
         try
         {
             var registration = await AuthService.GetExternalRegistrationAsync(Flow);
+
+            if (string.IsNullOrWhiteSpace(registration?.Provider))
+            {
+                loadErrorKey = "ExternalRegister_LoadFailed";
+                return;
+            }
+
             provider = registration.Provider;
             email = registration.Email;
             emailVerificationRequired = registration.EmailVerificationRequired;
         }
-        catch (Exception exception) when (exception is ApiResponseException or HttpRequestException or JsonException or OperationCanceledException)
+        catch (ApiResponseException exception) when (exception.StatusCode == HttpStatusCode.BadRequest)
         {
             await AuthService.ClearPendingWebAuthorizationAsync();
-            loadFailed = true;
+            loadErrorKey = "Login_ExternalExpired";
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            loadErrorKey = "ExternalRegister_LoadFailed";
         }
         finally
         {
@@ -135,7 +147,7 @@
 
     private async Task SubmitAsync()
     {
-        if (IsBusy || loadFailed || emailVerificationRequired)
+        if (IsBusy || loadErrorKey is not null || emailVerificationRequired)
         {
             return;
         }
