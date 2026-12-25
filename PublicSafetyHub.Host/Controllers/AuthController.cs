@@ -23,7 +23,7 @@ namespace PublicSafetyHub.Host.Controllers;
 [EnableRateLimiting("Auth")]
 [ProducesResponseType(StatusCodes.Status200OK)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
-public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions, IGoogleAuthOptions googleAuthOptions, IWebSessionService webSessionService) : ControllerBase
+public class AuthController(IAuthService authService, ITokenService tokenService, IAuthOptions authOptions, IGoogleAuthOptions googleAuthOptions, IExternalAuthTransactionService externalAuthTransactionService, IWebSessionService webSessionService) : ControllerBase
 {
     [AllowAnonymous]
     [ApiVersionNeutral]
@@ -82,6 +82,26 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         var authenticationProperties = ExternalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
 
         return Challenge(authenticationProperties, provider);
+    }
+
+    [AllowAnonymous]
+    [HttpGet("external/callback")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    public async Task<IActionResult> CompleteExternalCallbackAsync([FromQuery] string flow)
+    {
+        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
+
+        if (!callback.IsSuccess)
+        {
+            await ExternalAuthHttpHelper.ClearExternalAuthStateAsync(HttpContext, externalAuthTransactionService, flow: flow);
+            return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+        }
+
+        externalAuthTransactionService.TryRemoveTransaction(callback.Value.TransactionId, callback.Value.Flow);
+        await ExternalAuthHttpHelper.ClearExternalAuthStateAsync(HttpContext, externalAuthTransactionService);
+
+        return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
     }
 
     [AllowAnonymous]

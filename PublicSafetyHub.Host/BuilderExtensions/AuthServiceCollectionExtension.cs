@@ -106,6 +106,7 @@ public static class AuthServiceCollectionExtension
                     options.Scope.Clear();
                     options.Scope.Add("openid");
                     options.Scope.Add("email");
+                    options.Events = ExternalAuthHttpHelper.CreateGoogleEvents();
                 });
         }
 

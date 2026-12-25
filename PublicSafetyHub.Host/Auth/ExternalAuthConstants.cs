@@ -7,4 +7,8 @@ public static class ExternalAuthConstants
     public const string TransactionIdProperty = "transaction_id";
     public const string ProviderProperty = "provider";
     public const string CallbackPath = "/api/v1/auth/external/callback";
+    public const string ErrorQueryParameter = "external_error";
+    public const string CancelledError = "external_cancelled";
+    public const string ExpiredError = "external_expired";
+    public const string FailedError = "external_failed";
 }
