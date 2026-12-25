@@ -33,6 +33,7 @@ public static class AuthServiceCollectionExtension
             services.AddOpenIddictConfiguration();
 
             services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
+            services.AddSingleton<IExternalAuthTransactionService, ExternalAuthTransactionService>();
             services.AddTransient<AuthorizationLoginMiddleware>();
 
             services.AddAuthRateLimiter();
