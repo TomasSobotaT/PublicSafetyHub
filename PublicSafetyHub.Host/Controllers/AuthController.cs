@@ -81,7 +81,6 @@ public class AuthController(IAuthService authService, ITokenService tokenService
         }
 
         var authenticationProperties = ExternalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
-
         return Challenge(authenticationProperties, provider);
     }
 

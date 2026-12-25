@@ -184,4 +184,7 @@
   <data name="ExternalRegister_Cancel" xml:space="preserve">
     <value>Cancel and return to sign-in</value>
   </data>
+  <data name="Account_LogoutSucceeded" xml:space="preserve">
+    <value>You have been signed out.</value>
+  </data>
 </root>

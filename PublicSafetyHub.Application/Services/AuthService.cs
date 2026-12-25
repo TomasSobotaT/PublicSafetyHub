@@ -117,6 +117,32 @@ public class AuthService(
             return ExternalCallbackResult.UnavailableAccount;
         }
 
+        var registration = new ExternalRegistrationInfo
+        {
+            Provider = provider,
+            ProviderKey = providerKey,
+            Email = email,
+            EmailVerified = emailVerified,
+            HostedDomain = hostedDomain
+        };
+
+        if (IsTrustedGoogleEmail(registration, email))
+        {
+            var creation = await CreateExternalUserAsync(registration, email.Trim());
+
+            if (!creation.IsSuccess)
+            {
+                externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
+                return ExternalCallbackResult.UnavailableAccount;
+            }
+
+            var createdUser = creation.Value;
+            var securityStamp = await userManager.GetSecurityStampAsync(createdUser);
+            var callbackCompleted = externalAuthTransactionService.TryCompleteCallback(transactionId, flow, provider, createdUser.Id, securityStamp);
+
+            return callbackCompleted ? ExternalCallbackResult.ReadyToAuthorize : ExternalCallbackResult.InvalidTransaction;
+        }
+
         var movedToRegistrationConsent = externalAuthTransactionService.TryMoveToRegistrationConsent(transactionId, flow, provider, providerKey, email, emailVerified, hostedDomain);
 
         return movedToRegistrationConsent
@@ -158,12 +184,37 @@ public class AuthService(
             return ResultHelper.Validation(localizer["Login_ConfirmationRequired"]);
         }
 
-        var normalizedEmail = userManager.NormalizeEmail(trimmedEmail);
+        var creation = await CreateExternalUserAsync(registration, trimmedEmail);
+
+        if (!creation.IsSuccess)
+        {
+            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
+            return creation.Error;
+        }
+
+        var user = creation.Value;
+        var securityStamp = await userManager.GetSecurityStampAsync(user);
+        var registrationCompleted = externalAuthTransactionService.TryCompleteRegistration(transactionId, request.Flow, user.Id, securityStamp);
+
+        if (!registrationCompleted)
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        return new CompleteExternalRegistrationResponse
+        {
+            ResumeUrl = $"/connect/authorize?resume={request.Flow}",
+            RequiresEmailVerification = false
+        };
+    }
+
+    private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
+    {
+        var normalizedEmail = userManager.NormalizeEmail(email);
         var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
 
         if (emailExists)
         {
-            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
             return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
         }
 
@@ -171,14 +222,13 @@ public class AuthService(
 
         if (externalLoginExists)
         {
-            externalAuthTransactionService.TryRemoveTransaction(transactionId, request.Flow);
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
 
         var user = new UserEntity
         {
-            UserName = trimmedEmail,
-            Email = trimmedEmail,
+            UserName = email,
+            Email = email,
             EmailConfirmed = true,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = null
@@ -205,19 +255,7 @@ public class AuthService(
 
         await unitOfWork.CommitTransactionAsync();
 
-        var securityStamp = await userManager.GetSecurityStampAsync(user);
-        var registrationCompleted = externalAuthTransactionService.TryCompleteRegistration(transactionId, request.Flow, user.Id, securityStamp);
-
-        if (!registrationCompleted)
-        {
-            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
-        }
-
-        return new CompleteExternalRegistrationResponse
-        {
-            ResumeUrl = $"/connect/authorize?resume={request.Flow}",
-            RequiresEmailVerification = false
-        };
+        return user;
     }
 
     private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
