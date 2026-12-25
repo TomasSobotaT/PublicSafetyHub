@@ -212,7 +212,7 @@ public static class AuthServiceCollectionExtension
                             .ToString(System.Globalization.CultureInfo.InvariantCulture);
                     }
 
-                    if (ExternalAuthHttpHelper.IsStartNavigation(context.HttpContext.Request))
+                    if (ExternalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(context.HttpContext.Request))
                     {
                         context.HttpContext.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
                         return;

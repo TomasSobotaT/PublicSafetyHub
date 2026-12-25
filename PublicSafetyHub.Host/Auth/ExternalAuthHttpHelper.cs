@@ -20,17 +20,17 @@ internal static class ExternalAuthHttpHelper
         return !string.IsNullOrWhiteSpace(options.ClientId) && !string.IsNullOrWhiteSpace(options.ClientSecret);
     }
 
-    public static bool IsStartNavigation(HttpRequest request)
+    public static bool ShouldRedirectToLoginOnExternalStartError(HttpRequest request)
     {
         var path = request.Path.Value?.TrimEnd('/').ToLowerInvariant();
         return HttpMethods.IsPost(request.Method)
-            && path is "/api/v1/auth/external/start" or "/api/v1.0/auth/external/start"
+            && path is ExternalAuthConstants.StartPath or ExternalAuthConstants.VersionedStartPath
             && (request.Headers["Sec-Fetch-Mode"] == "navigate" || request.GetTypedHeaders().Accept?.Any(value => value.MediaType == "text/html") == true);
     }
 
     public static async Task<ApplicationResult<(string TransactionId, string Provider)>> ValidateAndReadStartRequestAsync(HttpRequest request, string issuer, IGoogleAuthOptions googleAuthOptions, IStringLocalizer<AuthMessages> localizer)
     {
-        request.HttpContext.Response.Headers["Referrer-Policy"] = "no-referrer";
+        SetNoReferrerPolicy(request.HttpContext);
 
         if (!WebSessionHttpHelper.HasTrustedOrigin(request, issuer))
         {
@@ -85,7 +85,7 @@ internal static class ExternalAuthHttpHelper
 
     public static async Task<ExternalCallbackData> ReadAndValidateCallbackAsync(HttpContext context, string flow)
     {
-        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        SetNoReferrerPolicy(context);
 
         if (string.IsNullOrWhiteSpace(flow))
         {
@@ -121,7 +121,7 @@ internal static class ExternalAuthHttpHelper
 
     public static async Task<ApplicationResult<string>> ReadTrustedExternalTransactionIdAsync(HttpContext context, string issuer, string flow, IStringLocalizer<AuthMessages> localizer)
     {
-        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        SetNoReferrerPolicy(context);
 
         if (!WebSessionHttpHelper.HasTrustedOrigin(context.Request, issuer))
         {
@@ -200,10 +200,15 @@ internal static class ExternalAuthHttpHelper
         return $"{AccountUrlHelper.Login}?{ExternalAuthConstants.ErrorQueryParameter}={errorCode}";
     }
 
+    private static void SetNoReferrerPolicy(HttpContext context)
+    {
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    }
+
     private static void HandleProviderFailure(HttpContext context, AuthenticationProperties properties, string errorCode)
     {
         context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        SetNoReferrerPolicy(context);
 
         if (TryReadAttempt(properties, out var transactionId, out var flow))
         {

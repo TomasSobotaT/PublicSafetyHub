@@ -77,8 +77,7 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> StartExternalLoginAsync()
     {
-        var startRequest = await ExternalAuthHttpHelper.ValidateAndReadStartRequestAsync(
-            Request, authOptions.Issuer, googleAuthOptions, localizer);
+        var startRequest = await ExternalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request, authOptions.Issuer, googleAuthOptions, localizer);
 
         if (!startRequest.IsSuccess)
         {
@@ -283,13 +282,13 @@ public class AuthController(
 
     private IActionResult ExternalStartError(ApplicationError error)
     {
-        // Formulář otevře odpověď v celé kartě. Blazor může chybu zobrazit až po návratu na přihlášení.
-        if (ExternalAuthHttpHelper.IsStartNavigation(Request))
+        if (ExternalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(Request))
         {
             return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
         }
 
         ApplicationResult<NoValueResult> result = error;
+
         return result.ToActionResult();
     }
 
