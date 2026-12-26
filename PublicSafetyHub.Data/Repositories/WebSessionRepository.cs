@@ -15,16 +15,10 @@ public class WebSessionRepository(PublicSafetyHubDbContext dbContext) : BaseRepo
             throw new InvalidOperationException("Locking a web session requires an active transaction.");
         }
 
-        var webSessionEntities = GetQueryable().Where(webSession => webSession.SessionIdHash == sessionIdHash);
-
-        var affectedRows = await webSessionEntities.ExecuteUpdateAsync(setters => setters.SetProperty(webSession => webSession.ExpiresAt, webSession => webSession.ExpiresAt));
-
-        if (affectedRows == 0)
-        {
-            return null;
-        }
-
-        return await webSessionEntities.SingleOrDefaultAsync();
+        return await dbContext.WebSessions
+            .FromSql($"""SELECT * FROM "WebSessions" WHERE "SessionIdHash" = {sessionIdHash} AND NOT "IsDeleted" FOR UPDATE""")
+            .AsTracking()
+            .SingleOrDefaultAsync();
     }
 
     public override void Delete(WebSessionEntity webSession)
