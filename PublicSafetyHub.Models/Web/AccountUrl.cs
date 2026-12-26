@@ -1,6 +1,6 @@
-namespace PublicSafetyHub.Core.Helpers;
+namespace PublicSafetyHub.Models.Web;
 
-public static class AccountUrlHelper
+public static class AccountUrl
 {
     public const string Login = "/login";
 
@@ -13,5 +13,4 @@ public static class AccountUrlHelper
     public static IReadOnlyList<string> Routes { get; } = [Login, Register, ExternalRegister, LoginCallback];
 
     public static string BuildResumeUrl(string flow) => $"/connect/authorize?resume={Uri.EscapeDataString(flow)}";
-
 }

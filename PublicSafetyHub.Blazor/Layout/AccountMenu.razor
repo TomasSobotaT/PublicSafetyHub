@@ -2,7 +2,6 @@
 @using System.Security.Claims
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
-@using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject NavigationManager Navigation
 @inject IAuthService AuthService
@@ -81,12 +80,12 @@
 
     private void OpenLogin()
     {
-        Navigation.NavigateTo(AccountUrlHelper.Login);
+        Navigation.NavigateTo(AccountUrl.Login);
     }
 
     private void OpenRegistration()
     {
-        Navigation.NavigateTo(AccountUrlHelper.Register);
+        Navigation.NavigateTo(AccountUrl.Register);
     }
 
     private async Task LogoutAsync()

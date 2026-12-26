@@ -1,3 +1,5 @@
+using PublicSafetyHub.Core.Configurations;
+
 namespace PublicSafetyHub.Core.Helpers;
 
 public static class UrlHelper
@@ -71,6 +73,24 @@ public static class UrlHelper
         ArgumentNullException.ThrowIfNull(uri);
 
         return new UriBuilder(uri) { Fragment = string.Empty }.Uri.AbsoluteUri;
+    }
+
+    public static bool HasValidOtlpConfiguration(IOpenTelemetryOptions options, string protocol, out Uri endpoint)
+    {
+        return TryCreateHttpsUri(options.Endpoint, out endpoint)
+            && string.IsNullOrWhiteSpace(endpoint.UserInfo)
+            && string.IsNullOrWhiteSpace(endpoint.Query)
+            && string.IsNullOrWhiteSpace(endpoint.Fragment)
+            && !string.IsNullOrWhiteSpace(options.Headers)
+            && string.Equals(protocol, "http/protobuf", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static Dictionary<string, string> ParseOtlpHeaders(string rawHeaders)
+    {
+        return rawHeaders
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(pair => pair.Split('=', 2, StringSplitOptions.TrimEntries))
+            .ToDictionary(parts => parts[0], parts => parts[1], StringComparer.OrdinalIgnoreCase);
     }
 
     public static bool IsAbsoluteUrl(string url) => TryCreateAbsoluteUri(url, out _);

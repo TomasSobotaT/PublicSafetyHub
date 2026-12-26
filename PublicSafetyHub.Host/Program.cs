@@ -16,6 +16,7 @@ builder.Services.AddDataProtectionRegistration(builder.Configuration, builder.En
 builder.Services.AddAuthRegistration(builder.Configuration);
 builder.Services.AddAiRegistration();
 builder.Services.AddOpenSearchRegistration();
+builder.Services.AddOpenTelemetryRegistration(builder.Configuration, builder.Environment);
 builder.Services.AddHealthChecks();
 
 var app = builder.Build();

@@ -17,6 +17,7 @@ public static class ConfigurationBuilderExtension
                 .Build();
 
             builder.UseSetting("ConnectionStrings:DefaultConnection", testingConfig.GetConnectionString("DefaultConnection"));
+            builder.UseSetting("OpenTelemetryOptions:Enabled", "false");
 
             builder.ConfigureAppConfiguration((_, config) =>
             {

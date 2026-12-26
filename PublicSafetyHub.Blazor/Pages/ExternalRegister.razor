@@ -1,6 +1,5 @@
 @inherits LocalizedComponent<AuthMessages>
-@using PublicSafetyHub.Blazor.Helpers
-@attribute [Route(AccountUrlHelper.ExternalRegister)]
+@attribute [Route(AccountUrl.ExternalRegister)]
 @using System.Net
 @using System.Text.Json
 @using Microsoft.JSInterop
@@ -26,7 +25,7 @@
     {
         <div class="auth-form">
             <p class="mb-0">@Localizer[loadErrorKey]</p>
-            <a class="btn btn-outline-secondary" href="@AccountUrlHelper.Login">@Localizer["Register_GoToLogin"]</a>
+            <a class="btn btn-outline-secondary" href="@AccountUrl.Login">@Localizer["Register_GoToLogin"]</a>
         </div>
     }
     else
@@ -35,7 +34,7 @@
             @if (emailVerificationRequired)
             {
                 <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice", provider ?? string.Empty]</p>
-                <button class="btn auth-submit" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Register)">
+                <button class="btn auth-submit" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrl.Register)">
                     @Localizer["ExternalRegister_UsePassword"]
                 </button>
             }
@@ -61,7 +60,7 @@
                 </button>
             }
 
-            <button class="btn btn-outline-secondary py-2" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Login)">
+            <button class="btn btn-outline-secondary py-2" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrl.Login)">
                 @Localizer["ExternalRegister_Cancel"]
             </button>
         </form>
@@ -157,7 +156,7 @@
 
         try
         {
-            var expectedUrl = AccountUrlHelper.BuildResumeUrl(Flow);
+            var expectedUrl = AccountUrl.BuildResumeUrl(Flow);
             var result = await AuthService.CompleteExternalRegistrationAsync(new CompleteExternalRegistrationRequest
             {
                 Flow = Flow,

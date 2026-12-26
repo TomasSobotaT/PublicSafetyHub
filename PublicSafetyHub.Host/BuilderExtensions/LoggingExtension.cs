@@ -1,9 +1,11 @@
 using NpgsqlTypes;
 using PublicSafetyHub.Base.Extensions;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Configurations;
 using PublicSafetyHub.Host.Logging;
 using Serilog;
+using Serilog.Sinks.OpenTelemetry;
 using Serilog.Sinks.PostgreSQL;
 using Serilog.Sinks.PostgreSQL.ColumnWriters;
 
@@ -57,6 +59,35 @@ public static class LoggingExtension
                     queueLimit: postgreSqlLoggingOptions.QueueLimit,
                     period: TimeSpan.FromSeconds(postgreSqlLoggingOptions.PeriodSeconds),
                     retentionTime: TimeSpan.FromDays(postgreSqlLoggingOptions.RetentionDays));
+
+                var openTelemetryOptions = services.GetRequiredService<IOpenTelemetryOptions>();
+
+                if (openTelemetryOptions.Enabled)
+                {
+                    var protocol = openTelemetryOptions.Protocol ?? "http/protobuf";
+
+                    if (!UrlHelper.HasValidOtlpConfiguration(openTelemetryOptions, protocol, out var endpoint))
+                    {
+                        throw new InvalidOperationException("Invalid OpenTelemetry OTLP configuration.");
+                    }
+
+                    var baseUrl = endpoint.AbsoluteUri.TrimEnd('/');
+                    var serviceName = openTelemetryOptions.ServiceName ?? "PublicSafetyHub";
+                    var environmentName = services.GetRequiredService<IWebHostEnvironment>().EnvironmentName.ToLowerInvariant();
+                    var headers = UrlHelper.ParseOtlpHeaders(openTelemetryOptions.Headers);
+
+                    logger.WriteTo.OpenTelemetry(options =>
+                    {
+                        options.Endpoint = $"{baseUrl}/v1/logs";
+                        options.Protocol = OtlpProtocol.HttpProtobuf;
+                        options.Headers = headers;
+                        options.ResourceAttributes = new Dictionary<string, object>
+                        {
+                            ["service.name"] = serviceName,
+                            ["deployment.environment.name"] = environmentName
+                        };
+                    });
+                }
             });
         }
     }

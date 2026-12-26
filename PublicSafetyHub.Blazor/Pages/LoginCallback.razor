@@ -1,6 +1,5 @@
 @inherits LocalizedComponent<AuthMessages>
-@using PublicSafetyHub.Blazor.Helpers
-@attribute [Route(AccountUrlHelper.LoginCallback)]
+@attribute [Route(AccountUrl.LoginCallback)]
 @using System.Text.Json
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
@@ -48,6 +47,6 @@
             ToastService.ShowError(Localizer["Login_Failed"].Value);
         }
 
-        Navigation.NavigateTo(AccountUrlHelper.Login, replace: true);
+        Navigation.NavigateTo(AccountUrl.Login, replace: true);
     }
 }
