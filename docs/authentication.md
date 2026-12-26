@@ -2,7 +2,7 @@
 
 **Aktuální stav.** Host používá ASP.NET Core Identity pro uživatelské účty a OpenIddict 7.10.1 pro Authorization Code Flow s povinným PKCE **S256**. Blazor WebAssembly na stejném originu už má registraci, potvrzení e-mailu, přihlášení heslem i přes Google, návratovou stránku, menu, obnovu webové relace a odhlášení. Zapnutý je webový klient. Registrace nativního klienta je vypnutá a napojení mobilní aplikace se teprve plánuje.
 
-**[Externí přihlášení](#externí-přihlášení-přes-google-a-facebook).** Google ověřuje identitu. O účtu, rolích a vydání kódu rozhoduje PublicSafetyHub. Novým uživatelům s Gmailem nebo ověřeným účtem Google Workspace se účet vytvoří automaticky. Potvrzování ostatních adres při externí registraci, propojení existujícího účtu a Facebook se teprve připravují.
+**[Externí přihlášení](#externí-přihlášení-přes-google-a-facebook).** Google ověřuje identitu. O účtu, rolích a vydání kódu rozhoduje PublicSafetyHub. Novým uživatelům s ověřenou adresou Gmailu nebo Google Workspace se účet vytvoří automaticky. Potvrzování ostatních adres při externí registraci, propojení existujícího účtu a Facebook se teprve připravují.
 
 [Pravidla pro e-mail](#kdy-ověřit-e-mail) · [Propojení účtu](#propojení-a-smazání-účtu) · [Postup implementace v 15 krocích](#postup-implementace)
 
@@ -149,7 +149,7 @@ Změny vrací HTTP 200 při úspěchu, 404 pro chybějící či smazaný účet 
 
 **Webové přihlášení.** Na `/login` se vždy zobrazuje tlačítko „Pokračovat přes Google“. Webová relace a oprávnění se řídí stejnými pravidly jako při přihlášení heslem. Přihlášení heslem funguje i bez nastavení Googlu. Pro Facebook je zatím připravená pouze konfigurace.
 
-**Gmail a ověřený Google Workspace.** Při prvním přihlášení s dosud volnou adresou vznikne místní účet bez hesla a vazba na Google přímo v callbacku. Uživatel už nemusí registraci potvrzovat. PublicSafetyHub neposílá e-mail a pokračuje rovnou v přihlášení. Při dalších návštěvách rozhoduje uložená vazba na Google. [Pravidla pro ostatní adresy](#kdy-ověřit-e-mail) se použijí jen při zakládání účtu.
+**Ověřené adresy Gmailu a Google Workspace.** Při prvním přihlášení s dosud volnou adresou vznikne místní účet bez hesla a vazba na Google přímo v callbacku. Uživatel už nemusí registraci potvrzovat. PublicSafetyHub neposílá e-mail a pokračuje rovnou v přihlášení. Při dalších návštěvách rozhoduje uložená vazba na Google. [Pravidla pro ostatní adresy](#kdy-ověřit-e-mail) se použijí jen při zakládání účtu.
 
 ### Poskytovatelé a návratové adresy
 
@@ -215,7 +215,7 @@ Host registruje dočasnou cookie přes [AddExternalCookie](https://learn.microso
 | Vazba existuje a místní účet je aktivní s potvrzeným e-mailem | Pokračovat v autorizaci. Změněný nebo chybějící e-mail v profilu nepřepisuje lokální adresu. |
 | Účet je smazaný, blokovaný, uzamčený nebo nemá potvrzenou adresu | Přihlášení skončí obecnou chybou. Kód ani náhradní účet nevzniknou. |
 | Vazba chybí a e-mail už patří místnímu účtu | Shoda e-mailu nestačí k propojení. Uživatel se přihlásí dosavadním způsobem. Výslovné propojení je plánované v kroku 12. |
-| Vazba chybí a adresa je volná | U Gmailu a ověřeného Workspace vznikne účet automaticky. U dalších adres web nabídne registraci e-mailem a heslem. |
+| Vazba chybí a adresa je volná | U ověřené adresy Gmailu nebo Google Workspace vznikne účet automaticky. U dalších adres web nabídne registraci e-mailem a heslem. |
 | Google nepředal e-mail | Automatická registrace není možná. Web nabídne místní registraci. Adresa je v [datovém modelu](../PublicSafetyHub.Data/Configurations/UserConfiguration.cs) povinná a jedinečná. |
 | Vazba patří jinému účtu nebo je rezervovaná smazaným účtem | Operaci odmítnout. Vazbu nepřesouvat. Při kontrole obsazenosti zahrnout v repository i smazané účty a jejich vazby. |
 
@@ -225,7 +225,7 @@ Nejprve vyhledat existující vazbu. Tato tabulka platí výhradně pro **nový 
 
 | Zdroj adresy | Co musí Host ověřit | Postup pro nový účet |
 | --- | --- | --- |
-| Gmail | Platný Google ID token obsahuje adresu s přesnou doménou `gmail.com`. | Přijmout adresu bez dalšího ověřování. |
+| Gmail | Platný Google ID token obsahuje adresu s přesnou doménou `gmail.com` a `email_verified = true`. | Přijmout adresu bez dalšího ověřování. |
 | Google Workspace | Platný Google ID token obsahuje e-mail, `email_verified = true` a neprázdný claim `hd`. | Přijmout adresu bez dalšího ověřování. |
 | Google účet s cizí schránkou, například `@seznam.cz` | Google nespravuje schránku. Samotné `email_verified = true` bez `hd` zde nestačí. | Zatím pouze místní registrace. Potvrzovací odkaz pro externí registraci je plánovaný v kroku 11. |
 | Facebook, ručně doplněná nebo změněná adresa | Uživatel prokáže přístup k dané schránce. | Plánované ověření odkazem před založením účtu. |
@@ -234,7 +234,7 @@ Nejprve vyhledat existující vazbu. Tato tabulka platí výhradně pro **nový 
 
 ### Dokončení registrace bez hesla
 
-1. **Důvěryhodná adresa.** Při volné adrese Gmailu nebo ověřeného Workspace zavolá `AuthExternalService` přímo z callbacku `TryBeginAccountCreation`. Jen platný pokus ve fázi `WaitingForProvider` může přejít do `CreatingAccount`. Opakované zpracování téhož pokusu další účet nezaloží.
+1. **Důvěryhodná adresa.** Pokud je adresa Gmailu nebo Google Workspace ověřená a volná, zavolá `AuthExternalService` přímo z callbacku `TryBeginAccountCreation`. Jen platný pokus ve fázi `WaitingForProvider` může přejít do `CreatingAccount`. Opakované zpracování téhož pokusu další účet nezaloží.
 2. **Uložení účtu.** Služba znovu ověří dostupnost adresy i vazby včetně smazaných účtů. Nastaví `UserName = Email`, `EmailConfirmed = true`, `CreatedAt = DateTime.UtcNow` a `UpdatedAt = null`. V jedné transakci `IUnitOfWork` zavolá `UserManager.CreateAsync(user)` bez hesla a [AddLoginAsync](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.addloginasync?view=aspnetcore-10.0). Po potvrzení transakce přepne `TryFinishAccountCreation` pokus do `ReadyToAuthorize`. Následuje [obnovení autorizace](#průběh-přihlášení-k-propojenému-účtu). Role se od Googlu nepřebírají.
 3. **Jiná nebo chybějící adresa.** Host uloží identitu k pokusu ve fázi `WaitingForRegistrationConsent` a přesměruje na `/register/external?flow=…`. Po kontrole cookie, `flow` a fáze vrátí `GET /api/v1/auth/external/registration?flow=…` poskytovatele, případný e-mail a příznak `emailVerificationRequired`. E-mail se do URL nepřidává. Pokud je nutné další ověření, Blazor nabídne místní registraci nebo návrat na přihlášení. Ani přímý `POST /api/v1/auth/external/register` s jinou či neověřenou adresou účet nezaloží.
 4. **Zrušení.** Obě volby odešlou formulářový `POST /api/v1/auth/external/cancel` s polem `flow`. Host ověří origin, cookie a fázi. Zruší pouze odpovídající čekající pokus a odstraní jeho cookie. Blazor smaže rozpracovanou autorizaci v aktuální kartě a otevře `/register` nebo `/login`. Při neshodě nebo expiraci vrátí Host HTTP 400 a ponechá cookie jiné karty beze změny.

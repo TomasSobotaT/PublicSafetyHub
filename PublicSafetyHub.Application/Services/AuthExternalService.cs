@@ -244,7 +244,12 @@ public class AuthExternalService(
 
     private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
     {
-        if (registration is null || !string.Equals(registration.Provider, ExternalAuthProviders.Google, StringComparison.Ordinal))
+        if (registration is null || registration.Provider != ExternalAuthProviders.Google)
+        {
+            return false;
+        }
+
+        if (!registration.EmailVerified)
         {
             return false;
         }
@@ -259,9 +264,6 @@ public class AuthExternalService(
             return false;
         }
 
-        var isGmail = registration.Email.Trim().EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase);
-        var isVerifiedWorkspace = registration.EmailVerified && !string.IsNullOrWhiteSpace(registration.HostedDomain);
-
-        return isGmail || isVerifiedWorkspace;
+        return registration.Email.Trim().EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(registration.HostedDomain);
     }
 }
