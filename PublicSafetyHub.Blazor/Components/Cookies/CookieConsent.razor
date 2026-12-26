@@ -88,7 +88,6 @@
 @code {
     private ElementReference bannerElement;
     private ElementReference settingsButton;
-    private IJSObjectReference bannerOffsetHandle;
     private bool analyticsEnabled;
     private bool isSaving;
     private bool wasBannerOpen;
@@ -110,7 +109,7 @@
         if (isOpen && !wasBannerOpen)
         {
             wasBannerOpen = true;
-            await AttachBannerOffsetAsync();
+            await CookieConsentService.ObserveBannerOffsetAsync(bannerElement);
 
             if (shouldFocusSettings)
             {
@@ -121,7 +120,7 @@
         else if (!isOpen && wasBannerOpen)
         {
             wasBannerOpen = false;
-            await DetachBannerOffsetAsync();
+            await CookieConsentService.StopObservingBannerOffsetAsync();
 
             if (CookieConsentService.OpenedFromFooter)
             {
@@ -134,7 +133,7 @@
     public async ValueTask DisposeAsync()
     {
         CookieConsentService.Changed -= OnConsentChanged;
-        await DetachBannerOffsetAsync();
+        await CookieConsentService.StopObservingBannerOffsetAsync();
     }
 
     private void OnConsentChanged()
@@ -199,40 +198,6 @@
         finally
         {
             isSaving = false;
-        }
-    }
-
-    private async Task AttachBannerOffsetAsync()
-    {
-        try
-        {
-            await DetachBannerOffsetAsync();
-            var module = await CookieConsentService.GetModuleAsync();
-            bannerOffsetHandle = await module.InvokeAsync<IJSObjectReference>("observeBannerOffset", bannerElement);
-        }
-        catch (Exception exception) when (exception is JSException or InvalidOperationException)
-        {
-        }
-    }
-
-    private async Task DetachBannerOffsetAsync()
-    {
-        if (bannerOffsetHandle is null)
-        {
-            return;
-        }
-
-        try
-        {
-            await bannerOffsetHandle.InvokeVoidAsync("dispose");
-            await bannerOffsetHandle.DisposeAsync();
-        }
-        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
-        {
-        }
-        finally
-        {
-            bannerOffsetHandle = null;
         }
     }
 
