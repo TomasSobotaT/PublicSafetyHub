@@ -91,7 +91,7 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Install EF Core tools
-        run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.0
+        run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.16
 
       - name: Restore projects for migrations
         run: dotnet restore PublicSafetyHub.slnx
