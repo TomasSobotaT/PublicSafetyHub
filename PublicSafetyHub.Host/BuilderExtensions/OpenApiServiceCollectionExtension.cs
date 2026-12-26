@@ -1,5 +1,4 @@
 using Asp.Versioning;
-using Asp.Versioning.ApiExplorer;
 using Microsoft.OpenApi;
 using Microsoft.AspNetCore.Authorization;
 using PublicSafetyHub.Host.OpenApi;
@@ -15,8 +14,7 @@ public static class OpenApiServiceCollectionExtension
             app.MapOpenApi().WithDocumentPerVersion();
             app.UseSwaggerUI(options =>
             {
-                var versions = app.Services.GetRequiredService<IApiVersionDescriptionProvider>();
-                foreach (var version in versions.ApiVersionDescriptions)
+                foreach (var version in app.DescribeApiVersions())
                 {
                     options.SwaggerEndpoint($"/openapi/{version.GroupName}.json", $"PublicSafetyHub API {version.GroupName}");
                 }

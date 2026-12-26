@@ -100,7 +100,11 @@ Refresh token se vydává při udělení `offline_access`. Budoucí mobilní kli
 
 Při webové výměně odebere Host refresh token z odpovědi, ochrání ho pomocí ASP.NET Core Data Protection a uloží k webové relaci v PostgreSQL. Prohlížeč dostane access token a stejný náhodný identifikátor relace ve [dvou cookies](../PublicSafetyHub.Host/Auth/WebSessionHttpHelper.cs) s různými názvy a cestami `/api/v1/auth/web` a `/api/v1.0/auth/web`. Obě mají `HttpOnly`, `Secure` a `SameSite=Strict`. Při odhlášení se odstraní obě.
 
-Blazor volá `POST /api/v1/auth/web/refresh` s prázdným formulářovým tělem. Host zkontroluje `Origin`. Bez cookie vrátí HTTP 204. U platné relace použije serverový refresh token a při úspěchu uloží jeho novou hodnotu. Transakce nad relací koordinuje souběžnou obnovu a odhlášení. Produkční složka `../private/keys` nastavuje perzistenci klíčů Data Protection. Explicitní ochrana klíčů na disku zůstává úkolem pro produkční nasazení.
+Blazor volá `POST /api/v1/auth/web/refresh` s prázdným formulářovým tělem. Host zkontroluje `Origin`. Bez cookie vrátí HTTP 204. U platné relace použije serverový refresh token a při úspěchu uloží jeho novou hodnotu. Transakce nad relací koordinuje souběžnou obnovu a odhlášení.
+
+**Data Protection na MonsterASP.** Před nasazením do `Production` nahraj soubor `dataprotection.pfx` s privátním RSA klíčem do `/private/certs` vedle `/wwwroot`. V administraci webu v části Scripting → Environment variables nastav `DataProtection__CertificatePassword` a restartuj aplikaci. Heslo v `appsettings.json` zůstává prázdné. Bez přístupného PFX se správným heslem se produkční Host nespustí. Vývojové prostředí používá výchozí nastavení ASP.NET Core. [Pokyny hostingu](https://help.monsterasp.net/websites/configuration/data-protection-keys)
+
+Zachovej název aplikace `PublicSafetyHub` a obsah `/private/keys`. Certifikát chrání nově vytvářené klíče. [Dříve uložené klíče se zpětně nezašifrují](https://learn.microsoft.com/aspnet/core/security/data-protection/implementation/key-immutability?view=aspnetcore-10.0) a mohou být dál potřeba pro platné relace. Zálohuj klíče i PFX a heslo ulož odděleně. Před výměnou certifikátu zajisti možnost číst starší klíče původním certifikátem.
 
 Chráněné API má jedinou politiku `ApiAccess` s explicitním validačním schématem OpenIddict, audience a scope `public-safety-hub-api`. Token se získává jen z `Authorization: Bearer ...`; cookie, query ani body ho nenahradí. Veřejné články a registrace zůstávají anonymní. Access token patří do API, ID token identifikuje uživatele klientovi a refresh token patří pouze na token endpoint.
 
@@ -270,7 +274,7 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 
 ### A. Příprava Hostu
 
-- [x] **1. Konfigurace poskytovatelů.** [RegisterConfigurations](../PublicSafetyHub.Host/BuilderExtensions/DependencyInjectionExtension.cs) načítá `GoogleAuthOptions` a `FacebookAuthOptions` bez přepínače `Enabled`. Prázdné nebo chybějící údaje Googlu nebrání přihlášení heslem.
+- [x] **1. Konfigurace poskytovatelů.** [AddGoogleOpenIdConnect](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) načítá `GoogleAuthOptions` a [RegisterConfigurations](../PublicSafetyHub.Host/BuilderExtensions/DependencyInjectionExtension.cs) načítá `FacebookAuthOptions`. Prázdné nebo chybějící údaje Googlu nebrání přihlášení heslem.
 - [x] **2. Google ve vývoji.** [AuthServiceCollectionExtension](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) registruje `Identity.External` a podmíněně schéma `Google`. Pro ověření ve vývoji je nutná registrace návratové adresy u Googlu a oba klíče v User Secrets Hostu. Samotná externí cookie nestačí pro `ApiAccess`.
 - [x] **3. Oddělené transakce.** [AuthTransactionService](../PublicSafetyHub.Application/Services/AuthTransactionService.cs) spravuje původní autorizaci. [AuthExternalTransactionService](../PublicSafetyHub.Application/Services/AuthExternalTransactionService.cs) uchovává externí pokus, jeho účel, fázi, `flow`, poskytovatele, expiraci a původní parametry. Každý přechod ověřuje příslušnou fázi pod zámkem.
 - [x] **4. Dostupnost Googlu.** Blazor čte příznak z HTML. Endpoint pro výpis poskytovatelů není potřeba.

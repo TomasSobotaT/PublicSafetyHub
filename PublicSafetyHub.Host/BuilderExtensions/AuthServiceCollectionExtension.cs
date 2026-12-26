@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -27,11 +26,11 @@ public static class AuthServiceCollectionExtension
 {
     extension(IServiceCollection services)
     {
-        public void AddAuthRegistration(IWebHostEnvironment environment)
+        public void AddAuthRegistration(IConfiguration configuration)
         {
-            services.AddDataProtectionConfiguration(environment);
             services.AddIdentityConfiguration();
             services.AddAuthenticationConfiguration();
+            services.AddGoogleOpenIdConnect(configuration);
             services.AddOpenIddictConfiguration();
 
             services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
@@ -39,17 +38,6 @@ public static class AuthServiceCollectionExtension
             services.AddTransient<AuthorizationLoginMiddleware>();
 
             services.AddAuthRateLimiter();
-        }
-
-        private void AddDataProtectionConfiguration(IWebHostEnvironment environment)
-        {
-            var dataProtection = services.AddDataProtection();
-
-            if (environment.IsProduction())
-            {
-                var keysPath = Path.Combine(environment.ContentRootPath, "..", "private", "keys");
-                dataProtection.SetApplicationName("PublicSafetyHub").PersistKeysToFileSystem(new DirectoryInfo(keysPath));
-            }
         }
 
         private void AddIdentityConfiguration()
@@ -87,8 +75,11 @@ public static class AuthServiceCollectionExtension
             authenticationBuilder.AddExternalIdentityCookie();
         }
 
-        internal void AddGoogleOpenIdConnect(IGoogleAuthOptions googleOptions)
+        private void AddGoogleOpenIdConnect(IConfiguration configuration)
         {
+            var googleOptions = configuration.GetSection(nameof(GoogleAuthOptions)).Get<GoogleAuthOptions>() ?? new();
+            services.AddSingleton<IGoogleAuthOptions>(googleOptions);
+
             if (!ExternalAuthHttpHelper.IsGoogleConfigured(googleOptions))
             {
                 return;
