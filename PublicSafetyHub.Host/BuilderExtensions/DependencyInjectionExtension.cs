@@ -63,11 +63,6 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
             services.AddConfiguration<IFacebookAuthOptions, FacebookAuthOptions>(configuration);
-
-            // Oba údaje potřebujeme už při rozhodnutí, zda registrovat schéma OIDC.
-            var googleOptions = configuration.GetSection(nameof(GoogleAuthOptions)).Get<GoogleAuthOptions>() ?? new();
-            services.AddSingleton<IGoogleAuthOptions>(googleOptions);
-            services.AddGoogleOpenIdConnect(googleOptions);
         }
 
         private void AddUserContext()
