@@ -7,6 +7,7 @@ using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Enums;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
@@ -187,7 +188,7 @@ public class AuthExternalService(
 
         return new CompleteExternalRegistrationResponse
         {
-            ResumeUrl = $"/connect/authorize?resume={request.Flow}",
+            ResumeUrl = AccountUrlHelper.BuildResumeUrl(request.Flow),
             RequiresEmailVerification = false
         };
     }

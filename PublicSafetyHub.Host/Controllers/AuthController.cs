@@ -113,7 +113,7 @@ public class AuthController(
 
         if (callbackResult == ExternalCallbackResult.ReadyToAuthorize)
         {
-            return LocalRedirect($"/connect/authorize?resume={callback.Flow}");
+            return LocalRedirect(AccountUrlHelper.BuildResumeUrl(callback.Flow));
         }
 
         if (callbackResult == ExternalCallbackResult.RegistrationRequired)

@@ -9,4 +9,7 @@ public static class AccountUrlHelper
     public const string ExternalRegister = "/register/external";
 
     public const string LoginCallback = "/authentication/login-callback";
+
+    public static string BuildResumeUrl(string flow) => $"/connect/authorize?resume={Uri.EscapeDataString(flow)}";
+
 }
