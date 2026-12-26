@@ -68,7 +68,7 @@ public static class OpenTelemetryServiceCollectionExtension
         }
     }
 
-    private static bool HasValidOtlpConfiguration(OpenTelemetryOptions options, string protocol, out Uri endpoint)
+    internal static bool HasValidOtlpConfiguration(IOpenTelemetryOptions options, string protocol, out Uri endpoint)
     {
         return Uri.TryCreate(options.Endpoint, UriKind.Absolute, out endpoint)
             && endpoint.Scheme == Uri.UriSchemeHttps
@@ -77,5 +77,13 @@ public static class OpenTelemetryServiceCollectionExtension
             && string.IsNullOrWhiteSpace(endpoint.Fragment)
             && !string.IsNullOrWhiteSpace(options.Headers)
             && string.Equals(protocol, "http/protobuf", StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static Dictionary<string, string> ParseHeaders(string rawHeaders)
+    {
+        return rawHeaders
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(pair => pair.Split('=', 2, StringSplitOptions.TrimEntries))
+            .ToDictionary(parts => parts[0], parts => parts[1], StringComparer.OrdinalIgnoreCase);
     }
 }
