@@ -60,6 +60,7 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IAiLimitOptions, AiLimitOptions>(configuration);
             services.AddConfiguration<IEmailOptions, EmailOptions>(configuration);
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
+            services.AddConfiguration<IOpenTelemetryOptions, OpenTelemetryOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
             services.AddConfiguration<IFacebookAuthOptions, FacebookAuthOptions>(configuration);
