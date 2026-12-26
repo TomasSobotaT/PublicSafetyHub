@@ -64,6 +64,7 @@ public sealed class WebAuthenticationStateService : AuthenticationStateProvider,
 
             AddStringClaim(identity, payload.RootElement, "sub", ClaimTypes.NameIdentifier);
             AddStringClaim(identity, payload.RootElement, "name", ClaimTypes.Name);
+            AddStringClaim(identity, payload.RootElement, "email", ClaimTypes.Email);
             AddRoleClaims(identity, payload.RootElement);
 
             return identity;

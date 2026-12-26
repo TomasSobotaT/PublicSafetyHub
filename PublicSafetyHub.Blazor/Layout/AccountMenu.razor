@@ -1,4 +1,5 @@
 @inherits LocalizedComponent<AuthMessages>
+@using System.Security.Claims
 @using Microsoft.JSInterop
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Helpers
@@ -14,7 +15,7 @@
         <span class="account-icon" aria-hidden="true"></span>
     </button>
 
-    <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="@Localizer["Account_Label"].Value" role="group" @ref="accountMenuPanel">
+    <div class="account-panel" id="account-menu-panel" popover="auto" aria-label="@Localizer["Account_Label"].Value" role="group">
         <div class="account-preference">
             <span>@Localizer["Account_Language"]</span>
             <ToggleSwitch IsOn="@(LanguageService.Language == English)" IsOnChanged="ChangeLanguageAsync"
@@ -36,8 +37,15 @@
         </div>
         <AuthorizeView>
             <Authorized>
-                <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
-                        disabled="@isLoggingOut" @onclick="LogoutAsync">@Localizer["Account_Logout"]</button>
+                <div class="account-session">
+                    @{ var email = context.User.FindFirst(ClaimTypes.Email)?.Value; }
+                    <bdi class="account-email" title="@email">@email</bdi>
+                    <button class="account-logout" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
+                            aria-label="@Localizer["Account_Logout"].Value" title="@Localizer["Account_Logout"].Value"
+                            aria-disabled="@(isLoggingOut ? "true" : "false")" @onclick="LogoutAsync">
+                        <SiteIcon Name="SiteIconName.Power" Size="21" />
+                    </button>
+                </div>
             </Authorized>
             <NotAuthorized>
                 <button class="account-action" type="button" popovertarget="account-menu-panel" popovertargetaction="hide"
@@ -52,7 +60,6 @@
 @code {
     private const string Czech = "cs-CZ";
     private const string English = "en-GB";
-    private ElementReference accountMenuPanel;
     private bool isLoggingOut;
     private bool useDarkTheme;
 
@@ -94,7 +101,6 @@
         try
         {
             await AuthService.LogoutAsync();
-            await JsRuntime.InvokeVoidAsync("HTMLElement.prototype.hidePopover.call", accountMenuPanel);
             ToastService.ShowSuccess(Localizer["Account_LogoutSucceeded"]);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
