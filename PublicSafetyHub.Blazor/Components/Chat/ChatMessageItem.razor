@@ -1,4 +1,5 @@
 @inherits LocalizedComponent<ChatMessages>
+@using PublicSafetyHub.Blazor.Helpers
 @using PublicSafetyHub.Blazor.Models
 
 <article class="chat-item">
@@ -29,7 +30,7 @@
 
             case ChatItemState.Streaming:
             case ChatItemState.Completed:
-                <div class="chat-answer-text">@Item.VisibleAnswer</div>
+                <div class="chat-answer-text">@renderedAnswer</div>
 
                 @if (Item.State == ChatItemState.Completed)
                 {
@@ -63,6 +64,19 @@
     public EventCallback OnRetry { get; set; }
 
     private bool IsGenerating => Item.State is ChatItemState.Pending or ChatItemState.Streaming;
+
+    private string previousAnswer;
+
+    private MarkupString renderedAnswer;
+
+    protected override void OnParametersSet()
+    {
+        if (previousAnswer != Item.VisibleAnswer)
+        {
+            renderedAnswer = MarkdownHelper.RenderSafe(Item.VisibleAnswer);
+            previousAnswer = Item.VisibleAnswer;
+        }
+    }
 
     private Task HandleRetryAsync()
     {
