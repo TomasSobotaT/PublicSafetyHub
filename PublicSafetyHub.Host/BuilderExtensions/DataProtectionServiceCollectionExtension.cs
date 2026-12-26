@@ -1,5 +1,6 @@
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.EntityFrameworkCore;
 using DataProtectionOptions = PublicSafetyHub.Core.Configurations.DataProtectionOptions;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
@@ -12,7 +13,7 @@ public static class DataProtectionServiceCollectionExtension
         {
             var dataProtection = services.AddDataProtection();
 
-            if (!environment.IsProduction())
+            if (!environment.IsProduction() || EF.IsDesignTime)
             {
                 return;
             }
