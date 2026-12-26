@@ -12,7 +12,7 @@ using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Enums;
-using PublicSafetyHub.Core.Helpers;
+using PublicSafetyHub.Models.Web;
 using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Host.Extensions;
 using PublicSafetyHub.Localization.Server.Auth;
@@ -113,12 +113,12 @@ public class AuthController(
 
         if (callbackResult == ExternalCallbackResult.ReadyToAuthorize)
         {
-            return LocalRedirect(AccountUrlHelper.BuildResumeUrl(callback.Flow));
+            return LocalRedirect(AccountUrl.BuildResumeUrl(callback.Flow));
         }
 
         if (callbackResult == ExternalCallbackResult.RegistrationRequired)
         {
-            return LocalRedirect($"{AccountUrlHelper.ExternalRegister}?flow={callback.Flow}");
+            return LocalRedirect($"{AccountUrl.ExternalRegister}?flow={callback.Flow}");
         }
 
         if (callbackResult != ExternalCallbackResult.InvalidTransaction)
@@ -202,7 +202,7 @@ public class AuthController(
     {
         var result = await registrationService.ConfirmEmailAsync(userId, confirmationCode);
         var confirmationQueryValue = result.IsSuccess ? EmailConfirmationStatus.Confirmed : EmailConfirmationStatus.Invalid;
-        return LocalRedirect($"{AccountUrlHelper.Login}?{EmailConfirmationStatus.QueryParameter}={confirmationQueryValue}");
+        return LocalRedirect($"{AccountUrl.Login}?{EmailConfirmationStatus.QueryParameter}={confirmationQueryValue}");
     }
 
     [AllowAnonymous]

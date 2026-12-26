@@ -9,6 +9,7 @@ using Microsoft.JSInterop;
 using Microsoft.Extensions.Localization;
 using PublicSafetyHub.Localization.Client.Auth;
 using PublicSafetyHub.Blazor.Helpers;
+using PublicSafetyHub.Models.Web;
 using PublicSafetyHub.Blazor.Models;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 using PublicSafetyHub.Models.Auth.Requests;
@@ -364,7 +365,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
     private string GetWebCallbackUri()
     {
-        return new Uri(httpClient.BaseAddress, AccountUrlHelper.LoginCallback).AbsoluteUri;
+        return new Uri(httpClient.BaseAddress, AccountUrl.LoginCallback).AbsoluteUri;
     }
 
     private async Task<string> RefreshAccessTokenAsync()

@@ -3,6 +3,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Helpers;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -23,7 +24,7 @@ public static class OpenTelemetryServiceCollectionExtension
 
             var protocol = options.Protocol ?? "http/protobuf";
 
-            if (!HasValidOtlpConfiguration(options, protocol, out var endpoint))
+            if (!UrlHelper.HasValidOtlpConfiguration(options, protocol, out var endpoint))
             {
                 throw new InvalidOperationException("Invalid OpenTelemetry OTLP configuration.");
             }
@@ -66,24 +67,5 @@ public static class OpenTelemetryServiceCollectionExtension
                         exporterOptions.Headers = options.Headers;
                     }));
         }
-    }
-
-    internal static bool HasValidOtlpConfiguration(IOpenTelemetryOptions options, string protocol, out Uri endpoint)
-    {
-        return Uri.TryCreate(options.Endpoint, UriKind.Absolute, out endpoint)
-            && endpoint.Scheme == Uri.UriSchemeHttps
-            && string.IsNullOrWhiteSpace(endpoint.UserInfo)
-            && string.IsNullOrWhiteSpace(endpoint.Query)
-            && string.IsNullOrWhiteSpace(endpoint.Fragment)
-            && !string.IsNullOrWhiteSpace(options.Headers)
-            && string.Equals(protocol, "http/protobuf", StringComparison.OrdinalIgnoreCase);
-    }
-
-    internal static Dictionary<string, string> ParseHeaders(string rawHeaders)
-    {
-        return rawHeaders
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Select(pair => pair.Split('=', 2, StringSplitOptions.TrimEntries))
-            .ToDictionary(parts => parts[0], parts => parts[1], StringComparer.OrdinalIgnoreCase);
     }
 }

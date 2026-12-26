@@ -1,6 +1,7 @@
 using NpgsqlTypes;
 using PublicSafetyHub.Base.Extensions;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Configurations;
 using PublicSafetyHub.Host.Logging;
 using Serilog;
@@ -64,8 +65,8 @@ public static class LoggingExtension
                 if (openTelemetryOptions.Enabled)
                 {
                     var protocol = openTelemetryOptions.Protocol ?? "http/protobuf";
-                    
-                    if (!OpenTelemetryServiceCollectionExtension.HasValidOtlpConfiguration(openTelemetryOptions, protocol, out var endpoint))
+
+                    if (!UrlHelper.HasValidOtlpConfiguration(openTelemetryOptions, protocol, out var endpoint))
                     {
                         throw new InvalidOperationException("Invalid OpenTelemetry OTLP configuration.");
                     }
@@ -73,7 +74,7 @@ public static class LoggingExtension
                     var baseUrl = endpoint.AbsoluteUri.TrimEnd('/');
                     var serviceName = openTelemetryOptions.ServiceName ?? "PublicSafetyHub";
                     var environmentName = services.GetRequiredService<IWebHostEnvironment>().EnvironmentName.ToLowerInvariant();
-                    var headers = OpenTelemetryServiceCollectionExtension.ParseHeaders(openTelemetryOptions.Headers);
+                    var headers = UrlHelper.ParseOtlpHeaders(openTelemetryOptions.Headers);
 
                     logger.WriteTo.OpenTelemetry(options =>
                     {

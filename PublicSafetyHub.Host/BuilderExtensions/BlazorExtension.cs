@@ -31,7 +31,7 @@ public static class BlazorExtension
             Func<HttpContext, Task<IResult>> renderKnownPage = context => RenderPageAsync(context, StatusCodes.Status200OK);
             Func<HttpContext, Task<IResult>> renderMissingPage = context => RenderPageAsync(context, StatusCodes.Status404NotFound);
 
-            foreach (var route in AccountUrlHelper.Routes.Prepend(ArticleRoute.Home))
+            foreach (var route in AccountUrl.Routes.Prepend(ArticleRoute.Home))
             {
                 app.MapMethods(route, pageMethods, renderKnownPage)
                     .ExcludeFromDescription();
@@ -117,7 +117,7 @@ public static class BlazorExtension
     {
         var path = requestPath.Value?.TrimEnd('/');
 
-        return AccountUrlHelper.Routes.Contains(path, StringComparer.OrdinalIgnoreCase);
+        return AccountUrl.Routes.Contains(path, StringComparer.OrdinalIgnoreCase);
     }
 
     private static Uri GetCanonicalUrl(HttpRequest request, Uri origin, ArticleRoute selectedCategory)

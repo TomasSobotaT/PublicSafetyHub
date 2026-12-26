@@ -7,7 +7,7 @@ using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Constants;
-using PublicSafetyHub.Core.Helpers;
+using PublicSafetyHub.Models.Web;
 using PublicSafetyHub.Localization.Server.Auth;
 
 namespace PublicSafetyHub.Host.Auth;
@@ -198,7 +198,7 @@ internal static class ExternalAuthHttpHelper
 
     public static string BuildLoginErrorRedirectUrl(string errorCode)
     {
-        return $"{AccountUrlHelper.Login}?{ExternalAuthConstants.ErrorQueryParameter}={errorCode}";
+        return $"{AccountUrl.Login}?{ExternalAuthConstants.ErrorQueryParameter}={errorCode}";
     }
 
     private static void SetNoReferrerPolicy(HttpContext context)
