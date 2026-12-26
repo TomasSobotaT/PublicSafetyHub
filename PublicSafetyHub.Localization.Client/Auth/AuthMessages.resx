@@ -50,7 +50,7 @@
     <value>Dokončuji přihlášení…</value>
   </data>
   <data name="Login_CallbackMissing" xml:space="preserve">
-    <value>Host nevrátil očekávanou návratovou adresu přihlášení.</value>
+    <value>Server vás nemohl přesměrovat po přihlášení. Zkuste se přihlásit znovu.</value>
   </data>
   <data name="Login_AttemptExpired" xml:space="preserve">
     <value>Přihlašovací pokus už neplatí. Přihlaste se znovu.</value>
@@ -62,10 +62,10 @@
     <value>Přihlášení vypršelo. Zkuste to znovu.</value>
   </data>
   <data name="Login_TransactionMissing" xml:space="preserve">
-    <value>Odpověď na zahájení přihlášení neobsahuje ID autorizační transakce.</value>
+    <value>Přihlášení se nepodařilo zahájit. Zkuste to znovu.</value>
   </data>
   <data name="Login_TokenMissing" xml:space="preserve">
-    <value>Odpověď serveru neobsahuje access token s platnou dobou platnosti.</value>
+    <value>Platnost přihlášení se nepodařilo ověřit. Přihlaste se znovu.</value>
   </data>
   <data name="Form_Email" xml:space="preserve">
     <value>E-mail</value>
@@ -164,7 +164,7 @@
     <value>Přihlášení bylo zrušeno. Můžete to zkusit znovu.</value>
   </data>
   <data name="Login_ExternalExpired" xml:space="preserve">
-    <value>Pokus o přihlášení vypršel. Začněte prosím znovu.</value>
+    <value>Pokus o přihlášení vypršel. Začněte znovu.</value>
   </data>
   <data name="Login_ExternalFailed" xml:space="preserve">
     <value>Přihlášení přes externího poskytovatele se nepodařilo.</value>
@@ -173,10 +173,10 @@
     <value>Dokončení registrace</value>
   </data>
   <data name="ExternalRegister_Description" xml:space="preserve">
-    <value>Potvrďte prosím vytvoření účtu přes {0}.</value>
+    <value>Potvrďte vytvoření účtu přes {0}.</value>
   </data>
   <data name="ExternalRegister_VerificationNotice" xml:space="preserve">
-    <value>Google nemůže potvrdit, že vám tato e-mailová adresa patří. Můžete se zaregistrovat e-mailem a heslem.</value>
+    <value>{0} nemůže potvrdit, že vám tato e-mailová adresa patří. Můžete se zaregistrovat e-mailem a heslem.</value>
   </data>
   <data name="ExternalRegister_Submit" xml:space="preserve">
     <value>Vytvořit účet</value>

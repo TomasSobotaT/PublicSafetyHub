@@ -26,7 +26,10 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageReference Include="Serilog.Sinks.Postgresql.Alternative" Version="4.3.0" />
-    <ProjectReference Include="..\PublicSafetyHub.Blazor\PublicSafetyHub.Blazor.csproj" />
+    <ProjectReference Include="..\PublicSafetyHub.Blazor\PublicSafetyHub.Blazor.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="..\PublicSafetyHub.Models\PublicSafetyHub.Models.csproj" />
+    <ProjectReference Include="..\PublicSafetyHub.Localization.Client\PublicSafetyHub.Localization.Client.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.AI\PublicSafetyHub.AI.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.Application\PublicSafetyHub.Application.csproj" />
     <ProjectReference Include="..\PublicSafetyHub.Integration\PublicSafetyHub.Integration.csproj" />

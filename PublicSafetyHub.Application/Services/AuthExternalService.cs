@@ -4,6 +4,7 @@ using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
+using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Core.Repositories;
@@ -23,7 +24,7 @@ public class AuthExternalService(
 {
     public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
     {
-        if (provider != "Google")
+        if (provider != ExternalAuthProviders.Google)
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
@@ -243,7 +244,7 @@ public class AuthExternalService(
 
     private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
     {
-        if (registration is null || !string.Equals(registration.Provider, "Google", StringComparison.Ordinal))
+        if (registration is null || !string.Equals(registration.Provider, ExternalAuthProviders.Google, StringComparison.Ordinal))
         {
             return false;
         }

@@ -50,7 +50,7 @@
     <value>Completing sign-in…</value>
   </data>
   <data name="Login_CallbackMissing" xml:space="preserve">
-    <value>The server did not return the expected sign-in callback address.</value>
+    <value>The server could not redirect you after sign-in. Please sign in again.</value>
   </data>
   <data name="Login_AttemptExpired" xml:space="preserve">
     <value>This sign-in attempt has expired. Sign in again.</value>
@@ -62,10 +62,10 @@
     <value>Your sign-in session has expired. Try again.</value>
   </data>
   <data name="Login_TransactionMissing" xml:space="preserve">
-    <value>The sign-in response does not contain an authorization transaction ID.</value>
+    <value>We could not start the sign-in process. Please try again.</value>
   </data>
   <data name="Login_TokenMissing" xml:space="preserve">
-    <value>The server response does not contain an access token with a valid expiry.</value>
+    <value>We could not verify your session. Please sign in again.</value>
   </data>
   <data name="Form_Email" xml:space="preserve">
     <value>Email</value>
@@ -155,7 +155,7 @@
     <value>Continue with Google</value>
   </data>
   <data name="Login_ExternalHint" xml:space="preserve">
-    <value>We’ll create an account when you first sign in with Gmail or a verified Google Workspace account.</value>
+    <value>We'll create an account when you first sign in with Gmail or a verified Google Workspace account.</value>
   </data>
   <data name="Login_OrDivider" xml:space="preserve">
     <value>or</value>
@@ -176,7 +176,7 @@
     <value>Please confirm that you want to create an account with {0}.</value>
   </data>
   <data name="ExternalRegister_VerificationNotice" xml:space="preserve">
-    <value>Google can’t confirm that this email address belongs to you. You can sign up with an email address and password.</value>
+    <value>{0} can't confirm that this email address belongs to you. You can sign up with an email address and password.</value>
   </data>
   <data name="ExternalRegister_Submit" xml:space="preserve">
     <value>Create account</value>
@@ -185,10 +185,10 @@
     <value>Sign up with email and password</value>
   </data>
   <data name="ExternalRegister_LoadFailed" xml:space="preserve">
-    <value>We couldn’t load your registration details. Try refreshing the page.</value>
+    <value>We couldn't load your registration details. Try refreshing the page.</value>
   </data>
   <data name="ExternalRegister_CancelFailed" xml:space="preserve">
-    <value>We couldn’t cancel your registration. Please try again.</value>
+    <value>We couldn't cancel your registration. Please try again.</value>
   </data>
   <data name="ExternalRegister_Cancel" xml:space="preserve">
     <value>Cancel and return to sign-in</value>

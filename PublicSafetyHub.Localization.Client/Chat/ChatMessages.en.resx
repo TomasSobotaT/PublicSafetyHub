@@ -8,7 +8,7 @@
     <value>Open AI chat</value>
   </data>
   <data name="Trigger_Hide" xml:space="preserve">
-    <value>Minimize AI chat</value>
+    <value>Minimise AI chat</value>
   </data>
   <data name="Header_Title" xml:space="preserve">
     <value>AI assistant</value>
@@ -59,7 +59,7 @@
     <value>AI assistant replied.</value>
   </data>
   <data name="Status_Canceled" xml:space="preserve">
-    <value>Request canceled.</value>
+    <value>Request cancelled.</value>
   </data>
   <data name="Action_Cancel" xml:space="preserve">
     <value>Cancel request</value>

@@ -34,7 +34,7 @@
         <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
             @if (emailVerificationRequired)
             {
-                <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice"]</p>
+                <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice", provider ?? string.Empty]</p>
                 <button class="btn auth-submit" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Register)">
                     @Localizer["ExternalRegister_UsePassword"]
                 </button>
