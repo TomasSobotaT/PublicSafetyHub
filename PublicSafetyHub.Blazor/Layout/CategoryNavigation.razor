@@ -16,10 +16,10 @@
 </nav>
 
 @code {
-    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.CategoryParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleRoute.CategoryParameterName)]
     private string CategorySlug { get; set; }
 
-    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleRoute.SearchParameterName)]
     private string SearchQuery { get; set; }
 
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]

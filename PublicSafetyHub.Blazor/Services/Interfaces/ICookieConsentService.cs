@@ -1,4 +1,4 @@
-using Microsoft.JSInterop;
+using Microsoft.AspNetCore.Components;
 using PublicSafetyHub.Blazor.Enums;
 using PublicSafetyHub.Blazor.Models.Cookies;
 
@@ -20,9 +20,11 @@ public interface ICookieConsentService : IAsyncDisposable
 
     event Action Changed;
 
-    Task<IJSObjectReference> GetModuleAsync();
-
     Task InitializeAsync();
+
+    Task ObserveBannerOffsetAsync(ElementReference element);
+
+    Task StopObservingBannerOffsetAsync();
 
     void OpenSettingsFromFooter();
 

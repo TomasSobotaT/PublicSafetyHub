@@ -4,8 +4,10 @@ using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
+using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Enums;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Localization.Server.Auth;
 using PublicSafetyHub.Models.Auth.Requests;
@@ -23,7 +25,7 @@ public class AuthExternalService(
 {
     public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
     {
-        if (provider != "Google")
+        if (provider != ExternalAuthProviders.Google)
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
@@ -186,7 +188,7 @@ public class AuthExternalService(
 
         return new CompleteExternalRegistrationResponse
         {
-            ResumeUrl = $"/connect/authorize?resume={request.Flow}",
+            ResumeUrl = AccountUrlHelper.BuildResumeUrl(request.Flow),
             RequiresEmailVerification = false
         };
     }
@@ -243,7 +245,12 @@ public class AuthExternalService(
 
     private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
     {
-        if (registration is null || !string.Equals(registration.Provider, "Google", StringComparison.Ordinal))
+        if (registration is null || registration.Provider != ExternalAuthProviders.Google)
+        {
+            return false;
+        }
+
+        if (!registration.EmailVerified)
         {
             return false;
         }
@@ -258,9 +265,6 @@ public class AuthExternalService(
             return false;
         }
 
-        var isGmail = registration.Email.Trim().EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase);
-        var isVerifiedWorkspace = registration.EmailVerified && !string.IsNullOrWhiteSpace(registration.HostedDomain);
-
-        return isGmail || isVerifiedWorkspace;
+        return registration.Email.Trim().EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(registration.HostedDomain);
     }
 }

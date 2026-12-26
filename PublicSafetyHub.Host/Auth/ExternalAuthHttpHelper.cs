@@ -5,8 +5,9 @@ using Microsoft.Extensions.Localization;
 using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
-using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Constants;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Localization.Server.Auth;
 
 namespace PublicSafetyHub.Host.Auth;
@@ -61,7 +62,7 @@ internal static class ExternalAuthHttpHelper
         var transactionId = form[ExternalAuthConstants.TransactionIdProperty].ToString();
         var provider = form[ExternalAuthConstants.ProviderProperty].ToString();
 
-        if (provider != ExternalAuthConstants.GoogleProvider || !IsGoogleConfigured(googleAuthOptions))
+        if (provider != ExternalAuthProviders.Google || !IsGoogleConfigured(googleAuthOptions))
         {
             return ResultHelper.Validation(localizer["Login_ExternalUnavailable"]);
         }
@@ -111,7 +112,7 @@ internal static class ExternalAuthHttpHelper
         {
             TransactionId = transactionId,
             Flow = flow,
-            Provider = ExternalAuthConstants.GoogleProvider,
+            Provider = ExternalAuthProviders.Google,
             ProviderKey = providerKey,
             Email = principal.FindFirst("email")?.Value,
             EmailVerified = bool.TryParse(principal.FindFirst("email_verified")?.Value, out var verified) && verified,
@@ -158,7 +159,7 @@ internal static class ExternalAuthHttpHelper
 
         return properties is not null
             && properties.Items.TryGetValue(ExternalAuthConstants.ProviderProperty, out var provider)
-            && provider == ExternalAuthConstants.GoogleProvider
+            && provider == ExternalAuthProviders.Google
             && properties.Items.TryGetValue(ExternalAuthConstants.TransactionIdProperty, out transactionId)
             && !string.IsNullOrWhiteSpace(transactionId)
             && properties.Items.TryGetValue(ExternalAuthConstants.FlowProperty, out flow)
@@ -171,7 +172,7 @@ internal static class ExternalAuthHttpHelper
         {
             OnTicketReceived = context =>
             {
-                if (context.Scheme.Name != ExternalAuthConstants.GoogleProvider ||
+                if (context.Scheme.Name != ExternalAuthProviders.Google ||
                     !TryReadAttempt(context.Properties, out _, out _))
                 {
                     HandleProviderFailure(context.HttpContext, context.Properties, ExternalAuthConstants.FailedError);

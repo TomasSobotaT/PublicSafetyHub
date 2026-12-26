@@ -34,7 +34,7 @@
         <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
             @if (emailVerificationRequired)
             {
-                <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice"]</p>
+                <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice", provider ?? string.Empty]</p>
                 <button class="btn auth-submit" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrlHelper.Register)">
                     @Localizer["ExternalRegister_UsePassword"]
                 </button>
@@ -147,7 +147,7 @@
 
     private async Task SubmitAsync()
     {
-        if (IsBusy || loadErrorKey is not null || emailVerificationRequired)
+        if (IsBusy || loadErrorKey is not null || emailVerificationRequired || string.IsNullOrWhiteSpace(Flow))
         {
             return;
         }
@@ -157,15 +157,16 @@
 
         try
         {
+            var expectedUrl = AccountUrlHelper.BuildResumeUrl(Flow);
             var result = await AuthService.CompleteExternalRegistrationAsync(new CompleteExternalRegistrationRequest
             {
                 Flow = Flow,
                 Email = email?.Trim()
             });
 
-            if (!string.IsNullOrWhiteSpace(result?.ResumeUrl))
+            if (string.Equals(result?.ResumeUrl, expectedUrl, StringComparison.Ordinal))
             {
-                Navigation.NavigateTo(result.ResumeUrl, forceLoad: true);
+                Navigation.NavigateTo(expectedUrl, forceLoad: true);
                 return;
             }
 

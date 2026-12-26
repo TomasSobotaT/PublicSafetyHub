@@ -239,9 +239,9 @@ public class ChatService(
             .SelectMany(message => message.Contents)
             .ToList();
 
-        foreach (var functionCallcontent in responseContents.OfType<FunctionCallContent>())
+        foreach (var functionCallContent in responseContents.OfType<FunctionCallContent>())
         {
-            toolNameCallIdDictionary.TryAdd(functionCallcontent.CallId, functionCallcontent.Name);
+            toolNameCallIdDictionary.TryAdd(functionCallContent.CallId, functionCallContent.Name);
         }
 
         foreach (var content in responseContents)

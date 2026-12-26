@@ -10,9 +10,9 @@ using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
-using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Enums;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Host.Extensions;
 using PublicSafetyHub.Localization.Server.Auth;
@@ -113,7 +113,7 @@ public class AuthController(
 
         if (callbackResult == ExternalCallbackResult.ReadyToAuthorize)
         {
-            return LocalRedirect($"/connect/authorize?resume={callback.Flow}");
+            return LocalRedirect(AccountUrlHelper.BuildResumeUrl(callback.Flow));
         }
 
         if (callbackResult == ExternalCallbackResult.RegistrationRequired)

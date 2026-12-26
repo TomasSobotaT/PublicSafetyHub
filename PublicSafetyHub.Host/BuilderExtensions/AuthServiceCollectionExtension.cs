@@ -13,6 +13,7 @@ using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Context;
@@ -94,7 +95,7 @@ public static class AuthServiceCollectionExtension
             }
 
             services.AddAuthentication()
-                .AddOpenIdConnect(ExternalAuthConstants.GoogleProvider, options =>
+                .AddOpenIdConnect(ExternalAuthProviders.Google, options =>
                 {
                     options.Authority = "https://accounts.google.com";
                     options.CallbackPath = "/signin-google";

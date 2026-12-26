@@ -14,15 +14,15 @@
         </div>
     </form>
 
-    <button class="article-filter-toggle @(HasAppliedFilter ? "is-active" : null)"
+    <button class="article-filter-toggle @(HasAppliedFilter() ? "is-active" : null)"
             type="button"
-            aria-label="@Localizer[HasAppliedFilter ? "Search_ActiveFilters" : "Search_Filters"].Value"
+            aria-label="@Localizer[HasAppliedFilter() ? "Search_ActiveFilters" : "Search_Filters"].Value"
             aria-haspopup="dialog"
             aria-expanded="@(isFilterOpen ? "true" : "false")"
             @ref="filterButtonElement"
             @onclick="OpenFilterDialog">
         <SiteIcon Name="SiteIconName.Filter" Size="20" />
-        @if (HasAppliedFilter)
+        @if (HasAppliedFilter())
         {
             <span class="filter-active-badge" aria-hidden="true">✓</span>
         }
@@ -89,10 +89,10 @@
 
 @code {
 
-    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.CategoryParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleRoute.CategoryParameterName)]
     private string CategorySlug { get; set; }
 
-    [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchParameterName)]
+    [SupplyParameterFromQuery(Name = ArticleRoute.SearchParameterName)]
     private string SearchQuery { get; set; }
 
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.SearchModeParameterName)]
@@ -119,21 +119,24 @@
     private bool hasInvalidDateRange;
     private (string Category, string Query, string Mode, string From, string To)? appliedQuery;
 
-    private bool HasAppliedFilter =>
-        !string.IsNullOrWhiteSpace(SearchQuery)
-        || appliedSearchMode != ArticleListUrlHelper.FullText
-        || appliedPublishedFrom.HasValue
-        || appliedPublishedTo.HasValue;
+    private bool HasAppliedFilter()
+    {
+        return !string.IsNullOrWhiteSpace(SearchQuery)
+            || appliedSearchMode != ArticleListUrlHelper.FullText
+            || appliedPublishedFrom.HasValue
+            || appliedPublishedTo.HasValue;
+    }
+
 
     protected override void OnParametersSet()
     {
         var query = (CategorySlug, SearchQuery, SearchModeQuery, PublishedFromQuery, PublishedToQuery);
+
         if (appliedQuery == query)
         {
             return;
         }
 
-        // Překreslení po změně jazyka zachová rozepsaný text hledání.
         appliedQuery = query;
         searchText = SearchQuery ?? string.Empty;
         appliedSearchMode = ArticleListUrlHelper.NormalizeSearchMode(SearchModeQuery);
@@ -178,6 +181,7 @@
         isFilterOpen = false;
 
         var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
+
         navigationManager.NavigateTo(category.Href);
     }
 
@@ -207,6 +211,7 @@
 
         var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
         var url = ArticleListUrlHelper.BuildUrl(category, searchText, searchMode, dialogPublishedFrom, dialogPublishedTo);
+
         navigationManager.NavigateTo(url);
     }
 }

@@ -25,7 +25,6 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
     private const string ExternalCancelPath = "api/v1/auth/external/cancel";
     private const string WebClientId = "public-safety-hub-web";
     private const string WebScopes = "roles offline_access public-safety-hub-api";
-    private const string WebCallbackPath = "authentication/login-callback";
     private const string PendingAuthorizationStorageKey = "PublicSafetyHub.PendingWebAuthorization";
     private const string TokenPath = "api/v1/auth/token";
     private const string ResendConfirmationPath = "api/v1/auth/resend-confirmation";
@@ -365,7 +364,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
     private string GetWebCallbackUri()
     {
-        return new Uri(httpClient.BaseAddress, WebCallbackPath).AbsoluteUri;
+        return new Uri(httpClient.BaseAddress, AccountUrlHelper.LoginCallback).AbsoluteUri;
     }
 
     private async Task<string> RefreshAccessTokenAsync()

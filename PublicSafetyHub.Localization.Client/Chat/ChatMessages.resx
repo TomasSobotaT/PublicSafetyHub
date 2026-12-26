@@ -98,33 +98,33 @@
     <value>AI se může mýlit. Ověřte si údaje ve zdrojích.</value>
   </data>
   <data name="Validation_QuestionRequired" xml:space="preserve">
-    <value>Zadejte prosím otázku.</value>
+    <value>Zadejte otázku.</value>
   </data>
   <data name="Validation_QuestionTooLong" xml:space="preserve">
     <value>Otázka může mít nejvýše {0:N0} znaků.</value>
   </data>
   <data name="Error_RequestFailed" xml:space="preserve">
-    <value>Odpověď se nepodařilo načíst. Zkuste to prosím znovu.</value>
+    <value>Odpověď se nepodařilo načíst. Zkuste to znovu.</value>
   </data>
   <data name="Error_ResponseMissing" xml:space="preserve">
     <value>Odpověď API neobsahuje výsledek chatu.</value>
   </data>
   <data name="Error_Unauthorized" xml:space="preserve">
-    <value>Pro pokračování se prosím přihlaste.</value>
+    <value>Pro pokračování se přihlaste.</value>
   </data>
   <data name="Error_ConversationReset" xml:space="preserve">
     <value>Relace konverzace vypršela. Zkuste otázku odeslat znovu.</value>
   </data>
   <data name="Error_AlreadyProcessing" xml:space="preserve">
-    <value>Předchozí otázka se ještě zpracovává. Počkejte prosím na dokončení.</value>
+    <value>Předchozí otázka se ještě zpracovává. Počkejte na dokončení.</value>
   </data>
   <data name="Error_RateLimited" xml:space="preserve">
-    <value>Byl dosažen limit dotazů pro AI chat. Zkuste to prosím později.</value>
+    <value>Byl dosažen limit dotazů pro AI chat. Zkuste to později.</value>
   </data>
   <data name="Error_RateLimitedRetryAfter" xml:space="preserve">
-    <value>Byl dosažen limit dotazů pro AI chat. Zkuste to prosím za {0} s.</value>
+    <value>Byl dosažen limit dotazů pro AI chat. Zkuste to za {0} s.</value>
   </data>
   <data name="Error_ServiceUnavailable" xml:space="preserve">
-    <value>AI asistent je dočasně nedostupný. Zkuste to prosím za chvíli.</value>
+    <value>AI asistent je dočasně nedostupný. Zkuste to za chvíli.</value>
   </data>
 </root>

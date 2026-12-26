@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using PublicSafetyHub.Blazor.Enums;
 using PublicSafetyHub.Blazor.Models.Cookies;
@@ -13,14 +14,17 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
     private static readonly TimeSpan AllowedClockSkew = TimeSpan.FromMinutes(5);
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        RespectRequiredConstructorParameters = true
     };
 
     private readonly SemaphoreSlim gate = new(1, 1);
     private IJSObjectReference module;
     private DotNetObjectReference<CookieConsentService> selfReference;
     private IJSObjectReference storageSubscription;
+    private IJSObjectReference bannerSubscription;
     private bool initialized;
+    private bool disposed;
 
     public CookieConsentStatus Status { get; private set; } = CookieConsentStatus.Unknown;
 
@@ -36,18 +40,13 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
     public event Action Changed;
 
-    public async Task<IJSObjectReference> GetModuleAsync()
-    {
-        if (module is not null)
-        {
-            return module;
-        }
-
-        return await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cookies.js");
-    }
-
     public async Task InitializeAsync()
     {
+        if (disposed)
+        {
+            return;
+        }
+
         await gate.WaitAsync();
 
         try
@@ -81,6 +80,16 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         {
             gate.Release();
         }
+    }
+
+    public Task ObserveBannerOffsetAsync(ElementReference element)
+    {
+        return SetBannerObserverAsync(element);
+    }
+
+    public Task StopObservingBannerOffsetAsync()
+    {
+        return SetBannerObserverAsync(null);
     }
 
     public void OpenSettingsFromFooter()
@@ -121,6 +130,11 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
     [JSInvokable]
     public async Task HandleStorageChangedAsync(string newValue)
     {
+        if (disposed)
+        {
+            return;
+        }
+
         await gate.WaitAsync();
 
         try
@@ -139,13 +153,18 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
     public async ValueTask DisposeAsync()
     {
+        if (disposed)
+        {
+            return;
+        }
+
+        disposed = true;
+        await gate.WaitAsync();
+
         try
         {
-            if (storageSubscription is not null)
-            {
-                await storageSubscription.InvokeVoidAsync("dispose");
-                await storageSubscription.DisposeAsync();
-            }
+            await DisposeSubscriptionAsync(bannerSubscription);
+            await DisposeSubscriptionAsync(storageSubscription);
 
             if (module is not null)
             {
@@ -157,12 +176,66 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         }
         finally
         {
+            bannerSubscription = null;
             storageSubscription = null;
             module = null;
             selfReference?.Dispose();
             selfReference = null;
             gate.Dispose();
             GC.SuppressFinalize(this);
+        }
+    }
+
+    private async Task<IJSObjectReference> GetModuleAsync()
+    {
+        return module ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cookies.js");
+    }
+
+    private async Task SetBannerObserverAsync(ElementReference? element)
+    {
+        if (disposed)
+        {
+            return;
+        }
+
+        await gate.WaitAsync();
+
+        try
+        {
+            await DisposeSubscriptionAsync(bannerSubscription);
+            bannerSubscription = null;
+
+            if (element.HasValue)
+            {
+                var jsModule = await GetModuleAsync();
+                bannerSubscription = await jsModule.InvokeAsync<IJSObjectReference>("observeBannerOffset", element.Value);
+            }
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
+        {
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private static async Task DisposeSubscriptionAsync(IJSObjectReference subscription)
+    {
+        if (subscription is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await using (subscription)
+            {
+                await subscription.InvokeVoidAsync("dispose");
+            }
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException)
+        {
         }
     }
 
@@ -185,6 +258,11 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
     private async Task SaveDecisionAsync(bool analytics)
     {
+        if (disposed)
+        {
+            return;
+        }
+
         await gate.WaitAsync();
 
         try
@@ -198,6 +276,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
             if (!saved)
             {
                 StorageUnavailable = true;
+
                 if (!analytics)
                 {
                     await analyticsService.StopAndCleanupAsync(reloadIfStarted: false);
@@ -208,10 +287,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
             }
 
             StorageUnavailable = false;
-            Decision = decision;
-            Status = analytics ? CookieConsentStatus.Granted : CookieConsentStatus.Declined;
-            IsBannerOpen = false;
-            IsSettingsExpanded = false;
+            ApplyStoredDecision(decision);
             await SyncAnalyticsAsync(reloadIfRevoked: wasGranted && !analytics);
             Changed?.Invoke();
         }
@@ -248,22 +324,14 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
         try
         {
-            using var document = JsonDocument.Parse(raw);
-            var root = document.RootElement;
+            var decision = JsonSerializer.Deserialize<CookieConsentDecision>(raw, SerializerOptions);
 
-            if (root.ValueKind != JsonValueKind.Object)
+            if (decision is null || decision.Version != CurrentVersion || IsExpired(decision))
             {
                 return null;
             }
 
-            if (!TryReadCurrentVersion(root, out var version) || !TryReadDecidedAt(root, out var decidedAt) || !TryReadAnalyticsConsent(root, out var analytics))
-            {
-                return null;
-            }
-
-            var decision = new CookieConsentDecision(version, decidedAt.ToUniversalTime(), analytics);
-
-            return IsExpired(decision) ? null : decision;
+            return decision with { DecidedAt = decision.DecidedAt.ToUniversalTime() };
         }
         catch (JsonException)
         {
@@ -271,43 +339,8 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         }
     }
 
-    private static bool TryReadCurrentVersion(JsonElement root, out int version)
-    {
-        version = 0;
-        return root.TryGetProperty("version", out var versionProperty) &&
-               versionProperty.ValueKind == JsonValueKind.Number &&
-               versionProperty.TryGetInt32(out version) &&
-               version == CurrentVersion;
-    }
-
-    private static bool TryReadDecidedAt(JsonElement root, out DateTimeOffset decidedAt)
-    {
-        decidedAt = default;
-        return root.TryGetProperty("decidedAt", out var decidedAtProperty) &&
-               decidedAtProperty.ValueKind == JsonValueKind.String &&
-               DateTimeOffset.TryParse(decidedAtProperty.GetString(), out decidedAt);
-    }
-
-    private static bool TryReadAnalyticsConsent(JsonElement root, out bool analytics)
-    {
-        analytics = false;
-
-        if (!root.TryGetProperty("analytics", out var analyticsProperty) || analyticsProperty.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
-        {
-            return false;
-        }
-
-        analytics = analyticsProperty.GetBoolean();
-        return true;
-    }
-
     private static bool IsExpired(CookieConsentDecision decision)
     {
-        if (decision is null)
-        {
-            return true;
-        }
-
         var now = DateTimeOffset.UtcNow;
 
         if (decision.DecidedAt > now + AllowedClockSkew)

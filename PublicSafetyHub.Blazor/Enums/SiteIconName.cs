@@ -18,5 +18,6 @@ public enum SiteIconName
     ArrowUpRight,
     ArrowUp,
     Cookie,
-    Google
+    Google,
+    Power
 }

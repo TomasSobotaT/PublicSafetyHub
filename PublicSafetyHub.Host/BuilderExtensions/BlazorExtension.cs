@@ -1,12 +1,10 @@
 using System.Globalization;
-using System.Reflection;
 using System.Resources;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using Microsoft.AspNetCore.Components;
-using PublicSafetyHub.Blazor.Helpers;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Localization.Client.Articles;
+using PublicSafetyHub.Models.Web;
 
 namespace PublicSafetyHub.Host.BuilderExtensions;
 
@@ -21,7 +19,7 @@ public static class BlazorExtension
         public void MapBlazor()
         {
             var origin = GetPublicOrigin(app.Configuration["Seo:PublicOrigin"]);
-            var sharingMetadata = ArticleCategoryHelper.Options.ToDictionary(category => category, category => CreateSharingMetadata(origin, category));
+            var sharingMetadata = ArticleRoute.Options.ToDictionary(category => category, category => CreateSharingMetadata(origin, category));
             var websiteMetadata = CreateWebsiteStructuredData(origin);
 
             foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js", "/images" })
@@ -33,13 +31,9 @@ public static class BlazorExtension
             Func<HttpContext, Task<IResult>> renderKnownPage = context => RenderPageAsync(context, StatusCodes.Status200OK);
             Func<HttpContext, Task<IResult>> renderMissingPage = context => RenderPageAsync(context, StatusCodes.Status404NotFound);
 
-            var clientRoutes = typeof(Blazor.App).Assembly.ExportedTypes
-                .Where(type => typeof(IComponent).IsAssignableFrom(type))
-                .SelectMany(type => type.GetCustomAttributes<RouteAttribute>(inherit: false));
-
-            foreach (var route in clientRoutes)
+            foreach (var route in AccountUrlHelper.Routes.Prepend(ArticleRoute.Home))
             {
-                app.MapMethods(route.Template, pageMethods, renderKnownPage)
+                app.MapMethods(route, pageMethods, renderKnownPage)
                     .ExcludeFromDescription();
             }
 
@@ -67,9 +61,9 @@ public static class BlazorExtension
 
                 if (statusCode == StatusCodes.Status200OK)
                 {
-                    var isArticleList = context.Request.Path == "/";
-                    var slug = isArticleList ? context.Request.Query[ArticleListUrlHelper.CategoryParameterName].FirstOrDefault() : null;
-                    var category = ArticleCategoryHelper.GetCategoryFromSlug(slug);
+                    var isArticleList = context.Request.Path == ArticleRoute.Home;
+                    var slug = isArticleList ? context.Request.Query[ArticleRoute.CategoryParameterName].FirstOrDefault() : null;
+                    var category = ArticleRoute.Options.FirstOrDefault(x => string.Equals(x.Slug, slug, StringComparison.OrdinalIgnoreCase)) ?? ArticleRoute.All;
 
                     if (isArticleList)
                     {
@@ -102,7 +96,7 @@ public static class BlazorExtension
         }
     }
 
-    private static string SetArticleListTitle(string html, ArticleCategoryHelper category)
+    private static string SetArticleListTitle(string html, ArticleRoute category)
     {
         var title = HtmlEncoder.Default.Encode(ArticleMessages.GetString(category.TitleKey, CultureInfo.GetCultureInfo("cs-CZ")));
         var englishTitle = HtmlEncoder.Default.Encode(ArticleMessages.GetString(category.TitleKey, CultureInfo.GetCultureInfo("en-GB")));
@@ -116,27 +110,24 @@ public static class BlazorExtension
 
     private static bool IsSearchPage(HttpRequest request)
     {
-        return request.Path == "/" && !string.IsNullOrWhiteSpace(request.Query[ArticleListUrlHelper.SearchParameterName]);
+        return request.Path == ArticleRoute.Home && !string.IsNullOrWhiteSpace(request.Query[ArticleRoute.SearchParameterName]);
     }
 
     private static bool IsAccountPage(PathString requestPath)
     {
         var path = requestPath.Value?.TrimEnd('/');
 
-        return string.Equals(path, AccountUrlHelper.Login, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(path, AccountUrlHelper.Register, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(path, AccountUrlHelper.ExternalRegister, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(path, AccountUrlHelper.LoginCallback, StringComparison.OrdinalIgnoreCase);
+        return AccountUrlHelper.Routes.Contains(path, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static Uri GetCanonicalUrl(HttpRequest request, Uri origin, ArticleCategoryHelper selectedCategory)
+    private static Uri GetCanonicalUrl(HttpRequest request, Uri origin, ArticleRoute selectedCategory)
     {
-        if (request.Path != "/" || IsSearchPage(request))
+        if (request.Path != ArticleRoute.Home || IsSearchPage(request))
         {
             return null;
         }
 
-        var category = request.Query[ArticleListUrlHelper.CategoryParameterName];
+        var category = request.Query[ArticleRoute.CategoryParameterName];
 
         if (category.Count == 0 || (category.Count == 1 && string.IsNullOrWhiteSpace(category[0])))
         {
@@ -161,14 +152,14 @@ public static class BlazorExtension
         return origin;
     }
 
-    private static string CreateSharingMetadata(Uri origin, ArticleCategoryHelper category)
+    private static string CreateSharingMetadata(Uri origin, ArticleRoute category)
     {
         var title = HtmlEncoder.Default.Encode(ArticleMessages.GetString(category.TitleKey, CultureInfo.GetCultureInfo("cs-CZ")));
         var description = category.Slug switch
         {
-            ArticleListUrlHelper.Police => "Aktuální zprávy Policie ČR o dopravních nehodách, pátrání, vyšetřování trestných činů a prevenci kriminality.",
-            ArticleListUrlHelper.Firefighters => "Aktuální zprávy hasičů o požárech, záchranných akcích, dopravních nehodách a zásazích při živelních pohromách.",
-            ArticleListUrlHelper.Army => "Aktuální zprávy Armády ČR o výcviku vojáků, vojenských cvičeních, zahraničních misích a armádní technice.",
+            ArticleRoute.Police => "Aktuální zprávy Policie ČR o dopravních nehodách, pátrání, vyšetřování trestných činů a prevenci kriminality.",
+            ArticleRoute.Firefighters => "Aktuální zprávy hasičů o požárech, záchranných akcích, dopravních nehodách a zásazích při živelních pohromách.",
+            ArticleRoute.Army => "Aktuální zprávy Armády ČR o výcviku vojáků, vojenských cvičeních, zahraničních misích a armádní technice.",
             _ => SiteDescription
         };
         const string imageAlt = "Logo a nápis Státní složky nad modrým panoramatem Prahy.";
