@@ -51,8 +51,14 @@ public static class OpenTelemetryServiceCollectionExtension
                         exporterOptions.Headers = options.Headers;
                     }))
                 .WithTracing(tracing => tracing
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation()
+                    .AddAspNetCoreInstrumentation(instrumentationOptions =>
+                    {
+                        instrumentationOptions.RecordException = true;
+                    })
+                    .AddHttpClientInstrumentation(instrumentationOptions =>
+                    {
+                        instrumentationOptions.RecordException = true;
+                    })
                     .AddOtlpExporter(exporterOptions =>
                     {
                         exporterOptions.Protocol = OtlpExportProtocol.HttpProtobuf;
