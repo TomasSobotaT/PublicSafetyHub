@@ -345,7 +345,11 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 
 - [ ] **Volitelné první heslo.** Doplnit [nastavení hesla ve vlastním účtu](#první-heslo-po-externí-registraci). Ověřit odmítnutí přepsání existujícího hesla a zachování externího přihlášení.
 
-- [ ] **11. Jednorázově ověřit ostatní adresy bez hesla.** Doplnit [potvrzení při registraci](#jednorázové-ověření-e-mailu-při-registraci) do `IEmailService`, [EmailService](../PublicSafetyHub.Application/Services/EmailService.cs) a registračního formuláře. Ověřit Google s cizí schránkou bez `hd`, změnu předvyplněné adresy, chybějící adresu, chybu SMTP, expiraci, opakované potvrzení a [návrat po delší době](#návrat-po-delší-době).
+- [ ] **11. Jednorázově ověřit ostatní adresy bez hesla.** [Postup potvrzení při registraci](#jednorázové-ověření-e-mailu-při-registraci)
+  - [x] [EmailService](../PublicSafetyHub.Application/Services/EmailService.cs) umí sestavit a odeslat zprávu pro externí registraci z předané adresy a kódu. Metodu zatím přihlášení nevolá.
+  - [ ] Vytvořit jednorázový kód a svázat jej s pokusem, prohlížečem, externí identitou a adresou. Ošetřit expiraci a opakované použití.
+  - [ ] Doplnit `GET /api/v1/auth/external/confirm-email?confirmationCode=…` pro zobrazení potvrzení a samostatný POST pro dokončení registrace.
+  - [ ] Napojit formulář a odesílání. Ověřit Google s cizí schránkou bez `hd`, změnu předvyplněné adresy, chybějící adresu, chybu SMTP a [návrat po delší době](#návrat-po-delší-době).
 - [ ] **12. Nabídnout propojení hned po původním přihlášení.** Doplnit [dohodnutý postup](#propojení-a-smazání-účtu) v Blazoru, `AuthController` a aplikačních službách. [AuthTransactionPurpose](../PublicSafetyHub.Core/Enums/AuthTransactionPurpose.cs) už obsahuje `ExternalLink`, ale [AuthExternalTransactionService](../PublicSafetyHub.Application/Services/AuthExternalTransactionService.cs) dnes přijímá pouze `ExternalLogin`. Oddělit oba účely. Ověřit potvrzení, přeskočení, jiný přihlášený účet, změnu relace, obsazenou vazbu a opakované potvrzení.
 - [ ] **13. Umožnit smazání účtu bez hesla.** Doplnit nové ověření propojené identity, `DeleteUserRequest`, [DeleteUserRequestValidator](../PublicSafetyHub.Application/Validators/DeleteUserRequestValidator.cs) a `AuthService.DeleteUserAsync`. Ověřit, že pouhé vynechání hesla nestačí, důkaz nejde použít dvakrát a po smazání selže obnova všech relací. U místního účtu dál vyžadovat heslo.
 

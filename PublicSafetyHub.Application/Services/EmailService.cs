@@ -25,20 +25,40 @@ public class EmailService(
 {
     public async Task<ApplicationResult<NoValueResult>> SendEmailConfirmationAsync(UserEntity user)
     {
-        const string subject = "Potvrďte svůj e-mail | Státní složky";
         var confirmationUrl = await CreateEmailConfirmationUrlAsync(user);
-        var textBody = $"Potvrďte svou e-mailovou adresu pro účet na webu Státní složky:\n{confirmationUrl}\n\nPokud jste se neregistrovali, zprávu můžete ignorovat.";
-        var htmlBody = CreateEmailConfirmationHtml(confirmationUrl);
+        const string message = "Potvrďte svou e-mailovou adresu pro účet na webu Státní složky.";
+        return await SendConfirmationAsync(user.Email, confirmationUrl, message, user.Id);
+    }
 
-        var sendStatus = await emailRepository.SendEmailAsync(user.Email, subject, textBody, htmlBody);
+    public async Task<ApplicationResult<NoValueResult>> SendExternalRegistrationConfirmationAsync(string email, string confirmationCode)
+    {
+        if (string.IsNullOrWhiteSpace(confirmationCode))
+        {
+            return ResultHelper.Validation(localizer["Email_InvalidConfirmationLink"]);
+        }
+
+        var endpoint = new Uri(new Uri(authOptions.Issuer), "/api/v1/auth/external/confirm-email");
+        var confirmationUrl = QueryHelpers.AddQueryString(endpoint.AbsoluteUri, "confirmationCode", confirmationCode);
+        const string message = "Pro dokončení registrace na webu Státní složky otevřete odkaz ve stejném prohlížeči, ve kterém jste registraci zahájili, a potvrďte svůj e-mail.";
+
+        return await SendConfirmationAsync(email, confirmationUrl, message);
+    }
+
+    private async Task<ApplicationResult<NoValueResult>> SendConfirmationAsync(string email, string confirmationUrl, string message, int? userId = null)
+    {
+        const string subject = "Potvrďte svůj e-mail | Státní složky";
+        var textBody = $"{message}\n{confirmationUrl}\n\nPokud jste se neregistrovali, zprávu můžete ignorovat.";
+        var htmlBody = CreateEmailConfirmationHtml(confirmationUrl, message);
+
+        var sendStatus = await emailRepository.SendEmailAsync(email, subject, textBody, htmlBody);
 
         if (sendStatus == EmailSendStatus.Accepted)
         {
-            logger.LogInformation("SMTP accepted the confirmation email for user {UserId}.", user.Id);
+            logger.LogInformation("SMTP accepted the confirmation email. User ID: {UserId}.", userId);
             return NoValueResult.Value;
         }
 
-        logger.LogWarning("Confirmation email for user {UserId} could not be confirmed by SMTP. Status: {Status}.", user.Id, sendStatus);
+        logger.LogWarning("Confirmation email could not be confirmed by SMTP. User ID: {UserId}. Status: {Status}.", userId, sendStatus);
 
         return ResultHelper.Unavailable(localizer["Email_SendUnverified"], EmailConfirmationStatus.SendFailedErrorCode);
     }
@@ -59,7 +79,7 @@ public class EmailService(
         return QueryHelpers.AddQueryString(confirmationEndpoint.AbsoluteUri, queryParameters);
     }
 
-    private static string CreateEmailConfirmationHtml(string confirmationUrl)
+    private static string CreateEmailConfirmationHtml(string confirmationUrl, string message)
     {
         var escapedUrl = HtmlEncoder.Default.Encode(confirmationUrl);
 
@@ -71,7 +91,7 @@ public class EmailService(
                 <div style="background:#0062b5;color:#fff;padding:16px 24px;font-size:20px;font-weight:bold">Státní složky</div>
                 <div style="padding:24px">
                   <h1 style="margin:0 0 16px;font-size:24px">Potvrzení e-mailu</h1>
-                  <p>Potvrďte svou e-mailovou adresu pro účet na webu Státní složky.</p>
+                  <p>{HtmlEncoder.Default.Encode(message)}</p>
                   <p style="margin:24px 0"><a href="{escapedUrl}" style="display:inline-block;background:#0062b5;color:#fff;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold">Potvrdit e-mail</a></p>
                   <p>Pokud jste se neregistrovali, zprávu můžete ignorovat.</p>
                 </div>
