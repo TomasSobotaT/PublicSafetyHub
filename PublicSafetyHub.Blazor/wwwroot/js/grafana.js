@@ -157,11 +157,15 @@ async function initialize(options) {
     faro ??= sdk.initializeFaro({
         url: options.url,
         app: options.app,
-        sessionTracking: { enabled: false },
+        sessionTracking: {
+            enabled: true,
+            persistent: false
+        },
         batching: { enabled: false },
         instrumentations: [
             new sdk.ErrorsInstrumentation(),
-            new sdk.WebVitalsInstrumentation()
+            new sdk.WebVitalsInstrumentation(),
+            new sdk.SessionInstrumentation()
         ],
         beforeSend
     });
