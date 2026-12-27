@@ -1,7 +1,10 @@
+const maxQueueSize = 30;
+
 let allowed = false;
 let loading;
 let faro;
 let httpInstruments;
+let pendingItems = [];
 
 function loadScript(name) {
     return new Promise((resolve, reject) => {
@@ -15,6 +18,15 @@ function loadScript(name) {
         };
         document.head.appendChild(script);
     });
+}
+
+function stripUrlQuery(url) {
+    if (!url || !URL.canParse(url, location.origin)) {
+        return url;
+    }
+
+    const parsed = new URL(url, location.origin);
+    return `${parsed.origin}${parsed.pathname}`;
 }
 
 function requestName(attributes) {
@@ -60,18 +72,73 @@ function beforeSend(item) {
         return null;
     }
 
-    const meta = { app: item.meta.app };
-    if (item.type === "measurement") {
-        const { type, values, timestamp } = item.payload;
-        const numbers = Object.entries(values).filter(([, value]) => Number.isFinite(value));
-        return { type: item.type, meta, payload: { type, values: Object.fromEntries(numbers), timestamp } };
+    if (item.meta?.page?.url) {
+        item.meta.page.url = stripUrlQuery(item.meta.page.url);
     }
 
-    if (item.type !== "trace") {
-        return null;
+    if (item.type === "trace") {
+        item.payload = sanitizeTrace(item.payload, item.meta?.app?.name);
     }
 
-    return { type: item.type, meta, payload: sanitizeTrace(item.payload, meta.app.name) };
+    return item;
+}
+
+function clearFaroStorage() {
+    for (const storage of [window.sessionStorage, window.localStorage]) {
+        try {
+            const keysToRemove = [];
+            for (let i = 0; i < storage.length; i++) {
+                const key = storage.key(i);
+                if (key && /^faro[._-]/i.test(key)) {
+                    keysToRemove.push(key);
+                }
+            }
+
+            for (const key of keysToRemove) {
+                storage.removeItem(key);
+            }
+        } catch {
+        }
+    }
+}
+
+function sendItem(entry) {
+    if (!faro || !allowed) {
+        return;
+    }
+
+    if (entry.kind === "event") {
+        faro.api.pushEvent(entry.name, entry.attributes);
+    } else if (entry.kind === "error") {
+        faro.api.pushError(entry.error, { type: entry.type, context: entry.context });
+    }
+}
+
+function enqueue(entry) {
+    if (!allowed) {
+        return;
+    }
+
+    if (faro) {
+        sendItem(entry);
+        return;
+    }
+
+    if (pendingItems.length < maxQueueSize) {
+        pendingItems.push(entry);
+    }
+}
+
+function flushQueue() {
+    if (!allowed || !faro || pendingItems.length === 0) {
+        return;
+    }
+
+    const items = pendingItems;
+    pendingItems = [];
+    for (const entry of items) {
+        sendItem(entry);
+    }
 }
 
 async function initialize(options) {
@@ -80,6 +147,7 @@ async function initialize(options) {
     }
 
     if (!allowed) {
+        pendingItems = [];
         return;
     }
 
@@ -92,6 +160,8 @@ async function initialize(options) {
         instrumentations: [new sdk.WebVitalsInstrumentation()],
         beforeSend
     });
+
+    flushQueue();
 
     if (!options.tracingEnabled || httpInstruments) {
         return;
@@ -118,6 +188,7 @@ export function start(options) {
         allowed = true;
         faro?.unpause();
         httpInstruments?.forEach(instrument => instrument.enable());
+        flushQueue();
     }
 
     if (faro && (!options.tracingEnabled || httpInstruments)) {
@@ -125,12 +196,45 @@ export function start(options) {
     }
 
     loading ??= initialize(options)
-        .catch(() => console.warn("Grafana Faro could not be loaded."))
+        .catch(() => {
+            pendingItems = [];
+            console.warn("Grafana Faro could not be loaded.");
+        })
         .finally(() => { loading = null; });
+}
+
+export function pushEvent(name, attributes) {
+    if (!allowed || !name) {
+        return;
+    }
+
+    enqueue({ kind: "event", name, attributes: attributes ?? {} });
+}
+
+export function pushError(type, phase, reason) {
+    if (!allowed || !type) {
+        return;
+    }
+
+    const context = {};
+
+    if (phase) {
+        context.phase = phase;
+    }
+    if (reason) {
+        context.reason = reason;
+    }
+
+    const error = new Error(reason ?? phase ?? type);
+    error.name = type;
+
+    enqueue({ kind: "error", type, error, context });
 }
 
 export function stop() {
     allowed = false;
+    pendingItems = [];
     faro?.pause();
     httpInstruments?.forEach(instrument => instrument.disable());
+    clearFaroStorage();
 }
