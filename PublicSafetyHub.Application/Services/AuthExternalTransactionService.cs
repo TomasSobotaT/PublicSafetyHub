@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.ApplicationModels;
@@ -10,10 +11,18 @@ namespace PublicSafetyHub.Application.Services;
 public sealed class AuthExternalTransactionService : IAuthExternalTransactionService
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
+
+    private static readonly TimeSpan EmailConfirmationLifetime = TimeSpan.FromMinutes(15);
+
     private const int Capacity = 4096;
+
     private const int TokenLength = 43;
+
     private readonly Lock gate = new();
+
     private readonly Dictionary<string, ExternalAuthTransaction> transactions = new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, ExternalEmailConfirmation> emailConfirmations = new(StringComparer.Ordinal);
 
     public ExternalAuthTransactionTicket CreateTransaction(OpenIddictRequest request, AuthTransactionPurpose purpose, string provider)
     {
@@ -124,6 +133,99 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
                 EmailVerified = transaction.EmailVerified,
                 HostedDomain = transaction.HostedDomain
             };
+
+            return true;
+        }
+    }
+
+    public bool TryCreateEmailConfirmation(string transactionId, string flow, string email, out string browserToken, out string confirmationCode)
+    {
+        browserToken = null;
+        confirmationCode = null;
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) ||
+                transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+            {
+                return false;
+            }
+
+            var now = DateTime.UtcNow;
+
+            foreach (var (key, pending) in emailConfirmations)
+            {
+                if (ShouldRemoveEmailConfirmation(pending, transaction, now))
+                {
+                    emailConfirmations.Remove(key);
+                }
+            }
+
+            if (emailConfirmations.Count >= Capacity)
+            {
+                return false;
+            }
+
+            var registration = new ExternalRegistrationInfo
+            {
+                Provider = transaction.Provider,
+                ProviderKey = transaction.ProviderKey,
+                Email = email.Trim()
+            };
+
+            browserToken = GenerateToken();
+            confirmationCode = GenerateToken();
+            var codeHash = SHA256.HashData(Encoding.ASCII.GetBytes(confirmationCode));
+
+            emailConfirmations.Add(browserToken, new ExternalEmailConfirmation
+            {
+                CodeHash = codeHash,
+                Registration = registration,
+                ExpiresAt = now.Add(EmailConfirmationLifetime)
+            });
+
+            transactions.Remove(transactionId);
+
+            return true;
+        }
+    }
+
+    public bool TryConsumeEmailConfirmation(string browserToken, string confirmationCode, out ExternalRegistrationInfo registration)
+    {
+        registration = null;
+
+        if (!IsValidToken(browserToken) || !IsValidToken(confirmationCode))
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (!emailConfirmations.TryGetValue(browserToken, out var pending))
+            {
+                return false;
+            }
+
+            if (pending.ExpiresAt <= DateTime.UtcNow)
+            {
+                emailConfirmations.Remove(browserToken);
+                return false;
+            }
+
+            var codeHash = SHA256.HashData(Encoding.ASCII.GetBytes(confirmationCode));
+
+            if (!CryptographicOperations.FixedTimeEquals(pending.CodeHash, codeHash))
+            {
+                return false;
+            }
+
+            emailConfirmations.Remove(browserToken);
+            registration = pending.Registration;
 
             return true;
         }
@@ -251,6 +353,16 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
 
         transaction = found;
         return true;
+    }
+
+    private static bool ShouldRemoveEmailConfirmation(ExternalEmailConfirmation pending, ExternalAuthTransaction transaction, DateTime now)
+    {
+        if (pending.ExpiresAt <= now)
+        {
+            return true;
+        }
+
+        return pending.Registration.Provider == transaction.Provider && pending.Registration.ProviderKey == transaction.ProviderKey;
     }
 
     private void RemoveExpiredTransactionsLocked(DateTime now)

@@ -347,7 +347,8 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 
 - [ ] **11. Jednorázově ověřit ostatní adresy bez hesla.** [Postup potvrzení při registraci](#jednorázové-ověření-e-mailu-při-registraci)
   - [x] [EmailService](../PublicSafetyHub.Application/Services/EmailService.cs) umí sestavit a odeslat zprávu pro externí registraci z předané adresy a kódu. Metodu zatím přihlášení nevolá.
-  - [ ] Vytvořit jednorázový kód a svázat jej s pokusem, prohlížečem, externí identitou a adresou. Ošetřit expiraci a opakované použití.
+  - [x] `AuthExternalTransactionService` nahradí čekající pokus samostatným potvrzením na 15 minut. Uchová otisk kódu, externí identitu a adresu. Kód lze spotřebovat jednou spolu s tokenem prohlížeče. Nový pokus stejné externí identity zneplatní starý odkaz. Restart Hostu rozpracovaná potvrzení zruší.
+  - [ ] Před vydáním kódu ověřit adresu a její obsazenost, omezit opakované odesílání a předat token prohlížeči v samostatné cookie `HttpOnly` a `Secure`. Do e-mailu poslat pouze odkaz s kódem.
   - [ ] Doplnit `GET /api/v1/auth/external/confirm-email?confirmationCode=…` pro zobrazení potvrzení a samostatný POST pro dokončení registrace.
   - [ ] Napojit formulář a odesílání. Ověřit Google s cizí schránkou bez `hd`, změnu předvyplněné adresy, chybějící adresu, chybu SMTP a [návrat po delší době](#návrat-po-delší-době).
 - [ ] **12. Nabídnout propojení hned po původním přihlášení.** Doplnit [dohodnutý postup](#propojení-a-smazání-účtu) v Blazoru, `AuthController` a aplikačních službách. [AuthTransactionPurpose](../PublicSafetyHub.Core/Enums/AuthTransactionPurpose.cs) už obsahuje `ExternalLink`, ale [AuthExternalTransactionService](../PublicSafetyHub.Application/Services/AuthExternalTransactionService.cs) dnes přijímá pouze `ExternalLogin`. Oddělit oba účely. Ověřit potvrzení, přeskočení, jiný přihlášený účet, změnu relace, obsazenou vazbu a opakované potvrzení.
