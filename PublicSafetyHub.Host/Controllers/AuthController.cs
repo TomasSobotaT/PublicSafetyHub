@@ -33,7 +33,7 @@ public class AuthController(
     IAuthRegistrationService registrationService,
     ITokenService tokenService,
     IAuthOptions authOptions,
-    IAuthenticationSchemeProvider authenticationSchemes,
+    IExternalAuthHttpHelper externalAuthHttpHelper,
     IWebSessionService webSessionService,
     IStringLocalizer<AuthMessages> localizer) : ControllerBase
 {
@@ -76,7 +76,7 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> StartExternalLoginAsync()
     {
-        var startRequest = await ExternalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request, authOptions.Issuer, authenticationSchemes, localizer);
+        var startRequest = await externalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request);
 
         if (!startRequest.IsSuccess)
         {
@@ -91,7 +91,7 @@ public class AuthController(
             return ExternalStartError(result.Error);
         }
 
-        var authenticationProperties = ExternalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
+        var authenticationProperties = externalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
         return Challenge(authenticationProperties, provider);
     }
 
@@ -101,11 +101,11 @@ public class AuthController(
     [ProducesResponseType(StatusCodes.Status302Found)]
     public async Task<IActionResult> CompleteExternalCallbackAsync([FromQuery] string flow)
     {
-        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
+        var callback = await externalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
 
         if (callback is null || Request.Query["flow"].Count != 1)
         {
-            return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+            return LocalRedirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
         }
 
         var callbackResult = await externalAuthService.HandleExternalCallbackAsync(callback);
@@ -129,7 +129,7 @@ public class AuthController(
             ? ExternalAuthConstants.ExpiredError
             : ExternalAuthConstants.FailedError;
 
-        return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(errorCode));
+        return LocalRedirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(errorCode));
     }
 
     [AllowAnonymous]
@@ -139,7 +139,7 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetExternalRegistrationAsync([FromQuery] string flow)
     {
-        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
+        var callback = await externalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
         var result = externalAuthService.GetExternalRegistration(callback?.TransactionId, flow);
 
         return result.ToActionResult();
@@ -154,8 +154,8 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> CompleteExternalRegistrationAsync([FromBody] CompleteExternalRegistrationRequest request)
     {
-        var transactionResult = await ExternalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
-            HttpContext, authOptions.Issuer, request?.Flow, localizer);
+        var transactionResult = await externalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
+            HttpContext, request?.Flow);
 
         if (!transactionResult.IsSuccess)
         {
@@ -175,8 +175,8 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> CancelExternalRegistrationAsync([FromForm] string flow)
     {
-        var transaction = await ExternalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
-            HttpContext, authOptions.Issuer, Request.Form["flow"].Count == 1 ? flow : null, localizer);
+        var transaction = await externalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
+            HttpContext, Request.Form["flow"].Count == 1 ? flow : null);
 
         if (!transaction.IsSuccess)
         {
@@ -281,9 +281,9 @@ public class AuthController(
 
     private IActionResult ExternalStartError(ApplicationError error)
     {
-        if (ExternalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(Request))
+        if (externalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(Request))
         {
-            return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+            return LocalRedirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
         }
 
         ApplicationResult<NoValueResult> result = error;

@@ -17,6 +17,7 @@ namespace PublicSafetyHub.Host.Middlewares;
 public sealed class AuthorizationLoginMiddleware(
     IAuthTransactionService authTransactions,
     IAuthExternalTransactionService externalAuthTransactions,
+    IExternalAuthHttpHelper externalAuthHttpHelper,
     IAuthOptions authOptions,
     IStringLocalizer<AuthMessages> localizer) : IMiddleware
 {
@@ -117,16 +118,16 @@ public sealed class AuthorizationLoginMiddleware(
 
         if (query.Count != 1 || query["resume"].Count != 1)
         {
-            context.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
+            context.Response.Redirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
             return;
         }
 
         var flow = query["resume"].ToString();
-        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(context, flow);
+        var callback = await externalAuthHttpHelper.ReadAndValidateCallbackAsync(context, flow);
 
         if (!externalAuthTransactions.TryResumeExternalAuthorization(callback, out var originalRequest, out var authorization))
         {
-            context.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
+            context.Response.Redirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError));
             return;
         }
 

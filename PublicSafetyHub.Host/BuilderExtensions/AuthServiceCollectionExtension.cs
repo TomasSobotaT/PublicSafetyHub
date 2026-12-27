@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
@@ -35,6 +37,7 @@ public static class AuthServiceCollectionExtension
 
             services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
             services.AddSingleton<IAuthExternalTransactionService, AuthExternalTransactionService>();
+            services.TryAddScoped<IExternalAuthHttpHelper, ExternalAuthHttpHelper>();
             services.AddTransient<AuthorizationLoginMiddleware>();
 
             services.AddAuthRateLimiter();
@@ -80,10 +83,14 @@ public static class AuthServiceCollectionExtension
             var googleOptions = configuration.GetSection(nameof(GoogleAuthOptions)).Get<GoogleAuthOptions>() ?? new();
             services.AddSingleton<IGoogleAuthOptions>(googleOptions);
 
-            if (!ExternalAuthHttpHelper.IsGoogleConfigured(googleOptions))
+            if (string.IsNullOrWhiteSpace(googleOptions.ClientId) || string.IsNullOrWhiteSpace(googleOptions.ClientSecret))
             {
                 return;
             }
+
+            // Handler načte události z DI pro aktuální požadavek. Sdílená konfigurace tak nedrží scoped helper.
+            services.TryAddScoped<OpenIdConnectEvents>(provider =>
+                provider.GetRequiredService<IExternalAuthHttpHelper>().CreateGoogleEvents());
 
             services.AddAuthentication()
                 .AddOpenIdConnect(ExternalAuthProviders.Google, options =>
@@ -101,7 +108,7 @@ public static class AuthServiceCollectionExtension
                     options.Scope.Clear();
                     options.Scope.Add("openid");
                     options.Scope.Add("email");
-                    options.Events = ExternalAuthHttpHelper.CreateGoogleEvents();
+                    options.EventsType = typeof(OpenIdConnectEvents);
                 });
         }
 
@@ -204,9 +211,11 @@ public static class AuthServiceCollectionExtension
                             .ToString(System.Globalization.CultureInfo.InvariantCulture);
                     }
 
-                    if (ExternalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(context.HttpContext.Request))
+                    var externalAuthHttpHelper = context.HttpContext.RequestServices.GetRequiredService<IExternalAuthHttpHelper>();
+
+                    if (externalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(context.HttpContext.Request))
                     {
-                        context.HttpContext.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+                        context.HttpContext.Response.Redirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
                         return;
                     }
 
