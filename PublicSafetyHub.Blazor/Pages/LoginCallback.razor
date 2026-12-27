@@ -41,6 +41,7 @@
                 return;
             }
 
+            Logger.LogError("Web login callback failed. Reason: {Reason}", hasAuthorizationError ? "authorization_error" : result.FailureReason);
             ToastService.ShowError(result.ErrorMessage);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)

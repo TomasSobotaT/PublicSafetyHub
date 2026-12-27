@@ -225,7 +225,9 @@ export function pushError(type, phase, reason) {
         return;
     }
 
-    const context = {};
+    const context = {
+        displayMode: window.matchMedia("(display-mode: standalone)").matches ? "standalone" : "browser"
+    };
 
     if (phase) {
         context.phase = phase;

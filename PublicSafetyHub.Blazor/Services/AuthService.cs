@@ -193,14 +193,15 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
             if (!IsMatchingAuthorization(pendingAuthorization, state))
             {
-                return new WebLoginCompletionResult(Localizer["Login_AttemptExpired"].Value);
+                var reason = pendingAuthorization is null ? "pending_missing" : "authorization_mismatch";
+                return new WebLoginCompletionResult(Localizer["Login_AttemptExpired"].Value, reason);
             }
 
             await jsRuntime.InvokeVoidAsync("sessionStorage.removeItem", PendingAuthorizationStorageKey);
 
             if (string.IsNullOrWhiteSpace(code))
             {
-                return new WebLoginCompletionResult(Localizer["Login_NotCompleted"].Value);
+                return new WebLoginCompletionResult(Localizer["Login_NotCompleted"].Value, "code_missing");
             }
 
             var tokenParameters = new Dictionary<string, string>
@@ -220,13 +221,16 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
             if (!response.IsSuccessStatusCode)
             {
                 var errorBody = await response.Content.ReadAsStringAsync();
-                return new WebLoginCompletionResult(ApiErrorHelper.GetMessage(errorBody, Localizer["Request_Failed"]));
+                return new WebLoginCompletionResult(ApiErrorHelper.GetMessage(errorBody, Localizer["Request_Failed"]),
+                    $"token_http_{(int)response.StatusCode}");
             }
 
             var token = await response.Content.ReadFromJsonAsync<TokenResponse>();
             var storedToken = StoreAccessToken(token, requestStartedAt);
 
-            return new WebLoginCompletionResult(storedToken is null ? Localizer["Login_SessionExpired"].Value : null);
+            return storedToken is null
+                ? new WebLoginCompletionResult(Localizer["Login_SessionExpired"].Value, "token_invalid")
+                : new WebLoginCompletionResult(null);
         }
         finally
         {

@@ -56,7 +56,7 @@ public static class DependencyInjectionExtension
             services.AddScoped<IToastService, ToastService>();
             services.AddScoped<ICookieConsentService, CookieConsentService>();
             services.AddScoped<IAnalyticsService, AnalyticsService>();
-            services.AddScoped<IDiagnosticService, DiagnosticService>();
+            services.AddSingleton<IDiagnosticService, DiagnosticService>();
             services.AddSingleton<ILoggerProvider, DiagnosticLoggerProvider>();
         }
 

@@ -12,4 +12,5 @@ builder.Services.AddDependencyInjectionRegistration(builder.HostEnvironment.Base
 var host = builder.Build();
 
 await host.InitializeLocalizationAsync();
+await host.InitializeCookieConsentAsync();
 await host.RunAsync();
