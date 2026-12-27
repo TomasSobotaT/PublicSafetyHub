@@ -20,7 +20,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
 
     private readonly Lock gate = new();
 
-    private readonly Dictionary<string, ExternalAuthTransaction> transactions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ExternalAuthTransaction> externalLoginTransactions = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, ExternalEmailConfirmation> emailConfirmations = new(StringComparer.Ordinal);
 
@@ -38,7 +38,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
             var now = DateTime.UtcNow;
             RemoveExpiredTransactionsLocked(now);
 
-            if (transactions.Count >= Capacity)
+            if (externalLoginTransactions.Count >= Capacity)
             {
                 return null;
             }
@@ -47,7 +47,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
             var flow = GenerateToken();
             var expiresAt = now.Add(Lifetime);
 
-            transactions.Add(transactionId, new ExternalAuthTransaction
+            externalLoginTransactions.Add(transactionId, new ExternalAuthTransaction
             {
                 TransactionId = transactionId,
                 Flow = flow,
@@ -150,8 +150,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
 
         lock (gate)
         {
-            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) ||
-                transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
             {
                 return false;
             }
@@ -189,7 +188,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
                 ExpiresAt = now.Add(EmailConfirmationLifetime)
             });
 
-            transactions.Remove(transactionId);
+            externalLoginTransactions.Remove(transactionId);
 
             return true;
         }
@@ -237,7 +236,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         {
             return TryGetValidTransactionLocked(transactionId, flow, out var transaction)
                 && transaction.Phase == ExternalAuthTransactionPhase.WaitingForRegistrationConsent
-                && transactions.Remove(transactionId);
+                && externalLoginTransactions.Remove(transactionId);
         }
     }
 
@@ -303,7 +302,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
                 return false;
             }
 
-            transactions.Remove(callback.TransactionId);
+            externalLoginTransactions.Remove(callback.TransactionId);
             originalRequest = new OpenIddictRequest();
 
             foreach (var parameter in transaction.Parameters)
@@ -327,7 +326,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
     {
         lock (gate)
         {
-            return TryGetValidTransactionLocked(transactionId, flow, out _) && transactions.Remove(transactionId);
+            return TryGetValidTransactionLocked(transactionId, flow, out _) && externalLoginTransactions.Remove(transactionId);
         }
     }
 
@@ -340,14 +339,14 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
             return false;
         }
 
-        if (!transactions.TryGetValue(transactionId, out var found) || !string.Equals(found.Flow, flow, StringComparison.Ordinal))
+        if (!externalLoginTransactions.TryGetValue(transactionId, out var found) || !string.Equals(found.Flow, flow, StringComparison.Ordinal))
         {
             return false;
         }
 
         if (found.Purpose != AuthTransactionPurpose.ExternalLogin || found.ExpiresAt <= DateTime.UtcNow)
         {
-            transactions.Remove(transactionId);
+            externalLoginTransactions.Remove(transactionId);
             return false;
         }
 
@@ -367,9 +366,9 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
 
     private void RemoveExpiredTransactionsLocked(DateTime now)
     {
-        foreach (var key in transactions.Where(entry => entry.Value.ExpiresAt <= now).Select(entry => entry.Key).ToArray())
+        foreach (var key in externalLoginTransactions.Where(entry => entry.Value.ExpiresAt <= now).Select(entry => entry.Key).ToArray())
         {
-            transactions.Remove(key);
+            externalLoginTransactions.Remove(key);
         }
     }
 

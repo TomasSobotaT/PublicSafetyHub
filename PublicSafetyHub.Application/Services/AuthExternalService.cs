@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using PublicSafetyHub.Application.ApplicationModels;
@@ -21,6 +22,7 @@ public class AuthExternalService(
     IUnitOfWork unitOfWork,
     IAuthTransactionService authTransactionService,
     IAuthExternalTransactionService externalAuthTransactionService,
+    IEmailService emailService,
     IStringLocalizer<AuthMessages> localizer) : IAuthExternalService
 {
     public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
@@ -148,6 +150,43 @@ public class AuthExternalService(
         };
     }
 
+    public async Task<ApplicationResult<string>> RequestExternalEmailConfirmationAsync(string transactionId, CompleteExternalRegistrationRequest request)
+    {
+        if (request is null || !externalAuthTransactionService.TryGetRegistration(transactionId, request.Flow, out var registration))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var email = request.Email?.Trim();
+
+        if (!IsValidRegistrationEmail(email))
+        {
+            return ResultHelper.Validation(localizer["Register_EmailInvalid"]);
+        }
+
+        var availabilityResult = await CheckExternalRegistrationAvailabilityAsync(registration, email);
+
+        if (!availabilityResult.IsSuccess)
+        {
+            return availabilityResult.Error;
+        }
+
+        if (!externalAuthTransactionService.TryCreateEmailConfirmation(transactionId, request.Flow, email, out var browserToken, out var confirmationCode))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var result = await emailService.SendExternalRegistrationConfirmationAsync(email, confirmationCode);
+
+        if (!result.IsSuccess)
+        {
+            externalAuthTransactionService.TryConsumeEmailConfirmation(browserToken, confirmationCode, out _);
+            return result.Error;
+        }
+
+        return browserToken;
+    }
+
     public async Task<ApplicationResult<CompleteExternalRegistrationResponse>> CompleteExternalRegistrationAsync(string transactionId, CompleteExternalRegistrationRequest request)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.Flow) || string.IsNullOrWhiteSpace(request.Email))
@@ -198,7 +237,7 @@ public class AuthExternalService(
         };
     }
 
-    private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
+    private async Task<ApplicationResult<NoValueResult>> CheckExternalRegistrationAvailabilityAsync(ExternalRegistrationInfo registration, string email)
     {
         var normalizedEmail = userManager.NormalizeEmail(email);
         var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
@@ -213,6 +252,19 @@ public class AuthExternalService(
         if (externalLoginExists)
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        return NoValueResult.Value;
+    }
+
+    private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
+    {
+        // Od odeslání odkazu mohla adresu nebo externí identitu obsadit jiná registrace.
+        var availability = await CheckExternalRegistrationAvailabilityAsync(registration, email);
+
+        if (!availability.IsSuccess)
+        {
+            return availability.Error;
         }
 
         var user = new UserEntity
@@ -246,6 +298,16 @@ public class AuthExternalService(
         await unitOfWork.CommitTransactionAsync();
 
         return user;
+    }
+
+    private static bool IsValidRegistrationEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 256)
+        {
+            return false;
+        }
+
+        return MailAddress.TryCreate(email, out var address) && address.Address == email;
     }
 
     private static bool IsTrustedExternalEmail(ExternalRegistrationInfo registration, string submittedEmail)

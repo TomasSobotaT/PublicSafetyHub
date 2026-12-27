@@ -42,6 +42,7 @@ public sealed class AuthExternalServiceTests
             unitOfWorkMock.Object,
             authTransactionServiceMock.Object,
             authExternalTransactionServiceMock.Object,
+            Mock.Of<IEmailService>(),
             TestLocalizer.Create<AuthMessages>());
     }
 
