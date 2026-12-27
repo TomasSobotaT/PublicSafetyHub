@@ -301,12 +301,12 @@ Vypršení webové relace ani odhlášení z PublicSafetyHub nemaže uloženou v
 
 ### Příprava společného kódu
 
-Společný postup je implementovaný pro Google. Názvy schématu a klíče v uložených vazbách zůstávají stejné. Facebook, Microsoft ani GitHub zatím přihlášení neposkytují.
+Přihlášení zatím podporuje jen Google. Přípravu dalších služeb dělíme na malé samostatné změny.
 
-- [x] **Výběr poskytovatele v Hostu.** [ExternalAuthHttpHelper](../PublicSafetyHub.Host/Auth/ExternalAuthHttpHelper.cs) přijme jen schéma ze seznamu [ExternalLoginProvider](../PublicSafetyHub.Application/Services/ExternalLoginProvider.cs), které Host skutečně zaregistroval. Neznámou nebo vypnutou službu odmítne před spotřebováním transakce. [AuthController](../PublicSafetyHub.Host/Controllers/AuthController.cs) předává do `Challenge` název ze seznamu.
-- [x] **Návrat od poskytovatele.** `CreateProviderEvents<TEvents>` kontroluje shodu schématu handleru, chráněných vlastností pokusu a uložené transakce před vystavením dočasné cookie. Při callbacku i `resume` Host znovu ověří cookie, `flow` a poskytovatele. `ExternalLoginProvider.ReadCallback` načte identitu podle zvoleného schématu. Chybějící klíč přihlášení zastaví.
-- [x] **Pravidla pro e-mail v Application.** Google používá `sub`, `email`, `email_verified` a `hd`. Pro nové schéma doplnit do `ExternalLoginProvider` název a mapování `ReadIdentity`. Bez výslovného pravidla `TrustEmail` se nová adresa automaticky nepotvrdí. [AuthExternalService](../PublicSafetyHub.Application/Services/AuthExternalService.cs) nejprve hledá existující vazbu.
-- [x] **Tlačítka v Blazoru.** [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor) vykresluje tlačítka podle `ExternalProviders`. Každá položka určuje schéma, ikonu a klíče překladů tlačítka a vysvětlení. Při kliknutí se zablokuje celý formulář a průběh se ukazuje jen u vybrané služby. [Klientská AuthService](../PublicSafetyHub.Blazor/Services/AuthService.cs) odesílá stejný formulář pro všechny poskytovatele.
+- [x] **Dostupnost služby při zahájení přihlášení.** [AuthController](../PublicSafetyHub.Host/Controllers/AuthController.cs) předává do [ExternalAuthHttpHelper](../PublicSafetyHub.Host/Auth/ExternalAuthHttpHelper.cs) službu `IAuthenticationSchemeProvider`. Helper povolí pouze Google a ověří, že Host schéma zaregistroval. Neznámou nebo vypnutou službu odmítne před spotřebováním transakce.
+- [ ] **Návrat od poskytovatele.** Zobecnit kontrolu schématu a čtení identity v callbacku při zachování vazby na původní pokus.
+- [ ] **Pravidla pro e-mail.** V [AuthExternalService](../PublicSafetyHub.Application/Services/AuthExternalService.cs) oddělit pravidla Googlu od společného zakládání účtu. Novým službám automaticky nedůvěřovat.
+- [ ] **Tlačítka v Blazoru.** V [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor) předávat obsluze kliknutí název poskytovatele. Klientská služba ho už přijímá.
 
 **Kontrola před rozšířením.** Stávající uživatel Googlu se po změně vrátí ke stejnému místnímu ID. Nový ověřený Gmail projde bez SMTP. Cizí schránka se automaticky nepotvrdí. Neshoda schématu, cookie nebo pokusu přihlášení zastaví. Přihlášení heslem funguje i při vypnutých externích službách.
 

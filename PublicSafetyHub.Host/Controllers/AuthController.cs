@@ -10,7 +10,6 @@ using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
-using PublicSafetyHub.Core.Configurations;
 using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Models.Web;
 using PublicSafetyHub.Host.Auth;
@@ -34,7 +33,7 @@ public class AuthController(
     IAuthRegistrationService registrationService,
     ITokenService tokenService,
     IAuthOptions authOptions,
-    IGoogleAuthOptions googleAuthOptions,
+    IAuthenticationSchemeProvider authenticationSchemes,
     IWebSessionService webSessionService,
     IStringLocalizer<AuthMessages> localizer) : ControllerBase
 {
@@ -77,7 +76,7 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> StartExternalLoginAsync()
     {
-        var startRequest = await ExternalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request, authOptions.Issuer, googleAuthOptions, localizer);
+        var startRequest = await ExternalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request, authOptions.Issuer, authenticationSchemes, localizer);
 
         if (!startRequest.IsSuccess)
         {

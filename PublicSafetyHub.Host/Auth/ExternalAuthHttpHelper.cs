@@ -29,7 +29,11 @@ internal static class ExternalAuthHttpHelper
             && (request.Headers["Sec-Fetch-Mode"] == "navigate" || request.GetTypedHeaders().Accept?.Any(value => value.MediaType == "text/html") == true);
     }
 
-    public static async Task<ApplicationResult<(string TransactionId, string Provider)>> ValidateAndReadStartRequestAsync(HttpRequest request, string issuer, IGoogleAuthOptions googleAuthOptions, IStringLocalizer<AuthMessages> localizer)
+    public static async Task<ApplicationResult<(string TransactionId, string Provider)>> ValidateAndReadStartRequestAsync(
+        HttpRequest request,
+        string issuer,
+        IAuthenticationSchemeProvider authenticationSchemeProvider,
+        IStringLocalizer<AuthMessages> localizer)
     {
         SetNoReferrerPolicy(request.HttpContext);
 
@@ -62,12 +66,16 @@ internal static class ExternalAuthHttpHelper
         var transactionId = form[ExternalAuthConstants.TransactionIdProperty].ToString();
         var provider = form[ExternalAuthConstants.ProviderProperty].ToString();
 
-        if (provider != ExternalAuthProviders.Google || !IsGoogleConfigured(googleAuthOptions))
+        var scheme = provider == ExternalAuthProviders.Google
+            ? await authenticationSchemeProvider.GetSchemeAsync(ExternalAuthProviders.Google)
+            : null;
+
+        if (scheme is null)
         {
             return ResultHelper.Validation(localizer["Login_ExternalUnavailable"]);
         }
 
-        return (transactionId, provider);
+        return (transactionId, Provider: scheme.Name);
     }
 
     public static AuthenticationProperties CreateChallengeProperties(ExternalAuthTransactionTicket ticket, string provider)
