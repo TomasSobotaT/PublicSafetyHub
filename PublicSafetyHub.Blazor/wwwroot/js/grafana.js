@@ -1,9 +1,3 @@
-const sdkVersion = "2.12.1";
-const integrity = {
-    "faro-web-sdk": "sha384-l6Jzfv+lACs+s0S3b/ZzFKwCcMSqlSIAZHSVmK7zGeHg62sjKQgKJFnTYmkqLNBr",
-    "faro-web-tracing": "sha384-GYXsSpSw1wyk0NGU1Sr3ueuCEPoOJRkS9l2BMVi8U57POeJm+PgV9e8pFRufOoBs"
-};
-
 let allowed = false;
 let loading;
 let faro;
@@ -12,9 +6,7 @@ let httpInstruments;
 function loadScript(name) {
     return new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = `https://unpkg.com/@grafana/${name}@${sdkVersion}/dist/bundle/${name}.iife.js`;
-        script.integrity = integrity[name];
-        script.crossOrigin = "anonymous";
+        script.src = `https://unpkg.com/@grafana/${name}@2/dist/bundle/${name}.iife.js`;
         script.referrerPolicy = "no-referrer";
         script.onload = () => resolve();
         script.onerror = () => {
@@ -122,6 +114,10 @@ export function start(options) {
         allowed = true;
         faro?.unpause();
         httpInstruments?.forEach(instrument => instrument.enable());
+    }
+
+    if (faro && (!options.tracingEnabled || httpInstruments)) {
+        return;
     }
 
     loading ??= initialize(options)
