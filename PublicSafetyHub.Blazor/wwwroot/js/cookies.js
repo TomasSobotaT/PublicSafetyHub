@@ -1,11 +1,7 @@
 const storageKey = "psh.cookie-consent";
 
 export function readConsent() {
-    try {
-        return localStorage.getItem(storageKey);
-    } catch {
-        return null;
-    }
+    return localStorage.getItem(storageKey);
 }
 
 export function writeConsent(value) {
@@ -18,23 +14,54 @@ export function writeConsent(value) {
 }
 
 export function subscribeStorage(dotNetRef) {
+    let expiryTimer;
+    const refresh = () => dotNetRef.invokeMethodAsync("HandleStorageChangedAsync", false);
+    const setExpiry = (expiresAt) => {
+
+        clearTimeout(expiryTimer);
+
+        if (expiresAt == null) {
+            return;
+        }
+
+        const remaining = expiresAt - Date.now();
+
+        if (remaining <= 0) {
+            expiryTimer = setTimeout(refresh, 0);
+            return;
+        }
+
+        expiryTimer = setTimeout(() => setExpiry(expiresAt), Math.min(remaining, 2147483647));
+    };
+
     const onStorage = (event) => {
-        if (event.storageArea !== localStorage) {
-            return;
+        if ((event.key === storageKey || event.key === null) && event.storageArea === localStorage) {
+            dotNetRef.invokeMethodAsync("HandleStorageChangedAsync", true);
         }
+    };
 
-        if (event.key !== storageKey && event.key !== null) {
-            return;
+    const onVisible = () => {
+        if (document.visibilityState === "visible") {
+            refresh();
         }
-
-        dotNetRef.invokeMethodAsync("HandleStorageChangedAsync", event.newValue);
+    };
+    const onPageShow = (event) => {
+        if (event.persisted) {
+            refresh();
+        }
     };
 
     window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pageshow", onPageShow);
 
     return {
+        setExpiry,
         dispose() {
+            clearTimeout(expiryTimer);
             window.removeEventListener("storage", onStorage);
+            document.removeEventListener("visibilitychange", onVisible);
+            window.removeEventListener("pageshow", onPageShow);
         }
     };
 }

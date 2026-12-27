@@ -25,6 +25,7 @@
         <details class="cookie-legal">
             <summary>@Localizer["Privacy_Summary"]</summary>
             <p>@Localizer["Privacy_Text"]</p>
+            <p>@Localizer["Privacy_Diagnostics"]</p>
         </details>
 
         @if (CookieConsentService.StorageUnavailable)
@@ -52,7 +53,19 @@
                     </div>
                     <input id="cookie-analytics-checkbox"
                            type="checkbox"
+                           disabled="@isSaving"
                            @bind="analyticsEnabled" />
+                </label>
+
+                <label class="cookie-choice cookie-choice-interactive" for="cookie-diagnostics-checkbox">
+                    <span class="cookie-choice-text">
+                        <strong>@Localizer["Diagnostics_Title"]</strong>
+                        <small>@Localizer["Diagnostics_Description"]</small>
+                    </span>
+                    <input id="cookie-diagnostics-checkbox"
+                           type="checkbox"
+                           disabled="@isSaving"
+                           @bind="diagnosticsEnabled" />
                 </label>
             </div>
         }
@@ -89,6 +102,7 @@
     private ElementReference bannerElement;
     private ElementReference settingsButton;
     private bool analyticsEnabled;
+    private bool diagnosticsEnabled;
     private bool isSaving;
     private bool wasBannerOpen;
     private bool shouldFocusSettings;
@@ -99,7 +113,7 @@
     protected override void OnInitialized()
     {
         CookieConsentService.Changed += OnConsentChanged;
-        analyticsEnabled = CookieConsentService.Status == CookieConsentStatus.Granted;
+        LoadPreferences();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -140,18 +154,24 @@
     {
         if (CookieConsentService.IsBannerOpen && !wasBannerOpen)
         {
-            analyticsEnabled = CookieConsentService.Status == CookieConsentStatus.Granted;
+            LoadPreferences();
             shouldFocusSettings = CookieConsentService.OpenedFromFooter;
         }
 
         _ = InvokeAsync(StateHasChanged);
     }
 
+    private void LoadPreferences()
+    {
+        analyticsEnabled = CookieConsentService.AnalyticsStatus == CookieConsentStatus.Granted;
+        diagnosticsEnabled = CookieConsentService.DiagnosticsStatus == CookieConsentStatus.Granted;
+    }
+
     private void ToggleSettings()
     {
         if (!CookieConsentService.IsSettingsExpanded)
         {
-            analyticsEnabled = CookieConsentService.Status == CookieConsentStatus.Granted;
+            LoadPreferences();
         }
 
         CookieConsentService.ToggleSettingsExpanded();
@@ -188,7 +208,7 @@
         {
             if (CookieConsentService.IsSettingsExpanded)
             {
-                await CookieConsentService.SavePreferencesAsync(analyticsEnabled);
+                await CookieConsentService.SavePreferencesAsync(analyticsEnabled, diagnosticsEnabled);
             }
             else
             {

@@ -19,10 +19,11 @@ window.publicSafetyHubAuth = {
     }
 };
 
-// Skutečná šířka adresy závisí na písmu i na jednotlivých znacích.
 function fitAccountEmail() {
     const email = document.querySelector("#account-menu-panel:popover-open .account-email");
-    if (!email) return;
+    if (!email) {
+        return;
+    }
 
     email.style.removeProperty("--email-size");
     const available = email.clientWidth;

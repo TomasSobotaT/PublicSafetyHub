@@ -8,6 +8,7 @@
 @using PublicSafetyHub.Models.Articles
 @inject IArticlesService ArticlesService
 @inject IToastService ToastService
+@inject ILogger<Home> Logger
 
 <PageTitle>@Localizer[currentCategory.TitleKey]</PageTitle>
 
@@ -147,6 +148,7 @@
         }
         catch (HttpRequestException exception) when (exception.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.TooManyRequests)
         {
+            Logger.LogError(exception, "Loading articles returned HTTP {StatusCode}.", (int?)exception.StatusCode);
             if (requestRevision == filterRevision)
             {
                 loadFailed = true;
@@ -155,6 +157,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Loading articles failed.");
             if (requestRevision == filterRevision)
             {
                 loadFailed = true;

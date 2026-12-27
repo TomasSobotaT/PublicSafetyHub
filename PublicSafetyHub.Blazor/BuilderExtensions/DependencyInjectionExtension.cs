@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using PublicSafetyHub.Blazor.Configurations;
 using PublicSafetyHub.Blazor.Handlers;
+using PublicSafetyHub.Blazor.Logging;
 using PublicSafetyHub.Blazor.Services;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 
@@ -26,6 +27,10 @@ public static class DependencyInjectionExtension
             var analyticsOptions = new AnalyticsOptions();
             configuration.GetSection(nameof(AnalyticsOptions)).Bind(analyticsOptions);
             services.AddSingleton<IAnalyticsOptions>(analyticsOptions);
+
+            var diagnosticOptions = new DiagnosticOptions();
+            configuration.GetSection(nameof(DiagnosticOptions)).Bind(diagnosticOptions);
+            services.AddSingleton<IDiagnosticOptions>(diagnosticOptions);
         }
 
         private void AddHttpClients(string baseAddress)
@@ -51,6 +56,8 @@ public static class DependencyInjectionExtension
             services.AddScoped<IToastService, ToastService>();
             services.AddScoped<ICookieConsentService, CookieConsentService>();
             services.AddScoped<IAnalyticsService, AnalyticsService>();
+            services.AddScoped<IDiagnosticService, DiagnosticService>();
+            services.AddSingleton<ILoggerProvider, DiagnosticLoggerProvider>();
         }
 
         private void AddAuthRegistration()

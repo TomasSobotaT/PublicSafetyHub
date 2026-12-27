@@ -8,6 +8,7 @@
 @inject IToastService ToastService
 @inject ILanguageService LanguageService
 @inject IJSRuntime JsRuntime
+@inject ILogger<AccountMenu> Logger
 
 <div class="account-menu">
     <button class="account-toggle" type="button" aria-label="@Localizer["Account_Menu"].Value" popovertarget="account-menu-panel">
@@ -104,6 +105,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Logout failed.");
             ToastService.ShowError(Localizer["Account_LogoutFailed"]);
         }
         finally
