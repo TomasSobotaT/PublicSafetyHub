@@ -304,7 +304,7 @@ Vypršení webové relace ani odhlášení z PublicSafetyHub nemaže uloženou v
 Přihlášení zatím podporuje jen Google. Přípravu dalších služeb dělíme na malé samostatné změny.
 
 - [x] **Dostupnost služby při zahájení přihlášení.** [AuthController](../PublicSafetyHub.Host/Controllers/AuthController.cs) předává do [ExternalAuthHttpHelper](../PublicSafetyHub.Host/Auth/ExternalAuthHttpHelper.cs) službu `IAuthenticationSchemeProvider`. Helper povolí pouze Google a ověří, že Host schéma zaregistroval. Neznámou nebo vypnutou službu odmítne před spotřebováním transakce.
-- [ ] **Návrat od poskytovatele.** Zobecnit kontrolu schématu a čtení identity v callbacku při zachování vazby na původní pokus.
+- [x] **Návrat od poskytovatele.** Host porovná schéma handleru s poskytovatelem z chráněných údajů pokusu. V callbacku ověří shodu `flow` s cookie a podle poskytovatele vybere způsob čtení identity. Zatím podporuje jen `ReadGoogleIdentity`. Neznámého poskytovatele nebo chybějící klíč odmítne.
 - [ ] **Pravidla pro e-mail.** V [AuthExternalService](../PublicSafetyHub.Application/Services/AuthExternalService.cs) oddělit pravidla Googlu od společného zakládání účtu. Novým službám automaticky nedůvěřovat.
 - [ ] **Tlačítka v Blazoru.** V [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor) předávat obsluze kliknutí název poskytovatele. Klientská služba ho už přijímá.
 

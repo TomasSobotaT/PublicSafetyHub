@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
@@ -103,25 +104,55 @@ internal static class ExternalAuthHttpHelper
 
         var authResult = await context.AuthenticateAsync(IdentityConstants.ExternalScheme);
 
-        if (!TryGetMatchingExternalTransactionId(authResult, flow, out var transactionId))
+        if (!TryReadMatchingAttempt(authResult, flow, out var transactionId, out var provider))
         {
             return null;
         }
 
-        var principal = authResult.Principal;
-        var providerKey = principal.FindFirst("sub")?.Value;
+        var callback = provider switch
+        {
+            ExternalAuthProviders.Google => ReadGoogleIdentity(authResult.Principal),
+            _ => null
+        };
 
-        if (string.IsNullOrWhiteSpace(providerKey))
+        if (string.IsNullOrWhiteSpace(callback?.ProviderKey))
         {
             return null;
         }
 
+        callback.TransactionId = transactionId;
+        callback.Flow = flow;
+        callback.Provider = provider;
+
+        return callback;
+    }
+
+    private static bool TryReadMatchingAttempt(AuthenticateResult authResult, string flow, out string transactionId, out string provider)
+    {
+        transactionId = null;
+        provider = null;
+
+        if (!authResult.Succeeded || authResult.Principal is null)
+        {
+            return false;
+        }
+
+        if (!TryReadAttempt(authResult.Properties, out var cookieTransactionId, out var cookieFlow, out var cookieProvider) || cookieFlow != flow)
+        {
+            return false;
+        }
+
+        transactionId = cookieTransactionId;
+        provider = cookieProvider;
+
+        return true;
+    }
+
+    private static ExternalCallbackData ReadGoogleIdentity(ClaimsPrincipal principal)
+    {
         return new ExternalCallbackData
         {
-            TransactionId = transactionId,
-            Flow = flow,
-            Provider = ExternalAuthProviders.Google,
-            ProviderKey = providerKey,
+            ProviderKey = principal.FindFirst("sub")?.Value,
             Email = principal.FindFirst("email")?.Value,
             EmailVerified = bool.TryParse(principal.FindFirst("email_verified")?.Value, out var verified) && verified,
             HostedDomain = principal.FindFirst("hd")?.Value
@@ -147,27 +178,15 @@ internal static class ExternalAuthHttpHelper
         return callback.TransactionId;
     }
 
-    private static bool TryGetMatchingExternalTransactionId(AuthenticateResult authResult, string flow, out string transactionId)
-    {
-        transactionId = null;
-
-        if (!authResult.Succeeded || authResult.Principal is null || !TryReadAttempt(authResult.Properties, out var cookieTransactionId, out var cookieFlow) || cookieFlow != flow)
-        {
-            return false;
-        }
-
-        transactionId = cookieTransactionId;
-        return true;
-    }
-
-    private static bool TryReadAttempt(AuthenticationProperties properties, out string transactionId, out string flow)
+    private static bool TryReadAttempt(AuthenticationProperties properties, out string transactionId, out string flow, out string provider)
     {
         transactionId = null;
         flow = null;
+        provider = null;
 
         return properties is not null
-            && properties.Items.TryGetValue(ExternalAuthConstants.ProviderProperty, out var provider)
-            && provider == ExternalAuthProviders.Google
+            && properties.Items.TryGetValue(ExternalAuthConstants.ProviderProperty, out provider)
+            && !string.IsNullOrWhiteSpace(provider)
             && properties.Items.TryGetValue(ExternalAuthConstants.TransactionIdProperty, out transactionId)
             && !string.IsNullOrWhiteSpace(transactionId)
             && properties.Items.TryGetValue(ExternalAuthConstants.FlowProperty, out flow)
@@ -180,10 +199,10 @@ internal static class ExternalAuthHttpHelper
         {
             OnTicketReceived = context =>
             {
-                if (context.Scheme.Name != ExternalAuthProviders.Google ||
-                    !TryReadAttempt(context.Properties, out _, out _))
+                // Před uložením cookie ověříme, že odpověděla služba vybraná na začátku přihlášení.
+                if (!TryReadAttempt(context.Properties, out _, out _, out var provider) || context.Scheme.Name != provider)
                 {
-                    HandleProviderFailure(context.HttpContext, context.Properties, ExternalAuthConstants.FailedError);
+                    HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
                     context.HandleResponse();
                 }
 
@@ -191,13 +210,13 @@ internal static class ExternalAuthHttpHelper
             },
             OnAccessDenied = context =>
             {
-                HandleProviderFailure(context.HttpContext, context.Properties, ExternalAuthConstants.CancelledError);
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.CancelledError);
                 context.HandleResponse();
                 return Task.CompletedTask;
             },
             OnRemoteFailure = context =>
             {
-                HandleProviderFailure(context.HttpContext, context.Properties, ExternalAuthConstants.FailedError);
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
                 context.HandleResponse();
                 return Task.CompletedTask;
             }
@@ -214,12 +233,12 @@ internal static class ExternalAuthHttpHelper
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
     }
 
-    private static void HandleProviderFailure(HttpContext context, AuthenticationProperties properties, string errorCode)
+    private static void HandleProviderFailure(HttpContext context, AuthenticationProperties properties, string scheme, string errorCode)
     {
         context.Response.Headers.CacheControl = "no-store";
         SetNoReferrerPolicy(context);
 
-        if (TryReadAttempt(properties, out var transactionId, out var flow))
+        if (TryReadAttempt(properties, out var transactionId, out var flow, out var provider) && scheme == provider)
         {
             var transactions = context.RequestServices.GetRequiredService<IAuthExternalTransactionService>();
             transactions.TryRemoveTransaction(transactionId, flow);
