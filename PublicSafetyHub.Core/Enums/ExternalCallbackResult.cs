@@ -6,5 +6,6 @@ public enum ExternalCallbackResult
     RegistrationRequired = 2,
     UnavailableAccount = 3,
     EmailConfirmationRequired = 4,
-    InvalidTransaction = 5
+    InvalidTransaction = 5,
+    InvalidCallback = 6
 }

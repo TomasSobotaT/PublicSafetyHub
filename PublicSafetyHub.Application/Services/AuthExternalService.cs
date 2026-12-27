@@ -57,6 +57,11 @@ public class AuthExternalService(
 
     public async Task<ExternalCallbackResult> HandleExternalCallbackAsync(ExternalCallbackData callback)
     {
+        if (callback is null)
+        {
+            return ExternalCallbackResult.InvalidCallback;
+        }
+
         var user = await userRepository.GetUserByExternalLoginAsync(callback.Provider, callback.ProviderKey);
 
         if (user is not null)

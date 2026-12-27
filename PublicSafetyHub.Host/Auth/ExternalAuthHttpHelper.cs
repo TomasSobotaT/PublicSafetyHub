@@ -17,7 +17,8 @@ internal sealed class ExternalAuthHttpHelper(
     IAuthenticationSchemeProvider authenticationSchemeProvider,
     IAuthExternalTransactionService externalAuthTransactionService,
     IAuthOptions authOptions,
-    IStringLocalizer<AuthMessages> localizer) : IExternalAuthHttpHelper
+    IStringLocalizer<AuthMessages> localizer)
+    : IExternalAuthHttpHelper
 {
     private static readonly string[] ExpectedStartFields = [ExternalAuthConstants.TransactionIdProperty, ExternalAuthConstants.ProviderProperty];
 
@@ -86,6 +87,12 @@ internal sealed class ExternalAuthHttpHelper(
         properties.Items[ExternalAuthConstants.FlowProperty] = ticket.Flow;
 
         return properties;
+    }
+
+    public Task<ExternalCallbackData> ReadCallbackFromQueryAsync(HttpContext context, string flow)
+    {
+        var singleFlow = context.Request.Query[ExternalAuthConstants.FlowProperty].Count == 1 ? flow : null;
+        return ReadAndValidateCallbackAsync(context, singleFlow);
     }
 
     public async Task<ExternalCallbackData> ReadAndValidateCallbackAsync(HttpContext context, string flow)

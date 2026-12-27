@@ -10,7 +10,6 @@ using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
-using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Models.Web;
 using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Host.Extensions;
@@ -101,35 +100,9 @@ public class AuthController(
     [ProducesResponseType(StatusCodes.Status302Found)]
     public async Task<IActionResult> CompleteExternalCallbackAsync([FromQuery] string flow)
     {
-        var callback = await externalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
-
-        if (callback is null || Request.Query["flow"].Count != 1)
-        {
-            return LocalRedirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
-        }
-
-        var callbackResult = await externalAuthService.HandleExternalCallbackAsync(callback);
-
-        if (callbackResult == ExternalCallbackResult.ReadyToAuthorize)
-        {
-            return LocalRedirect(AccountUrl.BuildResumeUrl(callback.Flow));
-        }
-
-        if (callbackResult == ExternalCallbackResult.RegistrationRequired)
-        {
-            return LocalRedirect($"{AccountUrl.ExternalRegister}?flow={callback.Flow}");
-        }
-
-        if (callbackResult != ExternalCallbackResult.InvalidTransaction)
-        {
-            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        }
-
-        var errorCode = callbackResult == ExternalCallbackResult.InvalidTransaction
-            ? ExternalAuthConstants.ExpiredError
-            : ExternalAuthConstants.FailedError;
-
-        return LocalRedirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(errorCode));
+        var callback = await externalAuthHttpHelper.ReadCallbackFromQueryAsync(HttpContext, flow);
+        var result = await externalAuthService.HandleExternalCallbackAsync(callback);
+        return await result.ToLocalRedirectResultAsync(HttpContext, callback?.Flow, externalAuthHttpHelper);
     }
 
     [AllowAnonymous]

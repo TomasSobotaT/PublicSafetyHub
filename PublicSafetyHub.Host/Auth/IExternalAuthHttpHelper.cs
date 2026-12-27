@@ -13,6 +13,8 @@ public interface IExternalAuthHttpHelper
 
     AuthenticationProperties CreateChallengeProperties(ExternalAuthTransactionTicket ticket, string provider);
 
+    Task<ExternalCallbackData> ReadCallbackFromQueryAsync(HttpContext context, string flow);
+
     Task<ExternalCallbackData> ReadAndValidateCallbackAsync(HttpContext context, string flow);
 
     Task<ApplicationResult<string>> ReadTrustedExternalTransactionIdAsync(HttpContext context, string flow);
