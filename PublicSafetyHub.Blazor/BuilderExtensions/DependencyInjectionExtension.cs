@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components.Authorization;
 using PublicSafetyHub.Blazor.Configurations;
 using PublicSafetyHub.Blazor.Handlers;
+using PublicSafetyHub.Blazor.Logging;
 using PublicSafetyHub.Blazor.Services;
 using PublicSafetyHub.Blazor.Services.Interfaces;
 
@@ -56,6 +57,7 @@ public static class DependencyInjectionExtension
             services.AddScoped<ICookieConsentService, CookieConsentService>();
             services.AddScoped<IAnalyticsService, AnalyticsService>();
             services.AddScoped<IDiagnosticService, DiagnosticService>();
+            services.AddSingleton<ILoggerProvider, DiagnosticLoggerProvider>();
         }
 
         private void AddAuthRegistration()

@@ -111,6 +111,8 @@ function sendItem(entry) {
         faro.api.pushEvent(entry.name, entry.attributes);
     } else if (entry.kind === "error") {
         faro.api.pushError(entry.error, { type: entry.type, context: entry.context });
+    } else if (entry.kind === "log") {
+        faro.api.pushLog([entry.message], { level: entry.level, context: entry.attributes });
     }
 }
 
@@ -157,7 +159,10 @@ async function initialize(options) {
         app: options.app,
         sessionTracking: { enabled: false },
         batching: { enabled: false },
-        instrumentations: [new sdk.WebVitalsInstrumentation()],
+        instrumentations: [
+            new sdk.ErrorsInstrumentation(),
+            new sdk.WebVitalsInstrumentation()
+        ],
         beforeSend
     });
 
@@ -229,6 +234,14 @@ export function pushError(type, phase, reason) {
     error.name = type;
 
     enqueue({ kind: "error", type, error, context });
+}
+
+export function pushLog(level, message, attributes) {
+    if (!allowed || !message) {
+        return;
+    }
+
+    enqueue({ kind: "log", level: level ?? "info", message, attributes: attributes ?? {} });
 }
 
 export function stop() {

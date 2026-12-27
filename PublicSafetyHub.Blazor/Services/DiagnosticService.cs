@@ -73,6 +73,23 @@ public sealed class DiagnosticService(IJSRuntime jsRuntime, IDiagnosticOptions o
         }
     }
 
+    public async Task PushLogAsync(string level, string message, IReadOnlyDictionary<string, string> attributes = null)
+    {
+        if (!consentGranted || string.IsNullOrWhiteSpace(message))
+        {
+            return;
+        }
+
+        try
+        {
+            module = await GetModuleAsync();
+            await module.InvokeVoidAsync("pushLog", level, message, attributes);
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException or OperationCanceledException)
+        {
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (module is not null)
