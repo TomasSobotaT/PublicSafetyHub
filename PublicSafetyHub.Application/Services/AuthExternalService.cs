@@ -96,7 +96,7 @@ public class AuthExternalService(
             HostedDomain = callback.HostedDomain
         };
 
-        if (IsTrustedGoogleEmail(registration, callback.Email))
+        if (IsTrustedExternalEmail(registration, callback.Email))
         {
             var accountCreationStarted = externalAuthTransactionService.TryBeginAccountCreation(
                 callback.TransactionId, callback.Flow, callback.Provider, ExternalAuthTransactionPhase.WaitingForProvider);
@@ -139,7 +139,7 @@ public class AuthExternalService(
         {
             Provider = registration.Provider,
             Email = registration.Email,
-            EmailVerificationRequired = !IsTrustedGoogleEmail(registration, registration.Email)
+            EmailVerificationRequired = !IsTrustedExternalEmail(registration, registration.Email)
         };
     }
 
@@ -157,7 +157,7 @@ public class AuthExternalService(
 
         var trimmedEmail = request.Email.Trim();
 
-        if (!IsTrustedGoogleEmail(registration, trimmedEmail))
+        if (!IsTrustedExternalEmail(registration, trimmedEmail))
         {
             return ResultHelper.Validation(localizer["Login_ConfirmationRequired"]);
         }
@@ -243,24 +243,28 @@ public class AuthExternalService(
         return user;
     }
 
-    private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
+    private static bool IsTrustedExternalEmail(ExternalRegistrationInfo registration, string submittedEmail)
     {
-        if (registration is null || registration.Provider != ExternalAuthProviders.Google)
-        {
-            return false;
-        }
-
-        if (!registration.EmailVerified)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(registration.Email) || string.IsNullOrWhiteSpace(submittedEmail))
+        if (string.IsNullOrWhiteSpace(registration?.Email) || string.IsNullOrWhiteSpace(submittedEmail))
         {
             return false;
         }
 
         if (!string.Equals(registration.Email.Trim(), submittedEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return registration.Provider switch
+        {
+            ExternalAuthProviders.Google => IsTrustedGoogleEmail(registration),
+            _ => false
+        };
+    }
+
+    private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration)
+    {
+        if (!registration.EmailVerified)
         {
             return false;
         }

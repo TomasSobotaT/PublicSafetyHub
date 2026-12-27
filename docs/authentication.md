@@ -305,7 +305,7 @@ Přihlášení zatím podporuje jen Google. Přípravu dalších služeb dělím
 
 - [x] **Dostupnost služby při zahájení přihlášení.** [AuthController](../PublicSafetyHub.Host/Controllers/AuthController.cs) předává do [ExternalAuthHttpHelper](../PublicSafetyHub.Host/Auth/ExternalAuthHttpHelper.cs) službu `IAuthenticationSchemeProvider`. Helper povolí pouze Google a ověří, že Host schéma zaregistroval. Neznámou nebo vypnutou službu odmítne před spotřebováním transakce.
 - [x] **Návrat od poskytovatele.** Host porovná schéma handleru s poskytovatelem z chráněných údajů pokusu. V callbacku ověří shodu `flow` s cookie a podle poskytovatele vybere způsob čtení identity. Zatím podporuje jen `ReadGoogleIdentity`. Neznámého poskytovatele nebo chybějící klíč odmítne.
-- [ ] **Pravidla pro e-mail.** V [AuthExternalService](../PublicSafetyHub.Application/Services/AuthExternalService.cs) oddělit pravidla Googlu od společného zakládání účtu. Novým službám automaticky nedůvěřovat.
+- [x] **Pravidla pro e-mail.** V [AuthExternalService](../PublicSafetyHub.Application/Services/AuthExternalService.cs) kontroluje `IsTrustedExternalEmail` shodu adresy s údajem od poskytovatele. `IsTrustedGoogleEmail` posuzuje ověřené adresy Gmailu a Workspace. Bez výslovného pravidla pro danou službu se adresa automaticky nepotvrdí.
 - [ ] **Tlačítka v Blazoru.** V [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor) předávat obsluze kliknutí název poskytovatele. Klientská služba ho už přijímá.
 
 **Kontrola před rozšířením.** Stávající uživatel Googlu se po změně vrátí ke stejnému místnímu ID. Nový ověřený Gmail projde bez SMTP. Cizí schránka se automaticky nepotvrdí. Neshoda schématu, cookie nebo pokusu přihlášení zastaví. Přihlášení heslem funguje i při vypnutých externích službách.
