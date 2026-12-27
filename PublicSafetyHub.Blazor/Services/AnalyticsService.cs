@@ -4,7 +4,7 @@ using PublicSafetyHub.Blazor.Services.Interfaces;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public class AnalyticsService(IJSRuntime jsRuntime, IAnalyticsOptions options) : IAnalyticsService
+public class AnalyticsService(IJSRuntime jsRuntime, IAnalyticsOptions options, ILogger<AnalyticsService> logger) : IAnalyticsService
 {
     private IJSObjectReference module;
 
@@ -26,6 +26,7 @@ public class AnalyticsService(IJSRuntime jsRuntime, IAnalyticsOptions options) :
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
+            logger.LogError(exception, "Starting analytics failed.");
             isStarted = false;
         }
     }
@@ -47,6 +48,7 @@ public class AnalyticsService(IJSRuntime jsRuntime, IAnalyticsOptions options) :
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
+            logger.LogError(exception, "Stopping analytics failed.");
             isStarted = false;
         }
     }

@@ -9,6 +9,7 @@
 @implements IDisposable
 @inject IChatService ChatService
 @inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ILogger<ChatWidget> Logger
 
 <div class="chat-widget">
     <button type="button"
@@ -187,6 +188,7 @@
         }
         catch (ApiResponseException exception)
         {
+            Logger.LogError(exception, "Chat request returned an API error.");
             if (operationId != activeOperationId)
             {
                 return;
@@ -204,6 +206,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException)
         {
+            Logger.LogError(exception, "Chat request failed.");
             if (operationId != activeOperationId)
             {
                 return;
@@ -250,9 +253,9 @@
                 StateHasChanged();
             });
         }
-        catch
+        catch (Exception exception)
         {
-
+            Logger.LogError(exception, "Handling authentication state change in chat widget failed.");
         }
     }
 

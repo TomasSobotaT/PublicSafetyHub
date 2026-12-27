@@ -7,7 +7,11 @@ using PublicSafetyHub.Blazor.Services.Interfaces;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService analyticsService, IDiagnosticService diagnosticService) : ICookieConsentService
+public sealed class CookieConsentService(
+    IJSRuntime jsRuntime,
+    IAnalyticsService analyticsService,
+    IDiagnosticService diagnosticService,
+    ILogger<CookieConsentService> logger) : ICookieConsentService
 {
     private const int CookieVersion = 1;
     private static readonly TimeSpan ConsentLifetime = TimeSpan.FromDays(180);
@@ -68,6 +72,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
+            logger.LogError(exception, "Initializing cookie consent failed.");
             await HandleStorageFailureAsync();
         }
         finally
@@ -131,6 +136,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
+            logger.LogError(exception, "Refreshing cookie consent after storage change failed.");
             await HandleStorageFailureAsync();
         }
         finally
@@ -263,6 +269,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
+            logger.LogError(exception, "Saving cookie consent preferences failed.");
             await HandleStorageFailureAsync();
         }
         finally
@@ -323,7 +330,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         Changed?.Invoke();
     }
 
-    private static CookieConsentDecision ParseAndValidateDecision(string raw)
+    private CookieConsentDecision ParseAndValidateDecision(string raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
@@ -341,8 +348,9 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
             return decision with { DecidedAt = decision.DecidedAt.ToUniversalTime() };
         }
-        catch (JsonException)
+        catch (JsonException exception)
         {
+            logger.LogError(exception, "Parsing stored cookie consent failed.");
             return null;
         }
     }

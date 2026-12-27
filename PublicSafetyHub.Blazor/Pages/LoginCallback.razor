@@ -8,6 +8,7 @@
 @inject IToastService ToastService
 @inject NavigationManager Navigation
 @inject IStringLocalizer<SiteMessages> siteLocalizer
+@inject ILogger<LoginCallback> Logger
 
 <PageTitle>@siteLocalizer["Page_Title", Localizer["Login_CallbackTitle"].Value]</PageTitle>
 
@@ -44,6 +45,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Web login callback failed.");
             ToastService.ShowError(Localizer["Login_Failed"].Value);
         }
 

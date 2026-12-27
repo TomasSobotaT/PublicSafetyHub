@@ -10,6 +10,7 @@
 @inject NavigationManager Navigation
 @inject IToastService ToastService
 @inject IStringLocalizer<SiteMessages> siteLocalizer
+@inject ILogger<Login> Logger
 
 <PageTitle>@siteLocalizer["Page_Title", Localizer["Login_Title"].Value]</PageTitle>
 
@@ -134,11 +135,13 @@
         }
         catch (ApiResponseException exception)
         {
+            Logger.LogError(exception, "External login start returned an API error.");
             isStartingExternalLogin = false;
             ToastService.ShowError(exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
+            Logger.LogError(exception, "External login start failed.");
             isStartingExternalLogin = false;
             ToastService.ShowError(Localizer["Login_ExternalFailed"].Value);
         }
@@ -172,10 +175,12 @@
         }
         catch (ApiResponseException exception)
         {
+            Logger.LogError(exception, "Web login submission returned an API error.");
             ToastService.ShowError(exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Web login submission failed.");
             ToastService.ShowError(Localizer["Login_Failed"].Value);
         }
         finally
@@ -206,6 +211,7 @@
         }
         catch (ApiResponseException exception)
         {
+            Logger.LogError(exception, "Resend email confirmation returned an API error.");
             var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
                 ? Localizer["Confirmation_SendUnverified"].Value
                 : exception.Message;
@@ -213,6 +219,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Resend email confirmation failed.");
             ToastService.ShowError(Localizer["Confirmation_ResendFailed"].Value);
         }
         finally

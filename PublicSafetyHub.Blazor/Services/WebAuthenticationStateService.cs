@@ -10,10 +10,12 @@ public sealed class WebAuthenticationStateService : AuthenticationStateProvider,
 {
     private const string RoleClaimType = "role";
     private readonly IAuthService authService;
+    private readonly ILogger<WebAuthenticationStateService> logger;
 
-    public WebAuthenticationStateService(IAuthService authService)
+    public WebAuthenticationStateService(IAuthService authService, ILogger<WebAuthenticationStateService> logger)
     {
         this.authService = authService;
+        this.logger = logger;
         authService.AccessTokenChanged += OnAccessTokenChanged;
     }
 
@@ -37,7 +39,7 @@ public sealed class WebAuthenticationStateService : AuthenticationStateProvider,
         NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
     }
 
-    private static ClaimsIdentity ReadIdentity(string accessToken)
+    private ClaimsIdentity ReadIdentity(string accessToken)
     {
         if (string.IsNullOrWhiteSpace(accessToken))
         {
@@ -71,6 +73,7 @@ public sealed class WebAuthenticationStateService : AuthenticationStateProvider,
         }
         catch (Exception exception) when (exception is FormatException or JsonException)
         {
+            logger.LogError(exception, "Parsing access token payload failed.");
             return new ClaimsIdentity();
         }
     }

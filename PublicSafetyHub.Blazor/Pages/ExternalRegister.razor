@@ -11,6 +11,7 @@
 @inject NavigationManager Navigation
 @inject IToastService ToastService
 @inject IStringLocalizer<SiteMessages> siteLocalizer
+@inject ILogger<ExternalRegister> Logger
 
 <PageTitle>@siteLocalizer["Page_Title", Localizer["ExternalRegister_Title"].Value]</PageTitle>
 
@@ -111,6 +112,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Loading external registration failed.");
             loadErrorKey = "ExternalRegister_LoadFailed";
         }
         finally
@@ -136,6 +138,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or JSException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Cancelling external registration failed.");
             ToastService.ShowError(Localizer["ExternalRegister_CancelFailed"].Value);
         }
         finally
@@ -173,10 +176,12 @@
         }
         catch (ApiResponseException exception)
         {
+            Logger.LogError(exception, "Completing external registration returned an API error.");
             ToastService.ShowError(exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Completing external registration failed.");
             ToastService.ShowError(Localizer["Register_Failed"].Value);
         }
         finally

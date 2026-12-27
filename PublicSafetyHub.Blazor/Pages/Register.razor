@@ -10,6 +10,7 @@
 @inject IAuthService AuthService
 @inject IToastService ToastService
 @inject IStringLocalizer<SiteMessages> siteLocalizer
+@inject ILogger<Register> Logger
 
 <PageTitle>@siteLocalizer["Page_Title", Localizer["Register_Title"].Value]</PageTitle>
 
@@ -139,6 +140,7 @@
         }
         catch (ApiResponseException exception) when (exception.Code == EmailConfirmationStatus.SendFailedErrorCode)
         {
+            Logger.LogError(exception, "Registration confirmation email could not be sent.");
             ShowAccountCreated(confirmationFailed: true);
             ToastService.ShowError(Localizer["Confirmation_SendFailed"].Value);
         }
@@ -149,10 +151,12 @@
         }
         catch (ApiResponseException exception)
         {
+            Logger.LogError(exception, "Registration returned an API error.");
             ToastService.ShowError(exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Registration failed.");
             ToastService.ShowError(Localizer["Register_Failed"].Value);
         }
         finally
@@ -190,6 +194,7 @@
         }
         catch (ApiResponseException exception)
         {
+            Logger.LogError(exception, "Resend confirmation returned an API error.");
             var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
                 ? Localizer["Confirmation_SendUnverified"].Value
                 : exception.Message;
@@ -198,6 +203,7 @@
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)
         {
+            Logger.LogError(exception, "Resend confirmation failed.");
             ToastService.ShowError(Localizer["Confirmation_ResendFailed"].Value);
         }
         finally
