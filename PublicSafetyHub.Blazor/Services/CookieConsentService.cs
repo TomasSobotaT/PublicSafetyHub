@@ -7,17 +7,11 @@ using PublicSafetyHub.Blazor.Services.Interfaces;
 
 namespace PublicSafetyHub.Blazor.Services;
 
-public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService analyticsService) : ICookieConsentService
+public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService analyticsService, IDiagnosticService diagnosticService) : ICookieConsentService
 {
-    private const int CurrentVersion = 1;
+    private const int CookieVersion = 1;
     private static readonly TimeSpan ConsentLifetime = TimeSpan.FromDays(180);
     private static readonly TimeSpan AllowedClockSkew = TimeSpan.FromMinutes(5);
-    private static readonly JsonSerializerOptions SerializerOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        RespectRequiredConstructorParameters = true
-    };
-
     private readonly SemaphoreSlim gate = new(1, 1);
     private IJSObjectReference module;
     private DotNetObjectReference<CookieConsentService> selfReference;
@@ -26,7 +20,15 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
     private bool initialized;
     private bool disposed;
 
-    public CookieConsentStatus Status { get; private set; } = CookieConsentStatus.Unknown;
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        RespectRequiredConstructorParameters = true
+    };
+
+    public CookieConsentStatus AnalyticsStatus => GetStatus(Decision?.Analytics);
+
+    public CookieConsentStatus DiagnosticsStatus => GetStatus(Decision?.Diagnostics);
 
     public CookieConsentDecision Decision { get; private set; }
 
@@ -62,19 +64,11 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
             selfReference = DotNetObjectReference.Create(this);
             storageSubscription = await jsModule.InvokeAsync<IJSObjectReference>("subscribeStorage", selfReference);
 
-            var storedDecisionJson = await jsModule.InvokeAsync<string>("readConsent");
-            var storedDecision = ParseAndValidateDecision(storedDecisionJson);
-            ApplyStoredDecision(storedDecision);
-            await SyncAnalyticsAsync(reloadIfRevoked: false);
-            Changed?.Invoke();
+            await RefreshDecisionAsync(initialLoad: true);
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
-            Status = CookieConsentStatus.Unknown;
-            Decision = null;
-            IsBannerOpen = true;
-            StorageUnavailable = true;
-            Changed?.Invoke();
+            await HandleStorageFailureAsync();
         }
         finally
         {
@@ -97,7 +91,6 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         OpenedFromFooter = true;
         IsSettingsExpanded = true;
         IsBannerOpen = true;
-        StorageUnavailable = false;
         Changed?.Invoke();
     }
 
@@ -114,23 +107,18 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
     public Task AcceptAllAsync()
     {
-        return SaveDecisionAsync(analytics: true);
+        return SavePreferencesAsync(analytics: true, diagnostics: true);
     }
 
     public Task RejectOptionalAsync()
     {
-        return SaveDecisionAsync(analytics: false);
-    }
-
-    public Task SavePreferencesAsync(bool analytics)
-    {
-        return SaveDecisionAsync(analytics);
+        return SavePreferencesAsync(analytics: false, diagnostics: false);
     }
 
     [JSInvokable]
-    public async Task HandleStorageChangedAsync(string newValue)
+    public async Task HandleStorageChangedAsync(bool fromAnotherTab)
     {
-        if (disposed)
+        if (disposed || (StorageUnavailable && !fromAnotherTab))
         {
             return;
         }
@@ -139,11 +127,11 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
         try
         {
-            var wasGranted = Status == CookieConsentStatus.Granted;
-            var storedDecision = ParseAndValidateDecision(newValue);
-            ApplyStoredDecision(storedDecision);
-            await SyncAnalyticsAsync(reloadIfRevoked: wasGranted && Status != CookieConsentStatus.Granted);
-            Changed?.Invoke();
+            await RefreshDecisionAsync();
+        }
+        catch (Exception exception) when (exception is JSException or InvalidOperationException)
+        {
+            await HandleStorageFailureAsync();
         }
         finally
         {
@@ -188,7 +176,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
     private async Task<IJSObjectReference> GetModuleAsync()
     {
-        return module ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cookies.js");
+        return module ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/cookies.js?v=2");
     }
 
     private async Task SetBannerObserverAsync(ElementReference? element)
@@ -239,24 +227,17 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         }
     }
 
-    private void ApplyStoredDecision(CookieConsentDecision decision)
+    private CookieConsentStatus GetStatus(bool? preference)
     {
-        if (decision is null)
+        if (!preference.HasValue || Decision is null || IsExpired(Decision))
         {
-            Status = CookieConsentStatus.Unknown;
-            Decision = null;
-            IsBannerOpen = true;
-            IsSettingsExpanded = false;
-            return;
+            return CookieConsentStatus.Unknown;
         }
 
-        Decision = decision;
-        Status = decision.Analytics ? CookieConsentStatus.Granted : CookieConsentStatus.Declined;
-        IsBannerOpen = false;
-        IsSettingsExpanded = false;
+        return preference.Value ? CookieConsentStatus.Granted : CookieConsentStatus.Declined;
     }
 
-    private async Task SaveDecisionAsync(bool analytics)
+    public async Task SavePreferencesAsync(bool analytics, bool diagnostics)
     {
         if (disposed)
         {
@@ -267,40 +248,22 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
 
         try
         {
-            var wasGranted = Status == CookieConsentStatus.Granted;
-            var decision = new CookieConsentDecision(CurrentVersion, DateTimeOffset.UtcNow, analytics);
+            var decision = new CookieConsentDecision(CookieVersion, DateTimeOffset.UtcNow, analytics, diagnostics);
             var json = JsonSerializer.Serialize(decision, SerializerOptions);
             var jsModule = await GetModuleAsync();
             var saved = await jsModule.InvokeAsync<bool>("writeConsent", json);
 
             if (!saved)
             {
-                StorageUnavailable = true;
-
-                if (!analytics)
-                {
-                    await analyticsService.StopAndCleanupAsync(reloadIfStarted: false);
-                }
-
-                Changed?.Invoke();
+                await HandleStorageFailureAsync();
                 return;
             }
 
-            StorageUnavailable = false;
-            ApplyStoredDecision(decision);
-            await SyncAnalyticsAsync(reloadIfRevoked: wasGranted && !analytics);
-            Changed?.Invoke();
+            await ApplyDecisionAsync(decision);
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)
         {
-            StorageUnavailable = true;
-
-            if (!analytics)
-            {
-                await analyticsService.StopAndCleanupAsync(reloadIfStarted: false);
-            }
-
-            Changed?.Invoke();
+            await HandleStorageFailureAsync();
         }
         finally
         {
@@ -308,11 +271,56 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         }
     }
 
-    private Task SyncAnalyticsAsync(bool reloadIfRevoked)
+    private async Task RefreshDecisionAsync(bool initialLoad = false)
     {
-        return Status == CookieConsentStatus.Granted
-            ? analyticsService.StartAsync()
-            : analyticsService.StopAndCleanupAsync(reloadIfRevoked);
+        var jsModule = await GetModuleAsync();
+        var raw = await jsModule.InvokeAsync<string>("readConsent");
+        var decision = ParseAndValidateDecision(raw);
+
+        if (!initialLoad && decision == Decision && !StorageUnavailable)
+        {
+            return;
+        }
+
+        await ApplyDecisionAsync(decision);
+    }
+
+    private async Task ApplyDecisionAsync(CookieConsentDecision decision)
+    {
+        var wasAnalyticsGranted = Decision?.Analytics == true;
+        if (storageSubscription is not null)
+        {
+            var expiresAt = decision?.DecidedAt.Add(ConsentLifetime).ToUnixTimeMilliseconds();
+            await storageSubscription.InvokeVoidAsync("setExpiry", expiresAt);
+        }
+
+        Decision = decision;
+        StorageUnavailable = false;
+        IsBannerOpen = decision is null;
+        IsSettingsExpanded = false;
+
+        await diagnosticService.SetConsentAsync(DiagnosticsStatus == CookieConsentStatus.Granted);
+
+        if (AnalyticsStatus == CookieConsentStatus.Granted)
+        {
+            await analyticsService.StartAsync();
+        }
+        else
+        {
+            await analyticsService.StopAndCleanupAsync(reloadIfStarted: wasAnalyticsGranted);
+        }
+
+        Changed?.Invoke();
+    }
+
+    private async Task HandleStorageFailureAsync()
+    {
+        Decision = null;
+        StorageUnavailable = true;
+        IsBannerOpen = true;
+        await diagnosticService.SetConsentAsync(false);
+        await analyticsService.StopAndCleanupAsync(reloadIfStarted: false);
+        Changed?.Invoke();
     }
 
     private static CookieConsentDecision ParseAndValidateDecision(string raw)
@@ -326,7 +334,7 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
         {
             var decision = JsonSerializer.Deserialize<CookieConsentDecision>(raw, SerializerOptions);
 
-            if (decision is null || decision.Version != CurrentVersion || IsExpired(decision))
+            if (decision is null || decision.Version != CookieVersion || IsExpired(decision))
             {
                 return null;
             }
@@ -348,6 +356,6 @@ public sealed class CookieConsentService(IJSRuntime jsRuntime, IAnalyticsService
             return true;
         }
 
-        return now - decision.DecidedAt > ConsentLifetime;
+        return now - decision.DecidedAt >= ConsentLifetime;
     }
 }

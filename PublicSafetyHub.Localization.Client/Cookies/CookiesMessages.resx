@@ -8,13 +8,16 @@
     <value>Používání cookies</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>Nezbytné cookies a úložiště používáme pro fungování webu. Pouze s vaším souhlasem používáme Google Analytics k měření návštěvnosti a zlepšování webu. Své rozhodnutí můžete kdykoli změnit v patičce.</value>
+    <value>Pro fungování webu používáme nezbytné cookies a úložiště. Zvlášť můžete povolit měření návštěvnosti přes Google Analytics a sledování chyb a výkonu přes Grafana Faro. Volbu kdykoli změníte v patičce.</value>
   </data>
   <data name="Privacy_Summary" xml:space="preserve">
     <value>Informace o soukromí a cookies</value>
   </data>
   <data name="Privacy_Text" xml:space="preserve">
-    <value>Nezbytné položky zajišťují chod webu, přihlášení, jazyk, barevný motiv a uložení vaší volby cookies. Analytické měření (Google Analytics 4) bude spuštěno výhradně po vašem souhlasu bez reklamních funkcí a bez odesílání vyhledávacích dotazů či citlivých stránek. Volbu ukládáme lokálně v prohlížeči po dobu 6 měsíců a můžete ji kdykoli změnit přes odkaz v patičce.</value>
+    <value>Nezbytné položky zajišťují chod webu, přihlášení, jazyk, barevný motiv a uložení vaší volby cookies. Google Analytics 4 spouštíme jen s vaším souhlasem, bez reklamních funkcí a bez odesílání vyhledávacích dotazů či citlivých stránek. Vaše volby platí v tomto prohlížeči 180 dní. Změnit je můžete kdykoli v nastavení cookies v patičce.</value>
+  </data>
+  <data name="Privacy_Diagnostics" xml:space="preserve">
+    <value>Souhlas s diagnostikou nám umožní načíst Grafana Faro ze služby UNPKG a do Grafana Cloud odesílat typy chyb, údaje o prohlížeči, režimu zobrazení a době načítání stránek a požadavků. Tyto údaje uchováváme 14 dní, abychom mohli vyhledat a opravit chyby.</value>
   </data>
   <data name="Essential_Title" xml:space="preserve">
     <value>Nezbytné</value>
@@ -30,6 +33,12 @@
   </data>
   <data name="Analytics_Description" xml:space="preserve">
     <value>Google Analytics 4 – statistiky návštěvnosti bez reklamních cookies.</value>
+  </data>
+  <data name="Diagnostics_Title" xml:space="preserve">
+    <value>Diagnostika a výkon</value>
+  </data>
+  <data name="Diagnostics_Description" xml:space="preserve">
+    <value>Grafana Faro nám pomáhá odhalit chyby a pomalé načítání webu.</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Nastavení cookies</value>
@@ -47,6 +56,6 @@
     <value>Uložit výběr</value>
   </data>
   <data name="Storage_Unavailable" xml:space="preserve">
-    <value>Váš prohlížeč neumožnil uložit volbu cookies. Analytické měření zůstává vypnuté; můžete to zkusit znovu.</value>
+    <value>Prohlížeč nemá přístup k uloženým volbám nebo je nemohl uložit. Volitelné měření je vypnuté. Zkuste to znovu.</value>
   </data>
 </root>

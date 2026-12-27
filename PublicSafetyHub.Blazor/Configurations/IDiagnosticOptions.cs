@@ -1,6 +1,6 @@
 namespace PublicSafetyHub.Blazor.Configurations;
 
-public interface IFaroOptions
+public interface IDiagnosticOptions
 {
     bool Enabled { get; }
 

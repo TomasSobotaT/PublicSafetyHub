@@ -7,6 +7,7 @@ namespace PublicSafetyHub.Blazor.Services;
 public class AnalyticsService(IJSRuntime jsRuntime, IAnalyticsOptions options) : IAnalyticsService
 {
     private IJSObjectReference module;
+
     private bool isStarted;
 
     public bool IsConfigured => options.Enabled && !string.IsNullOrWhiteSpace(options.MeasurementId);

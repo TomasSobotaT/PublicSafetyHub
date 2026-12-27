@@ -6,7 +6,9 @@ namespace PublicSafetyHub.Blazor.Services.Interfaces;
 
 public interface ICookieConsentService : IAsyncDisposable
 {
-    CookieConsentStatus Status { get; }
+    CookieConsentStatus AnalyticsStatus { get; }
+
+    CookieConsentStatus DiagnosticsStatus { get; }
 
     CookieConsentDecision Decision { get; }
 
@@ -34,7 +36,7 @@ public interface ICookieConsentService : IAsyncDisposable
 
     Task RejectOptionalAsync();
 
-    Task SavePreferencesAsync(bool analytics);
+    Task SavePreferencesAsync(bool analytics, bool diagnostics);
 
     void ClearOpenedFromFooter();
 }

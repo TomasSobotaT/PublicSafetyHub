@@ -8,13 +8,16 @@
     <value>Cookie preferences</value>
   </data>
   <data name="Description" xml:space="preserve">
-    <value>We use essential cookies and storage to operate this website. Only with your permission will we use Google Analytics to measure visits and improve the site. You can change your choice in the footer at any time.</value>
+    <value>We use essential cookies and storage to run the site. You can separately allow Google Analytics to measure visits and Grafana Faro to monitor errors and performance. You can change your choices at any time in the footer.</value>
   </data>
   <data name="Privacy_Summary" xml:space="preserve">
     <value>Privacy and cookie information</value>
   </data>
   <data name="Privacy_Text" xml:space="preserve">
-    <value>Essential items ensure site functionality, sign-in, language, colour theme, and remembering your cookie choice. Analytics (Google Analytics 4) will only start after your explicit consent, without advertising features, search queries, or sensitive routes. Your choice is stored locally in your browser for 6 months and can be changed at any time from the footer.</value>
+    <value>Essential storage keeps the site working and remembers your sign-in, language, colour theme and cookie preferences. We only use Google Analytics 4 with your consent. We disable advertising features and exclude search queries and sensitive pages. Your choices apply for 180 days in this browser. You can change them at any time in the cookie settings in the footer.</value>
+  </data>
+  <data name="Privacy_Diagnostics" xml:space="preserve">
+    <value>Your consent allows us to load Grafana Faro from UNPKG and send error types, browser details, display mode, page load times and request durations to Grafana Cloud. We keep this data for 14 days to find and fix problems.</value>
   </data>
   <data name="Essential_Title" xml:space="preserve">
     <value>Essential</value>
@@ -30,6 +33,12 @@
   </data>
   <data name="Analytics_Description" xml:space="preserve">
     <value>Google Analytics 4 – website traffic statistics without advertising cookies.</value>
+  </data>
+  <data name="Diagnostics_Title" xml:space="preserve">
+    <value>Diagnostics and performance</value>
+  </data>
+  <data name="Diagnostics_Description" xml:space="preserve">
+    <value>Grafana Faro helps us identify errors and slow page loads.</value>
   </data>
   <data name="Settings" xml:space="preserve">
     <value>Cookie settings</value>
@@ -47,6 +56,6 @@
     <value>Save preferences</value>
   </data>
   <data name="Storage_Unavailable" xml:space="preserve">
-    <value>Your browser could not save your cookie preferences. Analytics remains disabled; you can try again.</value>
+    <value>Your browser could not read or save your preferences. Optional monitoring is disabled. Please try again.</value>
   </data>
 </root>

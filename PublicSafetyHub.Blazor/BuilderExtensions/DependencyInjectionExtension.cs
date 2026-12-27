@@ -27,9 +27,9 @@ public static class DependencyInjectionExtension
             configuration.GetSection(nameof(AnalyticsOptions)).Bind(analyticsOptions);
             services.AddSingleton<IAnalyticsOptions>(analyticsOptions);
 
-            var faroOptions = new FaroOptions();
-            configuration.GetSection(nameof(FaroOptions)).Bind(faroOptions);
-            services.AddSingleton<IFaroOptions>(faroOptions);
+            var diagnosticOptions = new DiagnosticOptions();
+            configuration.GetSection(nameof(DiagnosticOptions)).Bind(diagnosticOptions);
+            services.AddSingleton<IDiagnosticOptions>(diagnosticOptions);
         }
 
         private void AddHttpClients(string baseAddress)
@@ -55,6 +55,7 @@ public static class DependencyInjectionExtension
             services.AddScoped<IToastService, ToastService>();
             services.AddScoped<ICookieConsentService, CookieConsentService>();
             services.AddScoped<IAnalyticsService, AnalyticsService>();
+            services.AddScoped<IDiagnosticService, DiagnosticService>();
         }
 
         private void AddAuthRegistration()

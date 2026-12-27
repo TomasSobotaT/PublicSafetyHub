@@ -1,6 +1,6 @@
 namespace PublicSafetyHub.Blazor.Configurations;
 
-public sealed class FaroOptions : IFaroOptions
+public sealed class DiagnosticOptions : IDiagnosticOptions
 {
     public bool Enabled { get; set; }
 
