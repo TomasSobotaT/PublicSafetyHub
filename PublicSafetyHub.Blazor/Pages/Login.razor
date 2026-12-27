@@ -115,6 +115,12 @@
                 "external_expired" => "Login_ExternalExpired",
                 _ => "Login_ExternalFailed"
             };
+            
+            if (ExternalError != "external_cancelled")
+            {
+                Logger.LogError("External login failed. Reason: {Reason}", messageKey);
+            }
+
             ToastService.ShowError(Localizer[messageKey].Value);
         }
     }

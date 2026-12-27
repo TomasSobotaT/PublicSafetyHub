@@ -49,6 +49,13 @@ public sealed class DiagnosticLogger(string categoryName, IServiceProvider servi
             return;
         }
 
+        if (exception is not null || logLevel >= LogLevel.Error)
+        {
+            var errorType = exception?.GetType().Name ?? logLevel.ToString();
+            _ = diagnosticService.PushErrorAsync(errorType, categoryName, message);
+            return;
+        }
+
         var attributes = new Dictionary<string, string>
         {
             ["category"] = categoryName
@@ -57,12 +64,6 @@ public sealed class DiagnosticLogger(string categoryName, IServiceProvider servi
         if (eventId.Id != 0)
         {
             attributes["eventId"] = eventId.Id.ToString();
-        }
-
-        if (exception is not null)
-        {
-            _ = diagnosticService.PushErrorAsync(exception.GetType().Name, categoryName, exception.Message);
-            return;
         }
 
         var level = MapLevel(logLevel);
@@ -77,7 +78,6 @@ public sealed class DiagnosticLogger(string categoryName, IServiceProvider servi
             LogLevel.Debug => "debug",
             LogLevel.Information => "info",
             LogLevel.Warning => "warn",
-            LogLevel.Error or LogLevel.Critical => "error",
             _ => "info"
         };
     }

@@ -5,7 +5,6 @@
 @using PublicSafetyHub.Blazor.Components.Cookies
 @using PublicSafetyHub.Blazor.Services.Interfaces
 @inject IAuthService AuthService
-@inject ICookieConsentService CookieConsentService
 @inject ILogger<MainLayout> Logger
 
 <ToastOutlet />
@@ -38,14 +37,6 @@
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
             Logger.LogError(exception, "Initial access token refresh failed.");
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            await CookieConsentService.InitializeAsync();
         }
     }
 
