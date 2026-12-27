@@ -27,12 +27,6 @@ public sealed class DiagnosticService(IJSRuntime jsRuntime, IDiagnosticOptions o
 
             var jsModule = await GetModuleAsync();
 
-            if (!consentGranted)
-            {
-                await jsModule.InvokeVoidAsync("stop");
-                return;
-            }
-
             await jsModule.InvokeVoidAsync("start", new
             {
                 url = options.Url,
@@ -47,12 +41,15 @@ public sealed class DiagnosticService(IJSRuntime jsRuntime, IDiagnosticOptions o
 
     public async Task PushEventAsync(string name, IReadOnlyDictionary<string, string> attributes = null)
     {
+        if (!consentGranted || string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
         try
         {
-            if (consentGranted || module is not null)
-            {
-                await module.InvokeVoidAsync("pushEvent", name, attributes);
-            }
+            module = await GetModuleAsync();
+            await module.InvokeVoidAsync("pushEvent", name, attributes);
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException or OperationCanceledException)
         {
@@ -61,12 +58,15 @@ public sealed class DiagnosticService(IJSRuntime jsRuntime, IDiagnosticOptions o
 
     public async Task PushErrorAsync(string errorType, string phase, string reason = null)
     {
+        if (!consentGranted || string.IsNullOrWhiteSpace(errorType))
+        {
+            return;
+        }
+
         try
         {
-            if (consentGranted || module is not null)
-            {
-                await module.InvokeVoidAsync("pushError", errorType, phase, reason);
-            }
+            module = await GetModuleAsync();
+            await module.InvokeVoidAsync("pushError", errorType, phase, reason);
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException or OperationCanceledException)
         {
