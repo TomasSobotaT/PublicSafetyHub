@@ -61,8 +61,9 @@
     <div class="auth-divider">@Localizer["Login_OrDivider"]</div>
 
     <div class="d-grid gap-2">
-        <button class="btn btn-outline-secondary auth-external" type="button" disabled="@IsFormBusy" @onclick="StartGoogleLoginAsync">
-            @if (isStartingExternalLogin)
+        <button class="btn btn-outline-secondary auth-external" type="button" disabled="@IsFormBusy"
+                @onclick="() => StartExternalLoginAsync(GoogleProvider)">
+            @if (startingProvider == GoogleProvider)
             {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                 <span class="visually-hidden">@Localizer["Login_Submitting"]</span>
@@ -84,11 +85,13 @@
     [SupplyParameterFromQuery(Name = "external_error")]
     private string ExternalError { get; set; }
 
-    private bool IsFormBusy => isSubmitting || isResendingConfirmation || isStartingExternalLogin;
+    private const string GoogleProvider = "Google";
+
+    private bool IsFormBusy => isSubmitting || isResendingConfirmation || startingProvider is not null;
 
     private bool isSubmitting;
     private bool isResendingConfirmation;
-    private bool isStartingExternalLogin;
+    private string startingProvider;
     private bool loginRejected;
     private string email;
     private string password;
@@ -125,30 +128,30 @@
         }
     }
 
-    private async Task StartGoogleLoginAsync()
+    private async Task StartExternalLoginAsync(string provider)
     {
         if (IsFormBusy)
         {
             return;
         }
 
-        isStartingExternalLogin = true;
+        startingProvider = provider;
         ToastService.Dismiss();
 
         try
         {
-            await AuthService.StartExternalLoginAsync("Google");
+            await AuthService.StartExternalLoginAsync(provider);
         }
         catch (ApiResponseException exception)
         {
             Logger.LogError(exception, "External login start returned an API error.");
-            isStartingExternalLogin = false;
+            startingProvider = null;
             ToastService.ShowError(exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
             Logger.LogError(exception, "External login start failed.");
-            isStartingExternalLogin = false;
+            startingProvider = null;
             ToastService.ShowError(Localizer["Login_ExternalFailed"].Value);
         }
     }
@@ -218,9 +221,11 @@
         catch (ApiResponseException exception)
         {
             Logger.LogError(exception, "Resend email confirmation returned an API error.");
+
             var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
                 ? Localizer["Confirmation_SendUnverified"].Value
                 : exception.Message;
+
             ToastService.ShowError(message);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)

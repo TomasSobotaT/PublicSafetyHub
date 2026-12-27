@@ -69,6 +69,7 @@ public static class AuthResultExtension
                 TransactionId = authorization.TransactionId
 
             };
+
             return transaction.ToActionResult();
         }
     }
