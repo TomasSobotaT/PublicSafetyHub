@@ -26,6 +26,10 @@ public static class DependencyInjectionExtension
             var analyticsOptions = new AnalyticsOptions();
             configuration.GetSection(nameof(AnalyticsOptions)).Bind(analyticsOptions);
             services.AddSingleton<IAnalyticsOptions>(analyticsOptions);
+
+            var faroOptions = new FaroOptions();
+            configuration.GetSection(nameof(FaroOptions)).Bind(faroOptions);
+            services.AddSingleton<IFaroOptions>(faroOptions);
         }
 
         private void AddHttpClients(string baseAddress)
