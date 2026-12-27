@@ -34,6 +34,27 @@ function requestName(attributes) {
     return `${verb} ${route}`;
 }
 
+function sanitizeTrace(payload, appName) {
+    for (const resource of payload.resourceSpans) {
+        resource.resource.attributes = [{ key: "service.name", value: { stringValue: appName } }];
+        for (const scope of resource.scopeSpans) {
+            for (const span of scope.spans) {
+                const attributes = span.attributes ?? [];
+                span.name = requestName(attributes);
+                span.attributes = attributes.filter(({ key }) =>
+                    key === "http.status_code" || key === "http.response.status_code");
+                span.events = [];
+                span.links = [];
+                if (span.status) {
+                    delete span.status.message;
+                }
+            }
+        }
+    }
+
+    return payload;
+}
+
 function beforeSend(item) {
     if (!allowed) {
         return null;
@@ -50,24 +71,7 @@ function beforeSend(item) {
         return null;
     }
 
-    for (const resource of item.payload.resourceSpans) {
-        resource.resource.attributes = [{ key: "service.name", value: { stringValue: meta.app.name } }];
-        for (const scope of resource.scopeSpans) {
-            for (const span of scope.spans) {
-                const attributes = span.attributes ?? [];
-                span.name = requestName(attributes);
-                span.attributes = attributes.filter(({ key }) =>
-                    key === "http.status_code" || key === "http.response.status_code");
-                span.events = [];
-                span.links = [];
-                if (span.status) {
-                    delete span.status.message;
-                }
-            }
-        }
-    }
-
-    return { type: item.type, meta, payload: item.payload };
+    return { type: item.type, meta, payload: sanitizeTrace(item.payload, meta.app.name) };
 }
 
 async function initialize(options) {
