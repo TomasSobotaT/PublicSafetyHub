@@ -22,7 +22,7 @@ public static class BlazorExtension
             var sharingMetadata = ArticleRoute.Options.ToDictionary(category => category, category => CreateSharingMetadata(origin, category));
             var websiteMetadata = CreateWebsiteStructuredData(origin);
 
-            foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js", "/images" })
+            foreach (var serverPath in new[] { "/api", "/connect", "/.well-known", "/_framework", "/_content", "/openapi", "/swagger", "/assets", "/css", "/js" })
             {
                 app.MapFallback(serverPath + "/{**path}", () => Results.NotFound());
             }
