@@ -163,6 +163,9 @@
   <data name="Login_ContinueWithFacebook" xml:space="preserve">
     <value>Pokračovat přes Facebook</value>
   </data>
+  <data name="Login_ContinueWithSeznam" xml:space="preserve">
+    <value>Pokračovat přes Seznam</value>
+  </data>
   <data name="Login_ExternalHint" xml:space="preserve">
     <value>Při prvním přihlášení přes Gmail nebo ověřený účet Google Workspace vám automaticky vytvoříme účet.</value>
   </data>

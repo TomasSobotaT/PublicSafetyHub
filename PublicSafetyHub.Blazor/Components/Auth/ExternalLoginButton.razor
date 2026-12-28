@@ -1,17 +1,20 @@
-@* Sdílené tlačítko pro externí přihlášení (Google, Microsoft, GitHub, Facebook). *@
-<button class="btn btn-outline-secondary auth-external" type="button" disabled="@Disabled"
-        @onclick="HandleClickAsync">
-    @if (IsLoading)
-    {
-        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-        <span class="visually-hidden">@LoadingText</span>
-    }
-    else
-    {
-        <SiteIcon Name="@Icon" Size="18" />
-        <span>@Text</span>
-    }
-</button>
+@* Sdílené tlačítko pro externí přihlášení (Google, Microsoft, GitHub, Facebook, Seznam). *@
+@if (Visible)
+{
+    <button class="btn btn-outline-secondary auth-external" type="button" disabled="@Disabled"
+            @onclick="HandleClickAsync">
+        @if (IsLoading)
+        {
+            <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+            <span class="visually-hidden">@LoadingText</span>
+        }
+        else
+        {
+            <SiteIcon Name="@Icon" Size="18" />
+            <span>@Text</span>
+        }
+    </button>
+}
 
 @code {
     [Parameter, EditorRequired]
@@ -31,6 +34,9 @@
 
     [Parameter]
     public bool Disabled { get; set; }
+
+    [Parameter]
+    public bool Visible { get; set; } = true;
 
     [Parameter]
     public EventCallback<string> OnClick { get; set; }

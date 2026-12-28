@@ -21,5 +21,6 @@ public enum SiteIconName
     Google,
     Microsoft,
     GitHub,
+    Seznam,
     Power
 }
