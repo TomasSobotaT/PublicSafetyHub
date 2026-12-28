@@ -59,12 +59,19 @@
     z-index: 1;
     width: min(44%, 30rem);
     padding: 1.5rem 1.75rem;
-    background: linear-gradient(135deg, rgba(0, 69, 162, .94) 0%, rgba(0, 40, 140, .92) 100%);
+    margin: 1.25rem;
+    border-radius: .375rem;
+    background: linear-gradient(135deg, rgba(0, 80, 172, .90), rgba(0, 51, 151, .88));
     color: #fff;
+}
+
+[data-bs-theme="dark"] .main-article-panel {
+    background: linear-gradient(135deg, rgba(0, 69, 162, .90), rgba(0, 40, 140, .88));
 }
 
 .main-article-link.no-image .main-article-panel {
     width: 100%;
+    margin: 0;
     background: transparent;
 }
 
@@ -130,14 +137,13 @@
 
     .main-article-panel {
         width: auto;
-        margin: -1.5rem .75rem .75rem;
-        border-radius: .375rem;
-        padding: 1.125rem 1.25rem;
+        margin: -1.5rem 1rem 1rem;
+        padding: 1rem 1.125rem;
     }
 
-    .main-article-link.no-image .main-article-panel {
-        margin: 0;
-        border-radius: 0;
+    .main-article-headline {
+        font-size: 1.375rem;
+        margin-bottom: .875rem;
     }
 }
 

@@ -2,7 +2,7 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: .125rem;
+    gap: .0625rem;
 }
 
 .article-share-link.article-share-button {
@@ -12,6 +12,7 @@
     background: var(--color-accent-surface);
     color: var(--color-accent);
     font: inherit;
+    font-size: .9375rem;
     font-weight: 600;
 }
 

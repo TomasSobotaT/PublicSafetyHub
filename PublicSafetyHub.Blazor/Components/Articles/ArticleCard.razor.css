@@ -83,6 +83,7 @@
     .article-card {
         grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);
         gap: 1rem;
+        padding-block: 1.25rem;
     }
 
     .article-meta-text {
