@@ -74,9 +74,86 @@ jobs:
       - name: Integration tests
         run: dotnet test PublicSafetyHub.Test.Integration/PublicSafetyHub.Test.Integration.csproj --configuration Release --no-build
 
+  test-migrations:
+    name: Test database migrations
+    needs: integration-tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_DB: PublicSafetyHub
+          POSTGRES_USER: publicsafetyhub
+          POSTGRES_PASSWORD: publicsafetyhub_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U publicsafetyhub -d PublicSafetyHub"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install EF Core tools
+        run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.16
+
+      - name: Restore projects for migrations
+        run: dotnet restore PublicSafetyHub.slnx
+
+      - name: Build host project
+        run: dotnet build PublicSafetyHub.Host/PublicSafetyHub.Host.csproj --configuration Release --no-restore
+
+      - name: Test EF Core migrations
+        shell: bash
+        env:
+          ConnectionStrings__DefaultConnection: Host=localhost;Port=5433;Database=PublicSafetyHub;Username=publicsafetyhub;Password=publicsafetyhub_dev
+          ASPNETCORE_ENVIRONMENT: Production
+          DOTNET_ENVIRONMENT: Production
+        run: |
+          EF="$RUNNER_TEMP/ef-tools/dotnet-ef"
+
+          echo "Checking for pending model changes..."
+          "$EF" migrations has-pending-model-changes \
+            --configuration Release \
+            --no-build \
+            --project PublicSafetyHub.Data \
+            --startup-project PublicSafetyHub.Host
+
+          echo "Applying migrations to a clean database..."
+          "$EF" database update \
+            --configuration Release \
+            --no-build \
+            --project PublicSafetyHub.Data \
+            --startup-project PublicSafetyHub.Host
+
+          echo "Re-applying migrations to verify idempotency..."
+          "$EF" database update \
+            --configuration Release \
+            --no-build \
+            --project PublicSafetyHub.Data \
+            --startup-project PublicSafetyHub.Host
+
+          echo "Generating idempotent SQL script..."
+          "$EF" migrations script \
+            --idempotent \
+            --configuration Release \
+            --no-build \
+            --project PublicSafetyHub.Data \
+            --startup-project PublicSafetyHub.Host \
+            --output "$RUNNER_TEMP/migration.sql"
+
   migrate-production-database:
     name: Apply production database migrations
-    needs: integration-tests
+    needs: test-migrations
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
