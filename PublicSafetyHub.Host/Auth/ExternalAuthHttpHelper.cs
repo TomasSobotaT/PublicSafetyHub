@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
@@ -63,8 +64,8 @@ internal sealed class ExternalAuthHttpHelper(
         var transactionId = form[ExternalAuthConstants.TransactionIdProperty].ToString();
         var provider = form[ExternalAuthConstants.ProviderProperty].ToString();
 
-        var scheme = provider == ExternalAuthProviders.Google
-            ? await authenticationSchemeProvider.GetSchemeAsync(ExternalAuthProviders.Google)
+        var scheme = provider is ExternalAuthProviders.Google or ExternalAuthProviders.Facebook
+            ? await authenticationSchemeProvider.GetSchemeAsync(provider)
             : null;
 
         if (scheme is null)
@@ -114,6 +115,7 @@ internal sealed class ExternalAuthHttpHelper(
         var callback = provider switch
         {
             ExternalAuthProviders.Google => ReadGoogleIdentity(authResult.Principal),
+            ExternalAuthProviders.Facebook => ReadFacebookIdentity(authResult.Principal),
             _ => null
         };
 
@@ -161,6 +163,16 @@ internal sealed class ExternalAuthHttpHelper(
         };
     }
 
+    private static ExternalCallbackData ReadFacebookIdentity(ClaimsPrincipal principal)
+    {
+        return new ExternalCallbackData
+        {
+            ProviderKey = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+            Email = principal.FindFirst(ClaimTypes.Email)?.Value,
+            EmailVerified = false
+        };
+    }
+
     public async Task<ApplicationResult<string>> ReadTrustedExternalTransactionIdAsync(HttpContext context, string flow)
     {
         SetNoReferrerPolicy(context);
@@ -198,6 +210,35 @@ internal sealed class ExternalAuthHttpHelper(
     public OpenIdConnectEvents CreateGoogleEvents()
     {
         return new OpenIdConnectEvents
+        {
+            OnTicketReceived = context =>
+            {
+                if (!TryReadAttempt(context.Properties, out _, out _, out var provider) || context.Scheme.Name != provider)
+                {
+                    HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
+                    context.HandleResponse();
+                }
+
+                return Task.CompletedTask;
+            },
+            OnAccessDenied = context =>
+            {
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.CancelledError);
+                context.HandleResponse();
+                return Task.CompletedTask;
+            },
+            OnRemoteFailure = context =>
+            {
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
+                context.HandleResponse();
+                return Task.CompletedTask;
+            }
+        };
+    }
+
+    public OAuthEvents CreateFacebookEvents()
+    {
+        return new OAuthEvents
         {
             OnTicketReceived = context =>
             {

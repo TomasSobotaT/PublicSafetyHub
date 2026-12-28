@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +34,7 @@ public static class AuthServiceCollectionExtension
             services.AddIdentityConfiguration();
             services.AddAuthenticationConfiguration();
             services.AddGoogleOpenIdConnect(configuration);
+            services.AddFacebookOAuth(configuration);
             services.AddOpenIddictConfiguration();
 
             services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
@@ -88,7 +90,6 @@ public static class AuthServiceCollectionExtension
                 return;
             }
 
-            // Handler načte události z DI pro aktuální požadavek. Sdílená konfigurace tak nedrží scoped helper.
             services.TryAddScoped<OpenIdConnectEvents>(provider =>
                 provider.GetRequiredService<IExternalAuthHttpHelper>().CreateGoogleEvents());
 
@@ -109,6 +110,32 @@ public static class AuthServiceCollectionExtension
                     options.Scope.Add("openid");
                     options.Scope.Add("email");
                     options.EventsType = typeof(OpenIdConnectEvents);
+                });
+        }
+
+        private void AddFacebookOAuth(IConfiguration configuration)
+        {
+            var facebookOptions = configuration.GetSection(nameof(FacebookAuthOptions)).Get<FacebookAuthOptions>() ?? new();
+
+            if (string.IsNullOrWhiteSpace(facebookOptions.AppId) || string.IsNullOrWhiteSpace(facebookOptions.AppSecret))
+            {
+                return;
+            }
+
+            services.TryAddScoped<OAuthEvents>(provider =>
+                provider.GetRequiredService<IExternalAuthHttpHelper>().CreateFacebookEvents());
+
+            services.AddAuthentication()
+                .AddFacebook(ExternalAuthProviders.Facebook, options =>
+                {
+                    options.CallbackPath = "/signin-facebook";
+                    options.AppId = facebookOptions.AppId;
+                    options.AppSecret = facebookOptions.AppSecret;
+                    options.SignInScheme = IdentityConstants.ExternalScheme;
+                    options.SaveTokens = false;
+                    options.Scope.Add("email");
+                    options.Fields.Add("email");
+                    options.EventsType = typeof(OAuthEvents);
                 });
         }
 

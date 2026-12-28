@@ -356,7 +356,7 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 
 ### D. První další poskytovatel a nasazení
 
-- [ ] **14. Připojit jednoho dalšího poskytovatele.** Doporučený je Facebook, protože už má konfiguraci a prověří společný postup i s OAuth bez ID tokenu. Nastavit aplikaci v Meta, přidat odpovídající `Microsoft.AspNetCore.Authentication.Facebook` do Hostu a zaregistrovat `AddFacebook()`. Ověřit přihlášení s e-mailem i bez něj, odmítnutí souhlasu a přístup přes Google i Facebook ke stejnému výslovně propojenému účtu.
+- [x] **14. Připojit jednoho dalšího poskytovatele (Facebook).** Přidán balíček `Microsoft.AspNetCore.Authentication.Facebook` do Hostu, registrace `AddFacebookOAuth` s `OAuthEvents`, podpora `Facebook` v `ExternalAuthHttpHelper` i `AuthExternalService` a tlačítko „Pokračovat přes Facebook“ v [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor). Zbývá nastavit aplikaci v Meta Developer Console, uložit `FacebookAuthOptions:AppId` a `AppSecret` a ručně ověřit přihlášení s e-mailem i bez něj, odmítnutí souhlasu a automatické propojení po 6místném OTP kódu.
 - [ ] **15. Ověřit nasazení.** Prověřit veřejné HTTPS adresy, konfiguraci proxy, dostupnost klíčů Data Protection a odstranění citlivých údajů z logů. V prohlížeči ověřit dvě karty, návrat po restartu, obnovu stránky, odhlášení, vypnutí jednoho poskytovatele i [původní přihlášení](#provozní-ověření-současného-přihlášení). V UI zkontrolovat češtinu, angličtinu, mobilní i desktopovou šířku, klávesnici a chyby konzole. Zapínat každého poskytovatele zvlášť.
 
 ## Další poskytovatelé

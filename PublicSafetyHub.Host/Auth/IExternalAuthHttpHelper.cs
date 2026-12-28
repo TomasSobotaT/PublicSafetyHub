@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Base.Results;
@@ -20,6 +21,8 @@ public interface IExternalAuthHttpHelper
     Task<ApplicationResult<string>> ReadTrustedExternalTransactionIdAsync(HttpContext context, string flow);
 
     OpenIdConnectEvents CreateGoogleEvents();
+
+    OAuthEvents CreateFacebookEvents();
 
     string BuildLoginErrorRedirectUrl(string errorCode);
 }
