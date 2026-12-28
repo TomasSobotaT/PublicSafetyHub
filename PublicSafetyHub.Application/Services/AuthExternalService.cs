@@ -171,7 +171,7 @@ public class AuthExternalService(
             return availabilityResult.Error;
         }
 
-        if (!externalAuthTransactionService.TryCreateEmailConfirmation(transactionId, request.Flow, email, out var browserToken, out var confirmationCode))
+        if (!externalAuthTransactionService.TryCreateEmailConfirmation(transactionId, request.Flow, email, out var confirmationId, out var confirmationCode))
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
@@ -180,11 +180,11 @@ public class AuthExternalService(
 
         if (!result.IsSuccess)
         {
-            externalAuthTransactionService.TryConsumeEmailConfirmation(browserToken, confirmationCode, out _);
+            externalAuthTransactionService.TryRemoveEmailConfirmation(confirmationId);
             return result.Error;
         }
 
-        return browserToken;
+        return confirmationId;
     }
 
     public async Task<ApplicationResult<CompleteExternalRegistrationResponse>> CompleteExternalRegistrationAsync(string transactionId, CompleteExternalRegistrationRequest request)

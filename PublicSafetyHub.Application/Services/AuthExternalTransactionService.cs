@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
@@ -17,6 +18,10 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
     private const int Capacity = 4096;
 
     private const int TokenLength = 43;
+
+    private const int ConfirmationCodeLength = 6;
+
+    private const int MaxConfirmationAttempts = 5;
 
     private readonly Lock gate = new();
 
@@ -138,9 +143,9 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         }
     }
 
-    public bool TryCreateEmailConfirmation(string transactionId, string flow, string email, out string browserToken, out string confirmationCode)
+    public bool TryCreateEmailConfirmation(string transactionId, string flow, string email, out string confirmationId, out string confirmationCode)
     {
-        browserToken = null;
+        confirmationId = null;
         confirmationCode = null;
 
         if (string.IsNullOrWhiteSpace(email))
@@ -177,15 +182,16 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
                 Email = email.Trim()
             };
 
-            browserToken = GenerateToken();
-            confirmationCode = GenerateToken();
-            var codeHash = SHA256.HashData(Encoding.ASCII.GetBytes(confirmationCode));
+            confirmationId = GenerateToken();
+            confirmationCode = GenerateConfirmationCode();
+            var codeHash = HashConfirmationCode(confirmationCode);
 
-            emailConfirmations.Add(browserToken, new ExternalEmailConfirmation
+            emailConfirmations.Add(confirmationId, new ExternalEmailConfirmation
             {
                 CodeHash = codeHash,
                 Registration = registration,
-                ExpiresAt = now.Add(EmailConfirmationLifetime)
+                ExpiresAt = now.Add(EmailConfirmationLifetime),
+                RemainingAttempts = MaxConfirmationAttempts
             });
 
             externalLoginTransactions.Remove(transactionId);
@@ -194,39 +200,59 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         }
     }
 
-    public bool TryConsumeEmailConfirmation(string browserToken, string confirmationCode, out ExternalRegistrationInfo registration)
+    public bool TryConsumeEmailConfirmation(string confirmationId, string confirmationCode, out ExternalRegistrationInfo registration)
     {
         registration = null;
 
-        if (!IsValidToken(browserToken) || !IsValidToken(confirmationCode))
+        if (!IsValidToken(confirmationId) || !IsValidConfirmationCode(confirmationCode))
         {
             return false;
         }
 
         lock (gate)
         {
-            if (!emailConfirmations.TryGetValue(browserToken, out var pending))
+            if (!emailConfirmations.TryGetValue(confirmationId, out var pending))
             {
                 return false;
             }
 
             if (pending.ExpiresAt <= DateTime.UtcNow)
             {
-                emailConfirmations.Remove(browserToken);
+                emailConfirmations.Remove(confirmationId);
                 return false;
             }
 
-            var codeHash = SHA256.HashData(Encoding.ASCII.GetBytes(confirmationCode));
+            var codeHash = HashConfirmationCode(confirmationCode);
 
             if (!CryptographicOperations.FixedTimeEquals(pending.CodeHash, codeHash))
             {
+                pending.RemainingAttempts--;
+
+                if (pending.RemainingAttempts <= 0)
+                {
+                    emailConfirmations.Remove(confirmationId);
+                }
+
                 return false;
             }
 
-            emailConfirmations.Remove(browserToken);
+            emailConfirmations.Remove(confirmationId);
             registration = pending.Registration;
 
             return true;
+        }
+    }
+
+    public bool TryRemoveEmailConfirmation(string confirmationId)
+    {
+        if (!IsValidToken(confirmationId))
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            return emailConfirmations.Remove(confirmationId);
         }
     }
 
@@ -377,8 +403,23 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         return WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     }
 
+    private static string GenerateConfirmationCode()
+    {
+        return RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+    }
+
+    private static byte[] HashConfirmationCode(string confirmationCode)
+    {
+        return SHA256.HashData(Encoding.ASCII.GetBytes(confirmationCode));
+    }
+
     private static bool IsValidToken(string value)
     {
         return value is not null && value.Length == TokenLength;
+    }
+
+    private static bool IsValidConfirmationCode(string value)
+    {
+        return value is not null && value.Length == ConfirmationCodeLength && value.All(char.IsAsciiDigit);
     }
 }

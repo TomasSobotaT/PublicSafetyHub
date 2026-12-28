@@ -7,4 +7,6 @@ internal sealed class ExternalEmailConfirmation
     public required ExternalRegistrationInfo Registration { get; init; }
 
     public required DateTime ExpiresAt { get; init; }
+
+    public int RemainingAttempts { get; set; }
 }

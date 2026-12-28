@@ -32,16 +32,27 @@ public class EmailService(
 
     public async Task<ApplicationResult<NoValueResult>> SendExternalRegistrationConfirmationAsync(string email, string confirmationCode)
     {
-        if (string.IsNullOrWhiteSpace(confirmationCode))
+        if (string.IsNullOrWhiteSpace(confirmationCode) || confirmationCode.Length != 6 || !confirmationCode.All(char.IsAsciiDigit))
         {
             return ResultHelper.Validation(localizer["Email_InvalidConfirmationLink"]);
         }
 
-        var endpoint = new Uri(new Uri(authOptions.Issuer), "/api/v1/auth/external/confirm-email");
-        var confirmationUrl = QueryHelpers.AddQueryString(endpoint.AbsoluteUri, "confirmationCode", confirmationCode);
-        const string message = "Pro dokončení registrace na webu Státní složky otevřete odkaz ve stejném prohlížeči, ve kterém jste registraci zahájili, a potvrďte svůj e-mail.";
+        const string subject = "Ověřovací kód pro registraci | Státní složky";
+        const string message = "Pro dokončení registrace na webu nebo v aplikaci Státní složky zadejte následující šestimístný ověřovací kód. Platí 15 minut.";
+        var textBody = $"{message}\n\n{confirmationCode}\n\nPokud jste se neregistrovali, zprávu můžete ignorovat.";
+        var htmlBody = CreateExternalConfirmationCodeHtml(confirmationCode, message);
 
-        return await SendConfirmationAsync(email, confirmationUrl, message);
+        var sendStatus = await emailRepository.SendEmailAsync(email, subject, textBody, htmlBody);
+
+        if (sendStatus == EmailSendStatus.Accepted)
+        {
+            logger.LogInformation("SMTP accepted the external registration confirmation code email.");
+            return NoValueResult.Value;
+        }
+
+        logger.LogWarning("External registration confirmation code email could not be confirmed by SMTP. Status: {Status}.", sendStatus);
+
+        return ResultHelper.Unavailable(localizer["Email_SendUnverified"], EmailConfirmationStatus.SendFailedErrorCode);
     }
 
     private async Task<ApplicationResult<NoValueResult>> SendConfirmationAsync(string email, string confirmationUrl, string message, int? userId = null)
@@ -77,6 +88,28 @@ public class EmailService(
 
         var confirmationEndpoint = new Uri(new Uri(authOptions.Issuer), "/api/v1/auth/confirm-email");
         return QueryHelpers.AddQueryString(confirmationEndpoint.AbsoluteUri, queryParameters);
+    }
+
+    private static string CreateExternalConfirmationCodeHtml(string confirmationCode, string message)
+    {
+        var escapedCode = HtmlEncoder.Default.Encode(confirmationCode);
+
+        return $"""
+            <!doctype html>
+            <html lang="cs">
+            <body style="margin:0;padding:24px;background:#f6f7fa;color:#071534;font-family:Arial,sans-serif">
+              <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #d2dbe8;border-radius:8px">
+                <div style="background:#0062b5;color:#fff;padding:16px 24px;font-size:20px;font-weight:bold">Státní složky</div>
+                <div style="padding:24px">
+                  <h1 style="margin:0 0 16px;font-size:24px">Ověřovací kód</h1>
+                  <p>{HtmlEncoder.Default.Encode(message)}</p>
+                  <p style="margin:24px 0;padding:16px;background:#f6f7fa;border:1px solid #d2dbe8;border-radius:6px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:6px">{escapedCode}</p>
+                  <p>Pokud jste se neregistrovali, zprávu můžete ignorovat.</p>
+                </div>
+              </div>
+            </body>
+            </html>
+            """;
     }
 
     private static string CreateEmailConfirmationHtml(string confirmationUrl, string message)
