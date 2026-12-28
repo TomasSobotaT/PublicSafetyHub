@@ -85,6 +85,13 @@
                              LoadingText="@Localizer["Login_Submitting"].Value"
                              IsLoading="@(startingProvider == FacebookProvider)"
                              Disabled="@IsFormBusy"
+                             Visible="false"
+                             OnClick="StartExternalLoginAsync" />
+        <ExternalLoginButton Provider="@SeznamProvider" Icon="SiteIconName.Seznam"
+                             Text="@Localizer["Login_ContinueWithSeznam"].Value"
+                             LoadingText="@Localizer["Login_Submitting"].Value"
+                             IsLoading="@(startingProvider == SeznamProvider)"
+                             Disabled="@IsFormBusy"
                              OnClick="StartExternalLoginAsync" />
         <p class="form-text auth-external-hint text-center mb-0">@Localizer["Login_ExternalHint"]</p>
     </div>
@@ -101,6 +108,7 @@
     private const string MicrosoftProvider = "Microsoft";
     private const string GitHubProvider = "GitHub";
     private const string FacebookProvider = "Facebook";
+    private const string SeznamProvider = "Seznam";
 
     private bool IsFormBusy => isSubmitting || isResendingConfirmation || startingProvider is not null;
 

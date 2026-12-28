@@ -163,6 +163,9 @@
   <data name="Login_ContinueWithFacebook" xml:space="preserve">
     <value>Continue with Facebook</value>
   </data>
+  <data name="Login_ContinueWithSeznam" xml:space="preserve">
+    <value>Continue with Seznam</value>
+  </data>
   <data name="Login_ExternalHint" xml:space="preserve">
     <value>We'll create an account when you first sign in with Gmail or a verified Google Workspace account.</value>
   </data>
