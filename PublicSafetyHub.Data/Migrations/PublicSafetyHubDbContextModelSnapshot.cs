@@ -19,7 +19,7 @@ namespace PublicSafetyHub.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
@@ -585,7 +585,43 @@ namespace PublicSafetyHub.Data.Migrations
                         .IsDescending()
                         .HasDatabaseName("IX_Logs_Timestamp_Id");
 
-                    b.ToTable("Logs", "logging");
+                    b.ToTable("Logs", "public");
+                });
+
+            modelBuilder.Entity("PublicSafetyHub.Core.Entities.MainArticleEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ArticleId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Headline")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ArticleId");
+
+                    b.ToTable("MainArticles");
                 });
 
             modelBuilder.Entity("PublicSafetyHub.Core.Entities.UserEntity", b =>
@@ -811,6 +847,17 @@ namespace PublicSafetyHub.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("PublicSafetyHub.Core.Entities.MainArticleEntity", b =>
+                {
+                    b.HasOne("PublicSafetyHub.Core.Entities.ArticleEntity", "Article")
+                        .WithMany()
+                        .HasForeignKey("ArticleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Article");
                 });
 
             modelBuilder.Entity("PublicSafetyHub.Core.Entities.WebSessionEntity", b =>

@@ -10,7 +10,7 @@ public class LogConfiguration : IEntityTypeConfiguration<LogEntity>
 
     public void Configure(EntityTypeBuilder<LogEntity> builder)
     {
-        builder.ToTable(TableName);
+        builder.ToTable(TableName, "public");
 
         builder.HasKey(log => log.Id);
 
