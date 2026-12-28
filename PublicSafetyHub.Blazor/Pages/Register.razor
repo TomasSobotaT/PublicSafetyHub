@@ -71,7 +71,7 @@
         </form>
     }
 
-    @if (confirmationEmailFailed || emailAlreadyRegistered)
+    @if (confirmationEmailFailed)
     {
         <button class="btn btn-outline-primary auth-resend mt-3 w-100" type="button" disabled="@IsFormBusy"
                 @onclick="ResendConfirmationAsync">
@@ -94,7 +94,6 @@
     private bool isResending;
     private bool accountCreated;
     private bool confirmationEmailFailed;
-    private bool emailAlreadyRegistered;
 
     private bool IsFormBusy => isSubmitting || isResending;
 
@@ -130,7 +129,6 @@
         }
 
         isSubmitting = true;
-        emailAlreadyRegistered = false;
         registration.Email = registration.Email.Trim();
         try
         {
@@ -146,7 +144,6 @@
         }
         catch (ApiResponseException exception) when (exception.Code == EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode)
         {
-            emailAlreadyRegistered = true;
             ToastService.ShowError(Localizer["Register_EmailAlreadyRegistered"].Value);
         }
         catch (ApiResponseException exception)

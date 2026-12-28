@@ -42,7 +42,7 @@
                 <span>@Localizer["Login_Submit"]</span>
             }
         </button>
-        @if (loginRejected || ConfirmationStatus == EmailConfirmationStatus.Invalid)
+        @if (showResendConfirmation && (emailAwaitingConfirmation is null || emailAwaitingConfirmation == email))
         {
             <button class="btn btn-outline-primary auth-resend" type="button" disabled="@IsFormBusy"
                     @onclick="ResendEmailConfirmationAsync">
@@ -107,7 +107,8 @@
     private bool isSubmitting;
     private bool isResendingConfirmation;
     private string startingProvider;
-    private bool loginRejected;
+    private bool showResendConfirmation;
+    private string emailAwaitingConfirmation;
     private string email;
     private string password;
 
@@ -119,6 +120,7 @@
                 ToastService.ShowSuccess(Localizer["Confirmation_Confirmed"].Value);
                 break;
             case EmailConfirmationStatus.Invalid:
+                showResendConfirmation = true;
                 ToastService.ShowError(Localizer["Confirmation_LinkInvalid"].Value);
                 break;
         }
@@ -179,6 +181,7 @@
         }
 
         isSubmitting = true;
+        showResendConfirmation = false;
         ToastService.Dismiss();
 
         try
@@ -187,9 +190,9 @@
 
             if (result.Callback is null)
             {
-                loginRejected = true;
-                var emailConfirmationRequired = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
-                var message = emailConfirmationRequired ? Localizer["Login_ConfirmationRequired"].Value : result.ErrorMessage;
+                showResendConfirmation = result.ErrorCode == EmailConfirmationStatus.RequiredErrorCode;
+                emailAwaitingConfirmation = showResendConfirmation ? email : null;
+                var message = showResendConfirmation ? Localizer["Login_ConfirmationRequired"].Value : result.ErrorMessage;
                 ToastService.ShowError(message);
 
                 return;
