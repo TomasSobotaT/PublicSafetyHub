@@ -7,5 +7,5 @@ public interface IMainArticleService
 {
     Task<ApplicationResult<MainArticle>> GetLastMainArticleAsync();
 
-    Task SelectAndSaveMainArticleAsync();
+    Task<ApplicationResult<MainArticle>> SelectAndSaveMainArticleAsync(int hoursBack);
 }

@@ -41,16 +41,22 @@ public class MainArticleService(
         return mapper.Map<MainArticle>(mainArticle);
     }
 
-    public async Task SelectAndSaveMainArticleAsync()
+    public async Task<ApplicationResult<MainArticle>> SelectAndSaveMainArticleAsync(int hoursBack)
     {
-        var mainArticleDateFrom = DateTime.UtcNow.AddHours(-24);
+        var now = DateTime.UtcNow;
+        if (hoursBack <= 0 || hoursBack > (now - DateTime.MinValue).TotalHours)
+        {
+            return ResultHelper.Validation(localizer["Articles_InvalidHoursBack"]);
+        }
+
+        var mainArticleDateFrom = now.AddHours(-hoursBack);
         var mainArticleLimit = 30;
 
         var articles = await articleRepository.GetArticlesPublishedSinceAsync(mainArticleDateFrom, mainArticleLimit);
 
         if (articles.Count == 0)
         {
-            return;
+            return ResultHelper.NotFound(localizer["Articles_NoMainCandidates"]);
         }
 
         var prompt = JsonSerializer.Serialize(articles.Select(article => new
@@ -71,7 +77,7 @@ public class MainArticleService(
         if (selectedArticle is null)
         {
             logger.LogWarning("Main article agent returned an empty result.");
-            return;
+            return ResultHelper.Unavailable(localizer["Articles_MainGenerationFailed"]);
         }
 
         var selectedArticleEntity = articles.FirstOrDefault(item => item.Id == selectedArticle.ArticleId);
@@ -79,13 +85,13 @@ public class MainArticleService(
         if (selectedArticleEntity is null)
         {
             logger.LogWarning("Main article agent returned unknown article ID {ArticleId}.", selectedArticle.ArticleId);
-            return;
+            return ResultHelper.Unavailable(localizer["Articles_MainGenerationFailed"]);
         }
 
         if (string.IsNullOrWhiteSpace(selectedArticle.ImagePrompt))
         {
             logger.LogWarning("Main article agent returned an empty image prompt for article {ArticleId}.", selectedArticleEntity.Id);
-            return;
+            return ResultHelper.Unavailable(localizer["Articles_MainGenerationFailed"]);
         }
 
         var imageBytes = await imageGenerationService.GenerateImageAsync(selectedArticle.ImagePrompt);
@@ -93,20 +99,24 @@ public class MainArticleService(
         if (imageBytes is null || imageBytes.Length == 0)
         {
             logger.LogWarning("Image generation returned no image for article {ArticleId}.", selectedArticleEntity.Id);
-            return;
+            return ResultHelper.Unavailable(localizer["Articles_MainGenerationFailed"]);
         }
 
         var imageUrl = await SaveImageAsync(imageBytes);
 
-        await mainArticleRepository.AddAsync(new MainArticleEntity
+        var mainArticle = new MainArticleEntity
         {
             ArticleId = selectedArticleEntity.Id,
             Headline = string.IsNullOrWhiteSpace(selectedArticle.Headline) ? selectedArticleEntity.Title : selectedArticle.Headline,
             ImageUrl = imageUrl
-        });
+        };
 
+        await mainArticleRepository.AddAsync(mainArticle);
         await unitOfWork.SaveChangesAsync();
         logger.LogInformation("Selected main article {ArticleId} with image {ImageUrl}.", selectedArticleEntity.Id, imageUrl);
+
+        mainArticle.Article = selectedArticleEntity;
+        return mapper.Map<MainArticle>(mainArticle);
     }
 
     private static async Task<string> SaveImageAsync(byte[] imageBytes)

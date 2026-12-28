@@ -45,7 +45,7 @@ public class MainArticleJob(IServiceScopeFactory scopeFactory, IOpenAiOptions op
         {
             await using var scope = scopeFactory.CreateAsyncScope();
             var mainArticleService = scope.ServiceProvider.GetRequiredService<IMainArticleService>();
-            await mainArticleService.SelectAndSaveMainArticleAsync();
+            await mainArticleService.SelectAndSaveMainArticleAsync(hoursBack: 24);
         }
         catch (Exception exception)
         {

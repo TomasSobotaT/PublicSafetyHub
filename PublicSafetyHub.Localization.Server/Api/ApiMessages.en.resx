@@ -7,6 +7,15 @@
   <data name="Articles_NotFound" xml:space="preserve">
     <value>Article was not found.</value>
   </data>
+  <data name="Articles_InvalidHoursBack" xml:space="preserve">
+    <value>Enter a positive number of hours within the supported date range.</value>
+  </data>
+  <data name="Articles_NoMainCandidates" xml:space="preserve">
+    <value>No articles were imported in the selected time period.</value>
+  </data>
+  <data name="Articles_MainGenerationFailed" xml:space="preserve">
+    <value>Could not select the main article or generate its image.</value>
+  </data>
   <data name="Articles_MainNotFound" xml:space="preserve">
     <value>Main article was not found.</value>
   </data>

@@ -7,6 +7,15 @@
   <data name="Articles_NotFound" xml:space="preserve">
     <value>Článek se nepodařilo najít.</value>
   </data>
+  <data name="Articles_InvalidHoursBack" xml:space="preserve">
+    <value>Zadejte kladný počet hodin v platném rozsahu data.</value>
+  </data>
+  <data name="Articles_NoMainCandidates" xml:space="preserve">
+    <value>Ve zvoleném období nebyly importovány žádné články.</value>
+  </data>
+  <data name="Articles_MainGenerationFailed" xml:space="preserve">
+    <value>Výběr hlavního článku nebo vytvoření obrázku se nezdařilo.</value>
+  </data>
   <data name="Articles_MainNotFound" xml:space="preserve">
     <value>Hlavní článek se nepodařilo najít.</value>
   </data>
