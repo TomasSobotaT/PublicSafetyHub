@@ -23,3 +23,9 @@
 .articles-heading:focus {
     outline: none;
 }
+
+@media (min-width: 731px) {
+    .articles-section {
+        padding-block-end: 2rem;
+    }
+}
