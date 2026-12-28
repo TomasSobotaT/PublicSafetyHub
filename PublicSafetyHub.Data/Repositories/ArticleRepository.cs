@@ -159,11 +159,13 @@ public class ArticleRepository(PublicSafetyHubDbContext dbContext) : ExtendedBas
             .ToListAsync();
     }
 
-    public Task<List<ArticleEntity>> GetArticlesPublishedSinceAsync(DateTime createdAt, int limit)
+    public Task<List<ArticleEntity>> GetArticlesPublishedSinceAsync(DateTime publishedSince, int limit)
     {
         return GetQueryable()
             .AsNoTracking()
-            .Where(article => article.CreatedAt >= createdAt)
+            .Where(article => article.PublishedAt >= publishedSince)
+            .OrderByDescending(article => article.PublishedAt)
+            .ThenByDescending(article => article.Id)
             .Take(limit)
             .ToListAsync();
     }

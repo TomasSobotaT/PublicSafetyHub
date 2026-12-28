@@ -35,7 +35,8 @@ public static class DependencyInjectionExtension
             services.RegisterLimiters();
             services.RegisterServices();
             services.RegisterTools();
-            services.RegisterRepositories();
+            services.RegisterDatabaseRepositories();
+            services.RegisterIntegrationRepositories();
             services.RegisterValidators();
             services.RegisterMappings();
             services.RegisterHostedServices();
@@ -122,7 +123,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<ISearchEmbeddingService, SearchEmbeddingService>();
         }
 
-        private void RegisterRepositories()
+        private void RegisterDatabaseRepositories()
         {
             services.TryAddScoped<IUserRepository, UserRepository>();
             services.TryAddScoped<IArticleRepository, ArticleRepository>();
@@ -131,13 +132,18 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IChatMessageRepository, ChatMessageRepository>();
             services.TryAddScoped<IChatAgentSessionRepository, ChatAgentSessionRepository>();
             services.TryAddScoped<IWebSessionRepository, WebSessionRepository>();
-            services.TryAddScoped<IDocumentSearchRepository, DocumentSearchRepository>();
             services.TryAddScoped<ILogRepository, LogRepository>();
+            services.TryAddScoped<IUnitOfWork>(provider => new UnitOfWork(provider.GetRequiredService<PublicSafetyHubDbContext>()));
+        }
+
+        private void RegisterIntegrationRepositories()
+        {
+            services.TryAddScoped<IDocumentSearchRepository, DocumentSearchRepository>();
             services.TryAddScoped<IArmyArticlesRepository, ArmyArticlesRepository>();
             services.TryAddScoped<IPoliceArticlesRepository, PoliceArticlesRepository>();
             services.TryAddScoped<IFirefightersArticlesRepository, FirefightersArticlesRepository>();
             services.TryAddScoped<IEmailRepository, EmailRepository>();
-            services.TryAddScoped<IUnitOfWork>(provider => new UnitOfWork(provider.GetRequiredService<PublicSafetyHubDbContext>()));
+            services.TryAddScoped<IFileRepository, FileRepository>();
         }
 
         private void RegisterValidators()
