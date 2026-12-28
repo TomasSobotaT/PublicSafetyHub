@@ -27,7 +27,10 @@ public class AuthExternalService(
 {
     public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
     {
-        if (provider is not ExternalAuthProviders.Google and not ExternalAuthProviders.Facebook)
+        if (provider is not ExternalAuthProviders.Google
+            and not ExternalAuthProviders.Microsoft
+            and not ExternalAuthProviders.GitHub
+            and not ExternalAuthProviders.Facebook)
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }

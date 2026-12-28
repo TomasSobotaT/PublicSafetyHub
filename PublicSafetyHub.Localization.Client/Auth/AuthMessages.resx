@@ -154,6 +154,12 @@
   <data name="Login_ContinueWithGoogle" xml:space="preserve">
     <value>Pokračovat přes Google</value>
   </data>
+  <data name="Login_ContinueWithMicrosoft" xml:space="preserve">
+    <value>Pokračovat přes Microsoft</value>
+  </data>
+  <data name="Login_ContinueWithGitHub" xml:space="preserve">
+    <value>Pokračovat přes GitHub</value>
+  </data>
   <data name="Login_ContinueWithFacebook" xml:space="preserve">
     <value>Pokračovat přes Facebook</value>
   </data>

@@ -64,7 +64,7 @@ internal sealed class ExternalAuthHttpHelper(
         var transactionId = form[ExternalAuthConstants.TransactionIdProperty].ToString();
         var provider = form[ExternalAuthConstants.ProviderProperty].ToString();
 
-        var scheme = provider is ExternalAuthProviders.Google or ExternalAuthProviders.Facebook
+        var scheme = provider is ExternalAuthProviders.Google or ExternalAuthProviders.Microsoft or ExternalAuthProviders.GitHub or ExternalAuthProviders.Facebook
             ? await authenticationSchemeProvider.GetSchemeAsync(provider)
             : null;
 
@@ -115,7 +115,7 @@ internal sealed class ExternalAuthHttpHelper(
         var callback = provider switch
         {
             ExternalAuthProviders.Google => ReadGoogleIdentity(authResult.Principal),
-            ExternalAuthProviders.Facebook => ReadFacebookIdentity(authResult.Principal),
+            ExternalAuthProviders.Microsoft or ExternalAuthProviders.GitHub or ExternalAuthProviders.Facebook => ReadOAuthIdentity(authResult.Principal),
             _ => null
         };
 
@@ -163,7 +163,7 @@ internal sealed class ExternalAuthHttpHelper(
         };
     }
 
-    private static ExternalCallbackData ReadFacebookIdentity(ClaimsPrincipal principal)
+    private static ExternalCallbackData ReadOAuthIdentity(ClaimsPrincipal principal)
     {
         return new ExternalCallbackData
         {

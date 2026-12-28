@@ -19,5 +19,7 @@ public enum SiteIconName
     ArrowUp,
     Cookie,
     Google,
+    Microsoft,
+    GitHub,
     Power
 }
