@@ -14,8 +14,17 @@ namespace PublicSafetyHub.Host.Controllers;
 [Route("api/v{version:apiVersion}/articles")]
 [AllowAnonymous]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
-public class ArticlesController(IArticleService articleService) : ControllerBase
+public class ArticlesController(IArticleService articleService, IMainArticleService mainArticleService) : ControllerBase
 {
+    [HttpGet("main")]
+    [ProducesResponseType<MainArticle>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMainArticleAsync()
+    {
+        var result = await mainArticleService.GetLastMainArticleAsync();
+        return result.ToActionResult();
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<Article>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -107,6 +107,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IEmailService, EmailService>();
             services.TryAddScoped<IWebSessionService, WebSessionService>();
             services.TryAddScoped<IArticleService, ArticleService>();
+            services.TryAddScoped<IMainArticleService, MainArticleService>();
             services.TryAddScoped<IChatService, ChatService>();
             services.TryAddScoped<IAiLimitService, AiLimitService>();
             services.TryAddScoped<IChatMessageService, ChatMessageService>();
@@ -125,6 +126,7 @@ public static class DependencyInjectionExtension
         {
             services.TryAddScoped<IUserRepository, UserRepository>();
             services.TryAddScoped<IArticleRepository, ArticleRepository>();
+            services.TryAddScoped<IMainArticleRepository, MainArticleRepository>();
             services.TryAddScoped<IChatConversationRepository, ChatConversationRepository>();
             services.TryAddScoped<IChatMessageRepository, ChatMessageRepository>();
             services.TryAddScoped<IChatAgentSessionRepository, ChatAgentSessionRepository>();
@@ -153,6 +155,7 @@ public static class DependencyInjectionExtension
             services.AddHostedService<AuthClientInitializer>();
             services.AddHostedService<ArticleImportJob>();
             services.AddHostedService<ArticleEmbeddingJob>();
+            services.AddHostedService<MainArticleJob>();
         }
     }
 }

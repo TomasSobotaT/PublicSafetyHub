@@ -13,4 +13,6 @@ public interface IArticlesService
         string searchMode,
         DateOnly? publishedFrom = null,
         DateOnly? publishedTo = null);
+
+    Task<MainArticle> GetMainArticleAsync();
 }

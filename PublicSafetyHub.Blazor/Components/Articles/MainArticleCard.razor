@@ -1,0 +1,77 @@
+@inherits LocalizedComponent<ArticlesMessages>
+@using System.Globalization
+@using PublicSafetyHub.Blazor.Helpers
+@using PublicSafetyHub.Models.Articles
+
+<section class="main-article" aria-label="@Article.Headline">
+    <a class="main-article-link @(showImage ? "has-image" : "no-image")"
+       href="@Article.OriginUrl"
+       target="_blank"
+       rel="noopener noreferrer">
+        @if (showImage)
+        {
+            <div class="main-article-media">
+                <img class="main-article-image"
+                     src="@Article.ImageUrl"
+                     alt=""
+                     loading="eager"
+                     decoding="async"
+                     referrerpolicy="no-referrer"
+                     @onerror="HandleImageError" />
+                <span class="main-article-ai-label">@Localizer["Main_AiImageLabel"]</span>
+            </div>
+        }
+
+        <div class="main-article-panel">
+            <div class="main-article-meta">
+                <span class="main-article-category">@Localizer[category?.LabelKey ?? "Card_DefaultCategory"]</span>
+                <time datetime="@Article.PublishedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">
+                    @Article.PublishedAt.ToString("d. M. yyyy", CultureInfo.InvariantCulture)
+                </time>
+            </div>
+
+            <h2 class="main-article-headline" lang="cs">
+                @Article.Headline<span class="visually-hidden"> @Localizer["Card_ExternalLink"]</span>
+            </h2>
+
+            <span class="main-article-cta">
+                @Localizer["Main_ReadArticle"] <span aria-hidden="true">→</span>
+            </span>
+        </div>
+    </a>
+</section>
+
+@code {
+    private int? displayedArticleId;
+    private string displayedImageUrl;
+    private bool imageFailed;
+    private bool showImage;
+    private ArticleCategoryHelper category;
+
+    [Parameter, EditorRequired]
+    public MainArticle Article { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        if (displayedArticleId != Article.Id || displayedImageUrl != Article.ImageUrl)
+        {
+            displayedArticleId = Article.Id;
+            displayedImageUrl = Article.ImageUrl;
+            imageFailed = false;
+        }
+
+        category = ArticleCategoryHelper.FindByArticleType(Article.Type);
+        showImage = !imageFailed && HasSupportedImageUrl(Article.ImageUrl);
+    }
+
+    private static bool HasSupportedImageUrl(string imageUrl)
+    {
+        return UrlHelper.IsHttpUrl(imageUrl) || imageUrl?.StartsWith("/images/", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private void HandleImageError()
+    {
+        imageFailed = true;
+        showImage = false;
+    }
+}

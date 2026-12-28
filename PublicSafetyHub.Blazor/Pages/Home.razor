@@ -12,6 +12,11 @@
 
 <PageTitle>@Localizer[currentCategory.TitleKey]</PageTitle>
 
+@if (!HasActiveFilters && mainArticle is not null)
+{
+    <MainArticleCard Article="mainArticle" />
+}
+
 <ArticleList Heading="@Localizer[currentCategory.HeadingKey].Value" Articles="articles" IsLoading="isLoading" LoadFailed="loadFailed"
              IsSearching="@(currentSearchText.Length != 0 || currentPublishedFrom.HasValue || currentPublishedTo.HasValue)"
              HasMoreArticles="hasMoreArticles" LoadMore="LoadNextPageAsync">
@@ -44,6 +49,7 @@
 @code {
     private readonly List<Article> articles = [];
     private readonly HashSet<int> loadedArticleIds = [];
+    private MainArticle mainArticle;
     private int nextPageNumber = 1;
     private bool hasMoreArticles = true;
     private bool isLoading;
@@ -74,7 +80,7 @@
     [SupplyParameterFromQuery(Name = ArticleListUrlHelper.PublishedToParameterName)]
     private string PublishedToQuery { get; set; }
 
-    protected override Task OnParametersSetAsync()
+    protected override async Task OnParametersSetAsync()
     {
         var category = ArticleCategoryHelper.GetCategoryFromSlug(CategorySlug);
         var searchText = SearchQuery?.Trim() ?? string.Empty;
@@ -88,7 +94,7 @@
             && publishedFrom == currentPublishedFrom
             && publishedTo == currentPublishedTo)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         currentCategory = category;
@@ -104,7 +110,41 @@
         hasMoreArticles = true;
         isLoading = false;
 
-        return LoadNextPageAsync();
+        await LoadNextPageAsync();
+
+        if (HasActiveFilters)
+        {
+            mainArticle = null;
+            return;
+        }
+
+        await LoadMainArticleAsync();
+    }
+
+    private async Task LoadMainArticleAsync()
+    {
+        var requestRevision = filterRevision;
+
+        try
+        {
+            var result = await ArticlesService.GetMainArticleAsync();
+
+            if (requestRevision != filterRevision)
+            {
+                return;
+            }
+
+            mainArticle = result is not null && UrlHelper.IsHttpUrl(result.OriginUrl) ? result : null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            Logger.LogError(exception, "Loading main article failed.");
+
+            if (requestRevision == filterRevision)
+            {
+                mainArticle = null;
+            }
+        }
     }
 
     private async Task LoadNextPageAsync()

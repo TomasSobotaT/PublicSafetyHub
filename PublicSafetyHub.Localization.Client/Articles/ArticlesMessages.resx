@@ -181,4 +181,10 @@
   <data name="List_ToFilter" xml:space="preserve">
     <value>Do {0:d}</value>
   </data>
+  <data name="Main_ReadArticle" xml:space="preserve">
+    <value>Číst celý článek</value>
+  </data>
+  <data name="Main_AiImageLabel" xml:space="preserve">
+    <value>Ilustrační snímek vytvořený AI</value>
+  </data>
 </root>

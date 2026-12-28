@@ -54,8 +54,21 @@ public sealed class ArticlesService([FromKeyedServices(DependencyInjectionExtens
         }
 
         response.EnsureSuccessStatusCode();
-        var page = await response.Content.ReadFromJsonAsync<ApiPagedResult<Article>>();
 
-        return page ?? throw new JsonException(localizer["List_ResponseMissing"]);
+        return await response.Content.ReadFromJsonAsync<ApiPagedResult<Article>>() ?? throw new JsonException(localizer["List_ResponseMissing"]);
+    }
+
+    public async Task<MainArticle> GetMainArticleAsync()
+    {
+        using var response = await httpClient.GetAsync("api/v1/articles/main");
+
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+
+        return await response.Content.ReadFromJsonAsync<MainArticle>();
     }
 }

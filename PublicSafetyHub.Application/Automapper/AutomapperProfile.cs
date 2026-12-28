@@ -27,6 +27,15 @@ public class AutomapperProfile : Profile
     private static void MapArticle(IProfileExpression profile)
     {
         profile.CreateMap<ArticleEntity, Article>();
+        profile.CreateMap<MainArticleEntity, MainArticle>()
+            .ForMember(destination => destination.Headline,
+                options => options.MapFrom(source => string.IsNullOrWhiteSpace(source.Headline) ? source.Article.Title : source.Headline))
+            .ForMember(destination => destination.OriginUrl,
+                options => options.MapFrom(source => source.Article.OriginUrl))
+            .ForMember(destination => destination.Type,
+                options => options.MapFrom(source => source.Article.Type))
+            .ForMember(destination => destination.PublishedAt,
+                options => options.MapFrom(source => source.Article.PublishedAt ?? source.Article.CreatedAt));
         profile.CreateMap<ArticleFilter, ArticleSpecification>()
             .ForMember(destination => destination.Type,
                 options => options.PreCondition(source => !string.IsNullOrWhiteSpace(source.Type)))

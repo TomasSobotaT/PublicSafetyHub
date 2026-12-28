@@ -12,9 +12,7 @@ public static class AgentExtension
     {
         public void AddAgents()
         {
-            var agentNames = new[] { AgentNames.SearchAgent, AgentNames.InternalAgent };
-
-            foreach (var agentName in agentNames)
+            foreach (var agentName in AgentNames.All)
             {
                 services.AddKeyedScoped<IAgent>(agentName, (provider, key) =>
                 {
@@ -32,4 +30,3 @@ public static class AgentExtension
         }
     }
 }
-/*  */
