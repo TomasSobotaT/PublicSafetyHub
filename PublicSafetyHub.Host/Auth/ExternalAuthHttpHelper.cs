@@ -64,7 +64,7 @@ internal sealed class ExternalAuthHttpHelper(
         var transactionId = form[ExternalAuthConstants.TransactionIdProperty].ToString();
         var provider = form[ExternalAuthConstants.ProviderProperty].ToString();
 
-        var scheme = provider is ExternalAuthProviders.Google or ExternalAuthProviders.Microsoft or ExternalAuthProviders.GitHub or ExternalAuthProviders.Facebook
+        var scheme = ExternalAuthProviders.All.Contains(provider)
             ? await authenticationSchemeProvider.GetSchemeAsync(provider)
             : null;
 
@@ -115,7 +115,7 @@ internal sealed class ExternalAuthHttpHelper(
         var callback = provider switch
         {
             ExternalAuthProviders.Google => ReadGoogleIdentity(authResult.Principal),
-            ExternalAuthProviders.Microsoft or ExternalAuthProviders.GitHub or ExternalAuthProviders.Facebook => ReadOAuthIdentity(authResult.Principal),
+            _ when ExternalAuthProviders.All.Contains(provider) => ReadOAuthIdentity(authResult.Principal),
             _ => null
         };
 
