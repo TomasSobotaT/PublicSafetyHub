@@ -181,4 +181,10 @@
   <data name="List_ToFilter" xml:space="preserve">
     <value>To {0:d}</value>
   </data>
+  <data name="Main_ReadArticle" xml:space="preserve">
+    <value>Read full article</value>
+  </data>
+  <data name="Main_AiImageLabel" xml:space="preserve">
+    <value>AI-generated illustration</value>
+  </data>
 </root>
