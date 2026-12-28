@@ -6,9 +6,13 @@ using PublicSafetyHub.Core.Configurations;
 
 namespace PublicSafetyHub.Application.Jobs;
 
-public class MainArticleJob(IServiceScopeFactory scopeFactory, IOpenAiOptions openAiOptions, ILogger<MainArticleJob> logger) : BackgroundService
+public class MainArticleJob(
+    IServiceScopeFactory scopeFactory,
+    IArticleImportOptions articleImportOptions,
+    IOpenAiOptions openAiOptions,
+    ILogger<MainArticleJob> logger) : BackgroundService
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromHours(24);
+    private static readonly TimeSpan MorningImportOffset = TimeSpan.FromMinutes(15);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -18,24 +22,40 @@ public class MainArticleJob(IServiceScopeFactory scopeFactory, IOpenAiOptions op
             return;
         }
 
-        using var timer = new PeriodicTimer(Interval);
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(articleImportOptions.TimeZoneId);
 
-        try
+        while (!stoppingToken.IsCancellationRequested)
         {
-            do
+            try
             {
-                if (stoppingToken.IsCancellationRequested)
+                var nextRun = GetNextRunUtc(DateTime.UtcNow, articleImportOptions, timeZone);
+                logger.LogInformation("Next main article selection at {NextRun} ({TimeZone}).", TimeZoneInfo.ConvertTimeFromUtc(nextRun, timeZone), articleImportOptions.TimeZoneId);
+
+                while (DateTime.UtcNow < nextRun)
                 {
-                    return;
+                    var delay = nextRun - DateTime.UtcNow;
+
+                    if (delay > TimeSpan.Zero)
+                    {
+                        await Task.Delay(delay < TimeSpan.FromMinutes(1) ? delay : TimeSpan.FromMinutes(1), stoppingToken);
+                    }
                 }
 
-                await RunAsync();
+                if (!stoppingToken.IsCancellationRequested)
+                {
+                    await RunAsync();
+                }
             }
-            while (await timer.WaitForNextTickAsync(stoppingToken));
-        }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-        {
-            logger.LogInformation("Main article job stopped because the application is shutting down.");
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                logger.LogInformation("Main article job stopped because the application is shutting down.");
+                return;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Main article scheduling failed. It will be retried in one minute.");
+                await Task.Delay(TimeSpan.FromMinutes(1), stoppingToken);
+            }
         }
     }
 
@@ -51,5 +71,37 @@ public class MainArticleJob(IServiceScopeFactory scopeFactory, IOpenAiOptions op
         {
             logger.LogError(exception, "Main article job failed.");
         }
+    }
+
+    private static DateTime GetNextRunUtc(DateTime dateTimeUtcNow, IArticleImportOptions settings, TimeZoneInfo timeZone)
+    {
+        var localDate = TimeZoneInfo.ConvertTimeFromUtc(dateTimeUtcNow, timeZone).Date;
+
+        foreach (var date in new[] { localDate, localDate.AddDays(1) })
+        {
+            var localRun = BuildLocalRunTime(date, settings.MorningTime);
+
+            if (timeZone.IsInvalidTime(localRun))
+            {
+                continue;
+            }
+
+            var utcRun = timeZone.IsAmbiguousTime(localRun)
+                ? new DateTimeOffset(localRun, timeZone.GetAmbiguousTimeOffsets(localRun).Max()).UtcDateTime
+                : TimeZoneInfo.ConvertTimeToUtc(localRun, timeZone);
+
+            if (utcRun > dateTimeUtcNow)
+            {
+                return utcRun;
+            }
+        }
+
+        throw new InvalidOperationException("No future main article selection time was found.");
+    }
+
+    private static DateTime BuildLocalRunTime(DateTime date, TimeOnly morningImportTime)
+    {
+        var runDateTime = date.Add(morningImportTime.ToTimeSpan()).Add(MorningImportOffset);
+        return DateTime.SpecifyKind(runDateTime, DateTimeKind.Unspecified);
     }
 }

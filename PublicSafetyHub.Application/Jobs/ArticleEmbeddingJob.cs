@@ -11,7 +11,8 @@ public class ArticleEmbeddingJob(
     IServiceScopeFactory scopeFactory,
     IArticleEmbeddingOptions articleEmbeddingOptions,
     IOpenAiOptions openAiOptions,
-    ILogger<ArticleEmbeddingJob> logger) : BackgroundService
+    ILogger<ArticleEmbeddingJob> logger)
+    : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
