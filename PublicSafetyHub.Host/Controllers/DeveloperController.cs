@@ -11,7 +11,6 @@ namespace PublicSafetyHub.Host.Controllers;
 [ApiController]
 [ApiVersion("1.0")]
 [Route("api/v{version:apiVersion}/developer")]
-[Authorize(Roles = "Admin")]
 public class DeveloperController(
     IArmyArticleImportService armyArticleImportService,
     IPoliceArticleImportService policeArticleImportService,
