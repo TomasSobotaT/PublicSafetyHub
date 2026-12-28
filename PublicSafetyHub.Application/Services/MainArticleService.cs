@@ -11,6 +11,7 @@ using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
 using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Core.Entities;
+using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Core.Repositories;
 using PublicSafetyHub.Integration.Repositories.Interfaces;
 using PublicSafetyHub.Localization.Server.Api;
@@ -30,6 +31,8 @@ public class MainArticleService(
     ILogger<MainArticleService> logger) : IMainArticleService
 {
     private const string MainArticlesImagesFolder = "main-articles";
+    private const int HeadlineMaxLength = 400;
+    private const int ContentPreviewMaxLength = 1500;
     public async Task<ApplicationResult<MainArticle>> GetLastMainArticleAsync()
     {
         var mainArticle = await mainArticleRepository.GetLastMainArticleAsync();
@@ -64,8 +67,9 @@ public class MainArticleService(
         {
             id = article.Id,
             type = article.Type.ToString(),
+            publishedAt = article.PublishedAt,
             title = article.Title,
-            content = article.Content
+            content = TextHelper.TruncatePreservingSurrogatePairs(article.Content, ContentPreviewMaxLength)
         }),
         JsonSerializerOptions.Web);
 
@@ -105,10 +109,15 @@ public class MainArticleService(
 
         var imageUrl = await SaveImageAsync(imageBytes);
 
+        var rawHeadline = string.IsNullOrWhiteSpace(selectedArticle.Headline)
+            ? selectedArticleEntity.Title
+            : selectedArticle.Headline;
+        var headline = TextHelper.TruncatePreservingSurrogatePairs(rawHeadline.Trim(), HeadlineMaxLength);
+
         var mainArticle = new MainArticleEntity
         {
             ArticleId = selectedArticleEntity.Id,
-            Headline = string.IsNullOrWhiteSpace(selectedArticle.Headline) ? selectedArticleEntity.Title : selectedArticle.Headline,
+            Headline = headline,
             ImageUrl = imageUrl
         };
 
