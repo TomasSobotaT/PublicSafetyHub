@@ -155,6 +155,7 @@ public static class DependencyInjectionExtension
             services.AddHostedService<AuthClientInitializer>();
             services.AddHostedService<ArticleImportJob>();
             services.AddHostedService<ArticleEmbeddingJob>();
+            services.AddHostedService<MainArticleJob>();
         }
     }
 }

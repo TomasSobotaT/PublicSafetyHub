@@ -16,4 +16,6 @@ public interface IArticleRepository : IExtendedBaseRepository<ArticleEntity, int
     Task<DateTime?> GetLatestPublishedAtAsync(ArticleType type);
 
     Task<List<ArticleEntity>> GetArticlesWithoutEmbeddingAsync(int lastCheckedArticleId, int count);
+
+    Task<List<ArticleEntity>> GetArticlesPublishedSinceAsync(DateTime createdAt, int limit);
 }

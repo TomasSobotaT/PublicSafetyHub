@@ -174,7 +174,6 @@ public class AuthExternalService(
             return availabilityResult.Error;
         }
 
-        
         var confirmationEmail = availabilityResult.Value?.Email ?? email;
 
         if (!externalAuthTransactionService.TryCreateEmailConfirmation(transactionId, request.Flow, confirmationEmail, out var confirmationId, out var confirmationCode))

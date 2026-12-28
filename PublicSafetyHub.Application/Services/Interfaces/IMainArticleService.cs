@@ -6,4 +6,6 @@ namespace PublicSafetyHub.Application.Services.Interfaces;
 public interface IMainArticleService
 {
     Task<ApplicationResult<MainArticle>> GetLastMainArticleAsync();
+
+    Task SelectAndSaveMainArticleAsync();
 }
