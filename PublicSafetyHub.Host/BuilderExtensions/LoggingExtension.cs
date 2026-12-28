@@ -52,7 +52,6 @@ public static class LoggingExtension
                         ["TraceId"] = new SinglePropertyColumnWriter("TraceId", PropertyWriteMethod.Raw, NpgsqlDbType.Text),
                         ["Properties"] = new PropertiesColumnWriter()
                     },
-                    schemaName: LogConfiguration.SchemaName,
                     needAutoCreateTable: false,
                     needAutoCreateSchema: false,
                     batchSizeLimit: postgreSqlLoggingOptions.BatchSizeLimit,

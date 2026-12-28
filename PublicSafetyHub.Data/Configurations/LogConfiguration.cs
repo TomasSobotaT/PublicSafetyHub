@@ -6,13 +6,11 @@ namespace PublicSafetyHub.Data.Configurations;
 
 public class LogConfiguration : IEntityTypeConfiguration<LogEntity>
 {
-    public const string SchemaName = "logging";
-
     public const string TableName = "Logs";
 
     public void Configure(EntityTypeBuilder<LogEntity> builder)
     {
-        builder.ToTable(TableName, SchemaName);
+        builder.ToTable(TableName);
 
         builder.HasKey(log => log.Id);
 

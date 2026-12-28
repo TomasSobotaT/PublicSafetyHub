@@ -10,6 +10,8 @@ public class PublicSafetyHubDbContext(DbContextOptions<PublicSafetyHubDbContext>
 {
     public DbSet<ArticleEntity> Articles { get; set; }
 
+    public DbSet<MainArticleEntity> MainArticles { get; set; }
+
     public DbSet<LogEntity> Logs { get; set; }
 
     public DbSet<ChatConversationEntity> ChatConversations { get; set; }

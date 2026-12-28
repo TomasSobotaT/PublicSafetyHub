@@ -125,6 +125,7 @@ public static class DependencyInjectionExtension
         {
             services.TryAddScoped<IUserRepository, UserRepository>();
             services.TryAddScoped<IArticleRepository, ArticleRepository>();
+            services.TryAddScoped<IMainArticleRepository, MainArticleRepository>();
             services.TryAddScoped<IChatConversationRepository, ChatConversationRepository>();
             services.TryAddScoped<IChatMessageRepository, ChatMessageRepository>();
             services.TryAddScoped<IChatAgentSessionRepository, ChatAgentSessionRepository>();

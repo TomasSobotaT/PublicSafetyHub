@@ -9,6 +9,8 @@ public interface IPublicSafetyHubDbContext
 
     DbSet<ArticleEntity> Articles { get; }
 
+    DbSet<MainArticleEntity> MainArticles { get; }
+
     DbSet<LogEntity> Logs { get; }
 
     DbSet<ChatConversationEntity> ChatConversations { get; }
