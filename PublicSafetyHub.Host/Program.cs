@@ -39,7 +39,6 @@ app.UseMiddleware<AnonymousUserIdentityMiddleware>();
 app.MapControllers();
 app.UseOpenApi();
 app.MapHealthChecks("/health").ShortCircuit();
-app.UseStaticFiles();
 app.MapStaticAssets().ShortCircuit();
 app.MapBlazor();
 
