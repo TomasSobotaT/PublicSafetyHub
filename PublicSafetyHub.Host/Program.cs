@@ -31,6 +31,7 @@ app.UseRequestLocalization();
 app.UseHttpsRedirection();
 app.UseBlazorFrameworkFiles();
 app.UseRouting();
+app.UseStaticFiles();
 app.UseRateLimiter();
 app.UseMiddleware<AuthorizationLoginMiddleware>();
 app.UseAuthentication();
