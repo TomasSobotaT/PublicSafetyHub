@@ -39,7 +39,7 @@ function requestName(attributes) {
     }
 
     const { origin, pathname } = new URL(url, location.origin);
-    if (origin !== location.origin || !/^\/(api\/v\d+(?:\.\d+)?\/|connect\/|signin-google$)/i.test(pathname)) {
+    if (origin !== location.origin || !/^\/(api\/v\d+(?:\.\d+)?\/|connect\/|signin-[a-z0-9-]+$)/i.test(pathname)) {
         return verb;
     }
 
