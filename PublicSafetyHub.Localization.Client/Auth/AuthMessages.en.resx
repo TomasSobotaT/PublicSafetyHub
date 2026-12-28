@@ -178,6 +178,24 @@
   <data name="ExternalRegister_VerificationNotice" xml:space="preserve">
     <value>{0} can't confirm that this email address belongs to you. You can sign up with an email address and password.</value>
   </data>
+  <data name="ExternalRegister_OtpDescription" xml:space="preserve">
+    <value>{0} can't confirm that this email address belongs to you. Enter an email address and we'll send you a 6-digit verification code.</value>
+  </data>
+  <data name="ExternalRegister_SendCode" xml:space="preserve">
+    <value>Send verification code</value>
+  </data>
+  <data name="ExternalRegister_CodeSent" xml:space="preserve">
+    <value>We sent a 6-digit verification code to {0}. Enter it below.</value>
+  </data>
+  <data name="ExternalRegister_CodeLabel" xml:space="preserve">
+    <value>Verification code</value>
+  </data>
+  <data name="ExternalRegister_ConfirmCode" xml:space="preserve">
+    <value>Verify and create account</value>
+  </data>
+  <data name="ExternalRegister_Completed" xml:space="preserve">
+    <value>Your account has been created and your email confirmed. You can now sign in.</value>
+  </data>
   <data name="ExternalRegister_Submit" xml:space="preserve">
     <value>Create account</value>
   </data>

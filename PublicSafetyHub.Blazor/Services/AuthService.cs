@@ -22,6 +22,8 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
     private const string AuthorizationPath = "connect/authorize";
     private const string ExternalLoginStartPath = "api/v1/auth/external/start";
     private const string ExternalRegistrationPath = "api/v1/auth/external/registration";
+    private const string ExternalRequestEmailConfirmationPath = "api/v1/auth/external/request-email-confirmation";
+    private const string ExternalConfirmEmailPath = "api/v1/auth/external/confirm-email";
     private const string ExternalRegisterPath = "api/v1/auth/external/register";
     private const string ExternalCancelPath = "api/v1/auth/external/cancel";
     private const string WebClientId = "public-safety-hub-web";
@@ -119,12 +121,33 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
         return await response.Content.ReadFromJsonAsync<ExternalRegistrationResponse>();
     }
 
+    public async Task<RequestExternalEmailConfirmationResponse> RequestExternalEmailConfirmationAsync(CompleteExternalRegistrationRequest request)
+    {
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, ExternalRequestEmailConfirmationPath)
+        {
+            Content = JsonContent.Create(request)
+        };
+
+        httpRequest.SetBrowserRequestCredentials(BrowserRequestCredentials.SameOrigin);
+        using var response = await httpClient.SendAsync(httpRequest);
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
+
+        return await response.Content.ReadFromJsonAsync<RequestExternalEmailConfirmationResponse>();
+    }
+
+    public async Task ConfirmExternalEmailAsync(ConfirmExternalEmailRequest request)
+    {
+        using var response = await httpClient.PostAsJsonAsync(ExternalConfirmEmailPath, request);
+        await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
+    }
+
     public async Task<CompleteExternalRegistrationResponse> CompleteExternalRegistrationAsync(CompleteExternalRegistrationRequest request)
     {
         using var httpRequest = new HttpRequestMessage(HttpMethod.Post, ExternalRegisterPath)
         {
             Content = JsonContent.Create(request)
         };
+
         httpRequest.SetBrowserRequestCredentials(BrowserRequestCredentials.SameOrigin);
         using var response = await httpClient.SendAsync(httpRequest);
         await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
@@ -172,6 +195,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
         using var submission = new HttpRequestMessage(HttpMethod.Post, AuthorizationPath) { Content = form };
         submission.SetBrowserRequestOption("redirect", "error");
         using var response = await httpClient.SendAsync(submission);
+
         await response.EnsureApiSuccessAsync(Localizer["Request_Failed"]);
     }
 
@@ -345,6 +369,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
     private async Task<PendingWebAuthorization> ReadPendingAuthorizationAsync()
     {
         var pendingAuthorizationJson = await jsRuntime.InvokeAsync<string>("sessionStorage.getItem", PendingAuthorizationStorageKey);
+
         return string.IsNullOrWhiteSpace(pendingAuthorizationJson)
             ? null
             : JsonSerializer.Deserialize<PendingWebAuthorization>(pendingAuthorizationJson, JsonSerializerOptions.Web);
@@ -435,7 +460,6 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
     {
         var request = new HttpRequestMessage(HttpMethod.Post, path);
         request.SetBrowserRequestCredentials(BrowserRequestCredentials.SameOrigin);
-
         return request;
     }
 }
