@@ -5,7 +5,7 @@ namespace PublicSafetyHub.Core.Repositories;
 
 public interface IUserRepository : IExtendedBaseRepository<UserEntity, int>
 {
-    Task<UserEntity> GetUserByEmailAsync(string email);
+    Task<UserEntity> GetUserByEmailAsync(string email, bool ignoreQueryFilters = false);
 
     Task<bool> UserExistsByEmailAsync(string email);
 

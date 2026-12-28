@@ -135,7 +135,7 @@ public sealed class AuthRegistrationServiceTests : IDisposable
         resendEmailConfirmationRequestValidatorMock.Setup(x => x.ValidateAsync(request, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ValidationResult());
         userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
-        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(user);
+        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM", false)).ReturnsAsync(user);
         emailServiceMock.Setup(x => x.SendEmailConfirmationAsync(user)).ReturnsAsync(NoValueResult.Value);
 
         var firstResult = await authRegistrationService.ResendEmailConfirmationAsync(request);

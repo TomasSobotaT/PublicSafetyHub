@@ -262,16 +262,8 @@ public class AuthExternalService(
         };
     }
 
-    private async Task<ApplicationResult<NoValueResult>> CheckExternalRegistrationAvailabilityAsync(ExternalRegistrationInfo registration, string email)
+    private async Task<ApplicationResult<UserEntity>> CheckExternalRegistrationAvailabilityAsync(ExternalRegistrationInfo registration, string email)
     {
-        var normalizedEmail = userManager.NormalizeEmail(email);
-        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
-
-        if (emailExists)
-        {
-            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
         var externalLoginExists = await userRepository.ExternalLoginExistsAsync(registration.Provider, registration.ProviderKey);
 
         if (externalLoginExists)
@@ -279,7 +271,15 @@ public class AuthExternalService(
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
 
-        return NoValueResult.Value;
+        var normalizedEmail = userManager.NormalizeEmail(email);
+        var existingUser = await userRepository.GetUserByEmailAsync(normalizedEmail, ignoreQueryFilters: true);
+
+        if (existingUser is not null && !await CanAutoLinkAccountAsync(existingUser))
+        {
+            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+        }
+
+        return existingUser;
     }
 
     private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
@@ -289,6 +289,13 @@ public class AuthExternalService(
         if (!availability.IsSuccess)
         {
             return availability.Error;
+        }
+
+        var userLoginInfo = new UserLoginInfo(registration.Provider, registration.ProviderKey, registration.Provider);
+
+        if (availability.Value is not null)
+        {
+            return await LinkExternalLoginAsync(availability.Value, userLoginInfo);
         }
 
         var user = new UserEntity
@@ -310,7 +317,6 @@ public class AuthExternalService(
             return ResultHelper.Validation(createResult.Errors.First().Description);
         }
 
-        var userLoginInfo = new UserLoginInfo(registration.Provider, registration.ProviderKey, registration.Provider);
         var addLoginResult = await userManager.AddLoginAsync(user, userLoginInfo);
 
         if (!addLoginResult.Succeeded)
@@ -322,6 +328,33 @@ public class AuthExternalService(
         await unitOfWork.CommitTransactionAsync();
 
         return user;
+    }
+
+    private async Task<ApplicationResult<UserEntity>> LinkExternalLoginAsync(UserEntity user, UserLoginInfo userLoginInfo)
+    {
+        await unitOfWork.BeginTransactionAsync();
+
+        var addLoginResult = await userManager.AddLoginAsync(user, userLoginInfo);
+
+        if (!addLoginResult.Succeeded)
+        {
+            await unitOfWork.RollbackTransactionAsync();
+            return ResultHelper.Validation(addLoginResult.Errors.First().Description);
+        }
+
+        await unitOfWork.CommitTransactionAsync();
+
+        return user;
+    }
+
+    private async Task<bool> CanAutoLinkAccountAsync(UserEntity user)
+    {
+        if (user is null || user.IsDeleted || user.IsBlocked || !user.EmailConfirmed || await userManager.IsLockedOutAsync(user))
+        {
+            return false;
+        }
+
+        return !await userManager.IsInRoleAsync(user, nameof(UserRole.Admin));
     }
 
     private static bool IsValidRegistrationEmail(string email)
