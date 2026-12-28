@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using PublicSafetyHub.AI.Agents.Interfaces;
 using PublicSafetyHub.AI.AIModels.MainArticle;
+using PublicSafetyHub.AI.Services.Interfaces;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.UnitOfWork;
@@ -20,11 +21,14 @@ public class MainArticleService(
     IMainArticleRepository mainArticleRepository,
     IArticleRepository articleRepository,
     [FromKeyedServices(AgentNames.MainArticleAgent)] IAgent mainArticleAgent,
+    IImageGenerationService imageGenerationService,
     IUnitOfWork unitOfWork,
     IMapper mapper,
     IStringLocalizer<ApiMessages> localizer,
     ILogger<MainArticleService> logger) : IMainArticleService
 {
+    private const string ImagesUrlPrefix = "/images/main-articles";
+    private const string ImagesFolder = "wwwroot" + ImagesUrlPrefix;
     public async Task<ApplicationResult<MainArticle>> GetLastMainArticleAsync()
     {
         var mainArticle = await mainArticleRepository.GetLastMainArticleAsync();
@@ -78,13 +82,40 @@ public class MainArticleService(
             return;
         }
 
+        if (string.IsNullOrWhiteSpace(selectedArticle.ImagePrompt))
+        {
+            logger.LogWarning("Main article agent returned an empty image prompt for article {ArticleId}.", selectedArticleEntity.Id);
+            return;
+        }
+
+        var imageBytes = await imageGenerationService.GenerateImageAsync(selectedArticle.ImagePrompt);
+
+        if (imageBytes is null || imageBytes.Length == 0)
+        {
+            logger.LogWarning("Image generation returned no image for article {ArticleId}.", selectedArticleEntity.Id);
+            return;
+        }
+
+        var imageUrl = await SaveImageAsync(imageBytes);
+
         await mainArticleRepository.AddAsync(new MainArticleEntity
         {
             ArticleId = selectedArticleEntity.Id,
-            Headline = string.IsNullOrWhiteSpace(selectedArticle.Headline) ? selectedArticleEntity.Title : selectedArticle.Headline
+            Headline = string.IsNullOrWhiteSpace(selectedArticle.Headline) ? selectedArticleEntity.Title : selectedArticle.Headline,
+            ImageUrl = imageUrl
         });
 
         await unitOfWork.SaveChangesAsync();
-        logger.LogInformation("Selected main article {ArticleId}.", selectedArticleEntity.Id);
+        logger.LogInformation("Selected main article {ArticleId} with image {ImageUrl}.", selectedArticleEntity.Id, imageUrl);
+    }
+
+    private static async Task<string> SaveImageAsync(byte[] imageBytes)
+    {
+        Directory.CreateDirectory(ImagesFolder);
+        var fileName = $"{Guid.NewGuid():N}.webp";
+        var filePath = Path.Combine(ImagesFolder, fileName);
+        await File.WriteAllBytesAsync(filePath, imageBytes);
+
+        return $"{ImagesUrlPrefix}/{fileName}";
     }
 }

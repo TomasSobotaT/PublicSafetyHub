@@ -11,4 +11,7 @@ public class OpenAiOptions : IOpenAiOptions
 
     [Required]
     public string ChatModel { get; set; }
+
+    [Required]
+    public string ImageModel { get; set; }
 }

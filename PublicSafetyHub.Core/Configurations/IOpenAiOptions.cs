@@ -7,4 +7,6 @@ public interface IOpenAiOptions
     string EmbeddingModel { get; }
 
     string ChatModel { get; }
+
+    string ImageModel { get; }
 }

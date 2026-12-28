@@ -12,9 +12,9 @@ public class MainArticleJob(IServiceScopeFactory scopeFactory, IOpenAiOptions op
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (string.IsNullOrWhiteSpace(openAiOptions.ApiKey) || string.IsNullOrWhiteSpace(openAiOptions.ChatModel))
+        if (string.IsNullOrWhiteSpace(openAiOptions.ApiKey) || string.IsNullOrWhiteSpace(openAiOptions.ChatModel) || string.IsNullOrWhiteSpace(openAiOptions.ImageModel))
         {
-            logger.LogWarning("MainArticleJob skipped because OpenAiOptions:ApiKey or ChatModel is missing.");
+            logger.LogWarning("MainArticleJob skipped because OpenAiOptions:ApiKey, ChatModel or ImageModel is missing.");
             return;
         }
 

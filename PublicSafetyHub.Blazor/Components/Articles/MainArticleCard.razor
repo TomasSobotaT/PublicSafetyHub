@@ -61,7 +61,12 @@
         }
 
         category = ArticleCategoryHelper.FindByArticleType(Article.Type);
-        showImage = !imageFailed && UrlHelper.IsHttpUrl(Article.ImageUrl);
+        showImage = !imageFailed && HasSupportedImageUrl(Article.ImageUrl);
+    }
+
+    private static bool HasSupportedImageUrl(string imageUrl)
+    {
+        return UrlHelper.IsHttpUrl(imageUrl) || imageUrl?.StartsWith("/images/", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private void HandleImageError()

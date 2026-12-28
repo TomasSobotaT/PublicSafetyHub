@@ -33,6 +33,7 @@ public static class AiServiceCollectionExtension
             services.TryAddSingleton<Lazy<IEmbeddingGenerator<string, Embedding<float>>>>(provider => new Lazy<IEmbeddingGenerator<string, Embedding<float>>>(provider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>));
             services.TryAddSingleton<Lazy<Tokenizer>>(provider => new Lazy<Tokenizer>(provider.GetRequiredService<Tokenizer>));
             services.TryAddScoped<IEmbeddingService, EmbeddingService>();
+            services.TryAddScoped<IImageGenerationService, ImageGenerationService>();
 
             services.TryAddKeyedSingleton<IMemoryCache>(typeof(SearchEmbeddingService), (_, _) => new MemoryCache(new MemoryCacheOptions { SizeLimit = 5000 }));
         }
