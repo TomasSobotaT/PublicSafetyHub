@@ -16,12 +16,11 @@ public class ImageGenerationService(OpenAIClient openAiClient, IOpenAiOptions op
         {
             Size = GeneratedImageSize.W1536xH1024,
             Quality = GeneratedImageQuality.MediumQuality,
-            OutputFileFormat = GeneratedImageFileFormat.Webp,
-            ResponseFormat = GeneratedImageFormat.Bytes
+            OutputFileFormat = GeneratedImageFileFormat.Webp
         };
 #pragma warning restore OPENAI001
 
         var result = await imageClient.GenerateImageAsync(prompt, options);
-        return result.Value.ImageBytes.ToArray();
+        return result.Value.ImageBytes?.ToArray();
     }
 }
