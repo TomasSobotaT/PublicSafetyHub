@@ -126,7 +126,7 @@ public sealed class AuthExternalServiceTests
         userRepositoryMock.Setup(x => x.GetUserByExternalLoginAsync("Google", "sub-new")).ReturnsAsync((UserEntity)null);
         userRepositoryMock.Setup(x => x.ExternalLoginExistsAsync("Google", "sub-new")).ReturnsAsync(false);
         userManagerMock.Setup(x => x.NormalizeEmail("new@gmail.com")).Returns("NEW@GMAIL.COM");
-        userRepositoryMock.Setup(x => x.UserExistsByEmailAsync("NEW@GMAIL.COM")).ReturnsAsync(false);
+        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("NEW@GMAIL.COM", true)).ReturnsAsync((UserEntity)null);
         userManagerMock.Setup(x => x.CreateAsync(It.IsAny<UserEntity>())).ReturnsAsync(IdentityResult.Success);
         userManagerMock.Setup(x => x.AddLoginAsync(It.IsAny<UserEntity>(), It.IsAny<UserLoginInfo>())).ReturnsAsync(IdentityResult.Success);
         userManagerMock.Setup(x => x.GetSecurityStampAsync(It.IsAny<UserEntity>())).ReturnsAsync("stamp-new");
@@ -155,15 +155,55 @@ public sealed class AuthExternalServiceTests
     }
 
     [Fact]
-    public async Task HandleExternalCallbackAsync_WhenNewGmailMatchesExistingLocalEmail_DoesNotAutoLinkAsync()
+    public async Task HandleExternalCallbackAsync_WhenNewGmailMatchesExistingActiveUser_AutoLinksAndReturnsReadyToAuthorizeAsync()
     {
+        var existingUser = new UserEntity { Id = 42, Email = "existing@gmail.com", EmailConfirmed = true };
+
         userRepositoryMock.Setup(x => x.GetUserByExternalLoginAsync("Google", "sub-new")).ReturnsAsync((UserEntity)null);
         userRepositoryMock.Setup(x => x.ExternalLoginExistsAsync("Google", "sub-new")).ReturnsAsync(false);
         authExternalTransactionServiceMock
             .Setup(x => x.TryBeginAccountCreation("tx-1", "flow-1", "Google", ExternalAuthTransactionPhase.WaitingForProvider))
             .Returns(true);
         userManagerMock.Setup(x => x.NormalizeEmail("existing@gmail.com")).Returns("EXISTING@GMAIL.COM");
-        userRepositoryMock.Setup(x => x.UserExistsByEmailAsync("EXISTING@GMAIL.COM")).ReturnsAsync(true);
+        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("EXISTING@GMAIL.COM", true)).ReturnsAsync(existingUser);
+        userManagerMock.Setup(x => x.IsLockedOutAsync(existingUser)).ReturnsAsync(false);
+        userManagerMock.Setup(x => x.IsInRoleAsync(existingUser, nameof(UserRole.Admin))).ReturnsAsync(false);
+        userManagerMock.Setup(x => x.AddLoginAsync(existingUser, It.IsAny<UserLoginInfo>())).ReturnsAsync(IdentityResult.Success);
+        userManagerMock.Setup(x => x.GetSecurityStampAsync(existingUser)).ReturnsAsync("stamp-42");
+        authExternalTransactionServiceMock
+            .Setup(x => x.TryFinishAccountCreation("tx-1", "flow-1", 42, "stamp-42"))
+            .Returns(true);
+
+        var result = await authExternalService.HandleExternalCallbackAsync(new ExternalCallbackData
+        {
+            TransactionId = "tx-1",
+            Flow = "flow-1",
+            Provider = "Google",
+            ProviderKey = "sub-new",
+            Email = "existing@gmail.com",
+            EmailVerified = true
+        });
+
+        userManagerMock.Verify(x => x.CreateAsync(It.IsAny<UserEntity>()), Times.Never);
+        userManagerMock.Verify(x => x.AddLoginAsync(existingUser, It.Is<UserLoginInfo>(l => l.LoginProvider == "Google" && l.ProviderKey == "sub-new")), Times.Once);
+        unitOfWorkMock.Verify(x => x.CommitTransactionAsync(), Times.Once);
+        Assert.Equal(ExternalCallbackResult.ReadyToAuthorize, result);
+    }
+
+    [Fact]
+    public async Task HandleExternalCallbackAsync_WhenNewGmailMatchesExistingAdminUser_DoesNotAutoLinkAsync()
+    {
+        var adminUser = new UserEntity { Id = 7, Email = "existing@gmail.com", EmailConfirmed = true };
+
+        userRepositoryMock.Setup(x => x.GetUserByExternalLoginAsync("Google", "sub-new")).ReturnsAsync((UserEntity)null);
+        userRepositoryMock.Setup(x => x.ExternalLoginExistsAsync("Google", "sub-new")).ReturnsAsync(false);
+        authExternalTransactionServiceMock
+            .Setup(x => x.TryBeginAccountCreation("tx-1", "flow-1", "Google", ExternalAuthTransactionPhase.WaitingForProvider))
+            .Returns(true);
+        userManagerMock.Setup(x => x.NormalizeEmail("existing@gmail.com")).Returns("EXISTING@GMAIL.COM");
+        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("EXISTING@GMAIL.COM", true)).ReturnsAsync(adminUser);
+        userManagerMock.Setup(x => x.IsLockedOutAsync(adminUser)).ReturnsAsync(false);
+        userManagerMock.Setup(x => x.IsInRoleAsync(adminUser, nameof(UserRole.Admin))).ReturnsAsync(true);
 
         var result = await authExternalService.HandleExternalCallbackAsync(new ExternalCallbackData
         {

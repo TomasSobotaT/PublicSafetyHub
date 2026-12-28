@@ -174,12 +174,15 @@ public class AuthExternalService(
             return availabilityResult.Error;
         }
 
-        if (!externalAuthTransactionService.TryCreateEmailConfirmation(transactionId, request.Flow, email, out var confirmationId, out var confirmationCode))
+        
+        var confirmationEmail = availabilityResult.Value?.Email ?? email;
+
+        if (!externalAuthTransactionService.TryCreateEmailConfirmation(transactionId, request.Flow, confirmationEmail, out var confirmationId, out var confirmationCode))
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
 
-        var result = await emailService.SendExternalRegistrationConfirmationAsync(email, confirmationCode);
+        var result = await emailService.SendExternalRegistrationConfirmationAsync(confirmationEmail, confirmationCode);
 
         if (!result.IsSuccess)
         {
