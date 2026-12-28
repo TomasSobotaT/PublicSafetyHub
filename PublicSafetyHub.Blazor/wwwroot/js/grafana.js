@@ -1,4 +1,5 @@
 const maxQueueSize = 30;
+const faroVersion = "2.18.0";
 
 let allowed = false;
 let loading;
@@ -9,7 +10,7 @@ let pendingItems = [];
 function loadScript(name) {
     return new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = `https://unpkg.com/@grafana/${name}@2/dist/bundle/${name}.iife.js`;
+        script.src = `https://unpkg.com/@grafana/${name}@${faroVersion}/dist/bundle/${name}.iife.js`;
         script.referrerPolicy = "no-referrer";
         script.onload = () => resolve();
         script.onerror = () => {
