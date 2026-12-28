@@ -7,6 +7,9 @@
   <data name="Articles_NotFound" xml:space="preserve">
     <value>Article was not found.</value>
   </data>
+  <data name="Articles_MainNotFound" xml:space="preserve">
+    <value>Main article was not found.</value>
+  </data>
   <data name="Articles_SearchUnavailable" xml:space="preserve">
     <value>Semantic search is not configured.</value>
   </data>

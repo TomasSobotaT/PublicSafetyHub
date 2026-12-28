@@ -7,6 +7,9 @@
   <data name="Articles_NotFound" xml:space="preserve">
     <value>Článek se nepodařilo najít.</value>
   </data>
+  <data name="Articles_MainNotFound" xml:space="preserve">
+    <value>Hlavní článek se nepodařilo najít.</value>
+  </data>
   <data name="Articles_SearchUnavailable" xml:space="preserve">
     <value>Sémantické vyhledávání není nastaveno.</value>
   </data>
