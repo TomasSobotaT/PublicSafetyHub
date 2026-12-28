@@ -91,6 +91,7 @@ public class AuthController(
         }
 
         var authenticationProperties = externalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
+
         return Challenge(authenticationProperties, provider);
     }
 
@@ -136,6 +137,46 @@ public class AuthController(
         }
 
         var result = await externalAuthService.CompleteExternalRegistrationAsync(transactionResult.Value, request);
+        return result.ToActionResult();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("external/request-email-confirmation")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<RequestExternalEmailConfirmationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> RequestExternalEmailConfirmationAsync([FromBody] CompleteExternalRegistrationRequest request)
+    {
+        var transactionResult = await externalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(HttpContext, request?.Flow);
+
+        if (!transactionResult.IsSuccess)
+        {
+            return transactionResult.ToActionResult();
+        }
+
+        var result = await externalAuthService.RequestExternalEmailConfirmationAsync(transactionResult.Value, request);
+
+        if (result.IsSuccess)
+        {
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        }
+
+        return result.ToActionResult();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("external/confirm-email")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmExternalEmailAsync([FromBody] ConfirmExternalEmailRequest request)
+    {
+        var result = await externalAuthService.ConfirmExternalEmailAsync(request);
         return result.ToActionResult();
     }
 

@@ -150,7 +150,7 @@ public class AuthExternalService(
         };
     }
 
-    public async Task<ApplicationResult<string>> RequestExternalEmailConfirmationAsync(string transactionId, CompleteExternalRegistrationRequest request)
+    public async Task<ApplicationResult<RequestExternalEmailConfirmationResponse>> RequestExternalEmailConfirmationAsync(string transactionId, CompleteExternalRegistrationRequest request)
     {
         if (request is null || !externalAuthTransactionService.TryGetRegistration(transactionId, request.Flow, out var registration))
         {
@@ -184,7 +184,32 @@ public class AuthExternalService(
             return result.Error;
         }
 
-        return confirmationId;
+        return new RequestExternalEmailConfirmationResponse
+        {
+            ConfirmationId = confirmationId
+        };
+    }
+
+    public async Task<ApplicationResult<NoValueResult>> ConfirmExternalEmailAsync(ConfirmExternalEmailRequest request)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.ConfirmationId) || string.IsNullOrWhiteSpace(request.ConfirmationCode))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        if (!externalAuthTransactionService.TryConsumeEmailConfirmation(request.ConfirmationId, request.ConfirmationCode.Trim(), out var registration))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var createUserResult = await CreateExternalUserAsync(registration, registration.Email);
+
+        if (!createUserResult.IsSuccess)
+        {
+            return createUserResult.Error;
+        }
+
+        return NoValueResult.Value;
     }
 
     public async Task<ApplicationResult<CompleteExternalRegistrationResponse>> CompleteExternalRegistrationAsync(string transactionId, CompleteExternalRegistrationRequest request)
@@ -259,7 +284,6 @@ public class AuthExternalService(
 
     private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
     {
-        // Od odeslání odkazu mohla adresu nebo externí identitu obsadit jiná registrace.
         var availability = await CheckExternalRegistrationAvailabilityAsync(registration, email);
 
         if (!availability.IsSuccess)
