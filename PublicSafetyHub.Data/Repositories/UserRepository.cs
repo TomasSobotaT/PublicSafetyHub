@@ -9,9 +9,16 @@ namespace PublicSafetyHub.Data.Repositories;
 public class UserRepository(PublicSafetyHubDbContext dbContext)
     : ExtendedBaseRepository<UserEntity, int>(dbContext), IUserRepository
 {
-    public async Task<UserEntity> GetUserByEmailAsync(string email)
+    public async Task<UserEntity> GetUserByEmailAsync(string email, bool ignoreQueryFilters = false)
     {
-        return await GetQueryable().FirstOrDefaultAsync(user => user.NormalizedEmail == email);
+        var query = GetQueryable();
+
+        if (ignoreQueryFilters)
+        {
+            query = query.IgnoreQueryFilters();
+        }
+
+        return await query.FirstOrDefaultAsync(user => user.NormalizedEmail == email);
     }
 
     public async Task<bool> UserExistsByEmailAsync(string email)

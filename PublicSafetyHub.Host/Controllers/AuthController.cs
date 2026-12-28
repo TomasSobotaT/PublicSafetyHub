@@ -10,8 +10,6 @@ using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Base.Results;
-using PublicSafetyHub.Core.Configurations;
-using PublicSafetyHub.Core.Enums;
 using PublicSafetyHub.Models.Web;
 using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Host.Extensions;
@@ -34,7 +32,7 @@ public class AuthController(
     IAuthRegistrationService registrationService,
     ITokenService tokenService,
     IAuthOptions authOptions,
-    IGoogleAuthOptions googleAuthOptions,
+    IExternalAuthHttpHelper externalAuthHttpHelper,
     IWebSessionService webSessionService,
     IStringLocalizer<AuthMessages> localizer) : ControllerBase
 {
@@ -77,7 +75,7 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> StartExternalLoginAsync()
     {
-        var startRequest = await ExternalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request, authOptions.Issuer, googleAuthOptions, localizer);
+        var startRequest = await externalAuthHttpHelper.ValidateAndReadStartRequestAsync(Request);
 
         if (!startRequest.IsSuccess)
         {
@@ -92,7 +90,8 @@ public class AuthController(
             return ExternalStartError(result.Error);
         }
 
-        var authenticationProperties = ExternalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
+        var authenticationProperties = externalAuthHttpHelper.CreateChallengeProperties(result.Value, provider);
+
         return Challenge(authenticationProperties, provider);
     }
 
@@ -102,35 +101,9 @@ public class AuthController(
     [ProducesResponseType(StatusCodes.Status302Found)]
     public async Task<IActionResult> CompleteExternalCallbackAsync([FromQuery] string flow)
     {
-        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
-
-        if (callback is null || Request.Query["flow"].Count != 1)
-        {
-            return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
-        }
-
-        var callbackResult = await externalAuthService.HandleExternalCallbackAsync(callback);
-
-        if (callbackResult == ExternalCallbackResult.ReadyToAuthorize)
-        {
-            return LocalRedirect(AccountUrl.BuildResumeUrl(callback.Flow));
-        }
-
-        if (callbackResult == ExternalCallbackResult.RegistrationRequired)
-        {
-            return LocalRedirect($"{AccountUrl.ExternalRegister}?flow={callback.Flow}");
-        }
-
-        if (callbackResult != ExternalCallbackResult.InvalidTransaction)
-        {
-            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
-        }
-
-        var errorCode = callbackResult == ExternalCallbackResult.InvalidTransaction
-            ? ExternalAuthConstants.ExpiredError
-            : ExternalAuthConstants.FailedError;
-
-        return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(errorCode));
+        var callback = await externalAuthHttpHelper.ReadCallbackFromQueryAsync(HttpContext, flow);
+        var result = await externalAuthService.HandleExternalCallbackAsync(callback);
+        return await result.ToLocalRedirectResultAsync(HttpContext, callback?.Flow, externalAuthHttpHelper);
     }
 
     [AllowAnonymous]
@@ -140,7 +113,7 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GetExternalRegistrationAsync([FromQuery] string flow)
     {
-        var callback = await ExternalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
+        var callback = await externalAuthHttpHelper.ReadAndValidateCallbackAsync(HttpContext, flow);
         var result = externalAuthService.GetExternalRegistration(callback?.TransactionId, flow);
 
         return result.ToActionResult();
@@ -155,8 +128,8 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> CompleteExternalRegistrationAsync([FromBody] CompleteExternalRegistrationRequest request)
     {
-        var transactionResult = await ExternalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
-            HttpContext, authOptions.Issuer, request?.Flow, localizer);
+        var transactionResult = await externalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
+            HttpContext, request?.Flow);
 
         if (!transactionResult.IsSuccess)
         {
@@ -164,6 +137,46 @@ public class AuthController(
         }
 
         var result = await externalAuthService.CompleteExternalRegistrationAsync(transactionResult.Value, request);
+        return result.ToActionResult();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("external/request-email-confirmation")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<RequestExternalEmailConfirmationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> RequestExternalEmailConfirmationAsync([FromBody] CompleteExternalRegistrationRequest request)
+    {
+        var transactionResult = await externalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(HttpContext, request?.Flow);
+
+        if (!transactionResult.IsSuccess)
+        {
+            return transactionResult.ToActionResult();
+        }
+
+        var result = await externalAuthService.RequestExternalEmailConfirmationAsync(transactionResult.Value, request);
+
+        if (result.IsSuccess)
+        {
+            await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
+        }
+
+        return result.ToActionResult();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("external/confirm-email")]
+    [Consumes("application/json")]
+    [RequestSizeLimit(4096)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ConfirmExternalEmailAsync([FromBody] ConfirmExternalEmailRequest request)
+    {
+        var result = await externalAuthService.ConfirmExternalEmailAsync(request);
         return result.ToActionResult();
     }
 
@@ -176,8 +189,8 @@ public class AuthController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> CancelExternalRegistrationAsync([FromForm] string flow)
     {
-        var transaction = await ExternalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
-            HttpContext, authOptions.Issuer, Request.Form["flow"].Count == 1 ? flow : null, localizer);
+        var transaction = await externalAuthHttpHelper.ReadTrustedExternalTransactionIdAsync(
+            HttpContext, Request.Form["flow"].Count == 1 ? flow : null);
 
         if (!transaction.IsSuccess)
         {
@@ -282,9 +295,9 @@ public class AuthController(
 
     private IActionResult ExternalStartError(ApplicationError error)
     {
-        if (ExternalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(Request))
+        if (externalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(Request))
         {
-            return LocalRedirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+            return LocalRedirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
         }
 
         ApplicationResult<NoValueResult> result = error;

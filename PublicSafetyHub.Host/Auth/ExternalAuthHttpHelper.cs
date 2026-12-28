@@ -1,27 +1,29 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using PublicSafetyHub.Application.ApplicationModels;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.Results;
-using PublicSafetyHub.Core.Configurations;
+using PublicSafetyHub.Base.OpenIddictAuth;
 using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Models.Web;
 using PublicSafetyHub.Localization.Server.Auth;
 
 namespace PublicSafetyHub.Host.Auth;
 
-internal static class ExternalAuthHttpHelper
+internal sealed class ExternalAuthHttpHelper(
+    IAuthenticationSchemeProvider authenticationSchemeProvider,
+    IAuthExternalTransactionService externalAuthTransactionService,
+    IAuthOptions authOptions,
+    IStringLocalizer<AuthMessages> localizer)
+    : IExternalAuthHttpHelper
 {
     private static readonly string[] ExpectedStartFields = [ExternalAuthConstants.TransactionIdProperty, ExternalAuthConstants.ProviderProperty];
 
-    public static bool IsGoogleConfigured(IGoogleAuthOptions options)
-    {
-        return !string.IsNullOrWhiteSpace(options.ClientId) && !string.IsNullOrWhiteSpace(options.ClientSecret);
-    }
-
-    public static bool ShouldRedirectToLoginOnExternalStartError(HttpRequest request)
+    public bool ShouldRedirectToLoginOnExternalStartError(HttpRequest request)
     {
         var path = request.Path.Value?.TrimEnd('/').ToLowerInvariant();
         return HttpMethods.IsPost(request.Method)
@@ -29,11 +31,11 @@ internal static class ExternalAuthHttpHelper
             && (request.Headers["Sec-Fetch-Mode"] == "navigate" || request.GetTypedHeaders().Accept?.Any(value => value.MediaType == "text/html") == true);
     }
 
-    public static async Task<ApplicationResult<(string TransactionId, string Provider)>> ValidateAndReadStartRequestAsync(HttpRequest request, string issuer, IGoogleAuthOptions googleAuthOptions, IStringLocalizer<AuthMessages> localizer)
+    public async Task<ApplicationResult<(string TransactionId, string Provider)>> ValidateAndReadStartRequestAsync(HttpRequest request)
     {
         SetNoReferrerPolicy(request.HttpContext);
 
-        if (!WebSessionHttpHelper.HasTrustedOrigin(request, issuer))
+        if (!WebSessionHttpHelper.HasTrustedOrigin(request, authOptions.Issuer))
         {
             return ResultHelper.Forbidden(localizer["Authorization_InvalidOrigin"]);
         }
@@ -62,15 +64,19 @@ internal static class ExternalAuthHttpHelper
         var transactionId = form[ExternalAuthConstants.TransactionIdProperty].ToString();
         var provider = form[ExternalAuthConstants.ProviderProperty].ToString();
 
-        if (provider != ExternalAuthProviders.Google || !IsGoogleConfigured(googleAuthOptions))
+        var scheme = provider is ExternalAuthProviders.Google or ExternalAuthProviders.Microsoft or ExternalAuthProviders.GitHub or ExternalAuthProviders.Facebook
+            ? await authenticationSchemeProvider.GetSchemeAsync(provider)
+            : null;
+
+        if (scheme is null)
         {
             return ResultHelper.Validation(localizer["Login_ExternalUnavailable"]);
         }
 
-        return (transactionId, provider);
+        return (transactionId, Provider: scheme.Name);
     }
 
-    public static AuthenticationProperties CreateChallengeProperties(ExternalAuthTransactionTicket ticket, string provider)
+    public AuthenticationProperties CreateChallengeProperties(ExternalAuthTransactionTicket ticket, string provider)
     {
         var properties = new AuthenticationProperties
         {
@@ -84,7 +90,13 @@ internal static class ExternalAuthHttpHelper
         return properties;
     }
 
-    public static async Task<ExternalCallbackData> ReadAndValidateCallbackAsync(HttpContext context, string flow)
+    public Task<ExternalCallbackData> ReadCallbackFromQueryAsync(HttpContext context, string flow)
+    {
+        var singleFlow = context.Request.Query[ExternalAuthConstants.FlowProperty].Count == 1 ? flow : null;
+        return ReadAndValidateCallbackAsync(context, singleFlow);
+    }
+
+    public async Task<ExternalCallbackData> ReadAndValidateCallbackAsync(HttpContext context, string flow)
     {
         SetNoReferrerPolicy(context);
 
@@ -95,36 +107,77 @@ internal static class ExternalAuthHttpHelper
 
         var authResult = await context.AuthenticateAsync(IdentityConstants.ExternalScheme);
 
-        if (!TryGetMatchingExternalTransactionId(authResult, flow, out var transactionId))
+        if (!TryReadMatchingAttempt(authResult, flow, out var transactionId, out var provider))
         {
             return null;
         }
 
-        var principal = authResult.Principal;
-        var providerKey = principal.FindFirst("sub")?.Value;
+        var callback = provider switch
+        {
+            ExternalAuthProviders.Google => ReadGoogleIdentity(authResult.Principal),
+            ExternalAuthProviders.Microsoft or ExternalAuthProviders.GitHub or ExternalAuthProviders.Facebook => ReadOAuthIdentity(authResult.Principal),
+            _ => null
+        };
 
-        if (string.IsNullOrWhiteSpace(providerKey))
+        if (string.IsNullOrWhiteSpace(callback?.ProviderKey))
         {
             return null;
         }
 
+        callback.TransactionId = transactionId;
+        callback.Flow = flow;
+        callback.Provider = provider;
+
+        return callback;
+    }
+
+    private static bool TryReadMatchingAttempt(AuthenticateResult authResult, string flow, out string transactionId, out string provider)
+    {
+        transactionId = null;
+        provider = null;
+
+        if (!authResult.Succeeded || authResult.Principal is null)
+        {
+            return false;
+        }
+
+        if (!TryReadAttempt(authResult.Properties, out var cookieTransactionId, out var cookieFlow, out var cookieProvider) || cookieFlow != flow)
+        {
+            return false;
+        }
+
+        transactionId = cookieTransactionId;
+        provider = cookieProvider;
+
+        return true;
+    }
+
+    private static ExternalCallbackData ReadGoogleIdentity(ClaimsPrincipal principal)
+    {
         return new ExternalCallbackData
         {
-            TransactionId = transactionId,
-            Flow = flow,
-            Provider = ExternalAuthProviders.Google,
-            ProviderKey = providerKey,
+            ProviderKey = principal.FindFirst("sub")?.Value,
             Email = principal.FindFirst("email")?.Value,
             EmailVerified = bool.TryParse(principal.FindFirst("email_verified")?.Value, out var verified) && verified,
             HostedDomain = principal.FindFirst("hd")?.Value
         };
     }
 
-    public static async Task<ApplicationResult<string>> ReadTrustedExternalTransactionIdAsync(HttpContext context, string issuer, string flow, IStringLocalizer<AuthMessages> localizer)
+    private static ExternalCallbackData ReadOAuthIdentity(ClaimsPrincipal principal)
+    {
+        return new ExternalCallbackData
+        {
+            ProviderKey = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value,
+            Email = principal.FindFirst(ClaimTypes.Email)?.Value,
+            EmailVerified = false
+        };
+    }
+
+    public async Task<ApplicationResult<string>> ReadTrustedExternalTransactionIdAsync(HttpContext context, string flow)
     {
         SetNoReferrerPolicy(context);
 
-        if (!WebSessionHttpHelper.HasTrustedOrigin(context.Request, issuer))
+        if (!WebSessionHttpHelper.HasTrustedOrigin(context.Request, authOptions.Issuer))
         {
             return ResultHelper.Forbidden(localizer["Authorization_InvalidOrigin"]);
         }
@@ -139,43 +192,30 @@ internal static class ExternalAuthHttpHelper
         return callback.TransactionId;
     }
 
-    private static bool TryGetMatchingExternalTransactionId(AuthenticateResult authResult, string flow, out string transactionId)
-    {
-        transactionId = null;
-
-        if (!authResult.Succeeded || authResult.Principal is null || !TryReadAttempt(authResult.Properties, out var cookieTransactionId, out var cookieFlow) || cookieFlow != flow)
-        {
-            return false;
-        }
-
-        transactionId = cookieTransactionId;
-        return true;
-    }
-
-    private static bool TryReadAttempt(AuthenticationProperties properties, out string transactionId, out string flow)
+    private static bool TryReadAttempt(AuthenticationProperties properties, out string transactionId, out string flow, out string provider)
     {
         transactionId = null;
         flow = null;
+        provider = null;
 
         return properties is not null
-            && properties.Items.TryGetValue(ExternalAuthConstants.ProviderProperty, out var provider)
-            && provider == ExternalAuthProviders.Google
+            && properties.Items.TryGetValue(ExternalAuthConstants.ProviderProperty, out provider)
+            && !string.IsNullOrWhiteSpace(provider)
             && properties.Items.TryGetValue(ExternalAuthConstants.TransactionIdProperty, out transactionId)
             && !string.IsNullOrWhiteSpace(transactionId)
             && properties.Items.TryGetValue(ExternalAuthConstants.FlowProperty, out flow)
             && !string.IsNullOrWhiteSpace(flow);
     }
 
-    public static OpenIdConnectEvents CreateGoogleEvents()
+    public OpenIdConnectEvents CreateGoogleEvents()
     {
         return new OpenIdConnectEvents
         {
             OnTicketReceived = context =>
             {
-                if (context.Scheme.Name != ExternalAuthProviders.Google ||
-                    !TryReadAttempt(context.Properties, out _, out _))
+                if (!TryReadAttempt(context.Properties, out _, out _, out var provider) || context.Scheme.Name != provider)
                 {
-                    HandleProviderFailure(context.HttpContext, context.Properties, ExternalAuthConstants.FailedError);
+                    HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
                     context.HandleResponse();
                 }
 
@@ -183,20 +223,49 @@ internal static class ExternalAuthHttpHelper
             },
             OnAccessDenied = context =>
             {
-                HandleProviderFailure(context.HttpContext, context.Properties, ExternalAuthConstants.CancelledError);
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.CancelledError);
                 context.HandleResponse();
                 return Task.CompletedTask;
             },
             OnRemoteFailure = context =>
             {
-                HandleProviderFailure(context.HttpContext, context.Properties, ExternalAuthConstants.FailedError);
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
                 context.HandleResponse();
                 return Task.CompletedTask;
             }
         };
     }
 
-    public static string BuildLoginErrorRedirectUrl(string errorCode)
+    public OAuthEvents CreateFacebookEvents()
+    {
+        return new OAuthEvents
+        {
+            OnTicketReceived = context =>
+            {
+                if (!TryReadAttempt(context.Properties, out _, out _, out var provider) || context.Scheme.Name != provider)
+                {
+                    HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
+                    context.HandleResponse();
+                }
+
+                return Task.CompletedTask;
+            },
+            OnAccessDenied = context =>
+            {
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.CancelledError);
+                context.HandleResponse();
+                return Task.CompletedTask;
+            },
+            OnRemoteFailure = context =>
+            {
+                HandleProviderFailure(context.HttpContext, context.Properties, context.Scheme.Name, ExternalAuthConstants.FailedError);
+                context.HandleResponse();
+                return Task.CompletedTask;
+            }
+        };
+    }
+
+    public string BuildLoginErrorRedirectUrl(string errorCode)
     {
         return $"{AccountUrl.Login}?{ExternalAuthConstants.ErrorQueryParameter}={errorCode}";
     }
@@ -206,15 +275,14 @@ internal static class ExternalAuthHttpHelper
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
     }
 
-    private static void HandleProviderFailure(HttpContext context, AuthenticationProperties properties, string errorCode)
+    private void HandleProviderFailure(HttpContext context, AuthenticationProperties properties, string scheme, string errorCode)
     {
         context.Response.Headers.CacheControl = "no-store";
         SetNoReferrerPolicy(context);
 
-        if (TryReadAttempt(properties, out var transactionId, out var flow))
+        if (TryReadAttempt(properties, out var transactionId, out var flow, out var provider) && scheme == provider)
         {
-            var transactions = context.RequestServices.GetRequiredService<IAuthExternalTransactionService>();
-            transactions.TryRemoveTransaction(transactionId, flow);
+            externalAuthTransactionService.TryRemoveTransaction(transactionId, flow);
         }
 
         context.Response.Redirect(BuildLoginErrorRedirectUrl(errorCode));

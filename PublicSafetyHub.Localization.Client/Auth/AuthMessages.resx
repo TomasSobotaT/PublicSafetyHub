@@ -154,6 +154,15 @@
   <data name="Login_ContinueWithGoogle" xml:space="preserve">
     <value>Pokračovat přes Google</value>
   </data>
+  <data name="Login_ContinueWithMicrosoft" xml:space="preserve">
+    <value>Pokračovat přes Microsoft</value>
+  </data>
+  <data name="Login_ContinueWithGitHub" xml:space="preserve">
+    <value>Pokračovat přes GitHub</value>
+  </data>
+  <data name="Login_ContinueWithFacebook" xml:space="preserve">
+    <value>Pokračovat přes Facebook</value>
+  </data>
   <data name="Login_ExternalHint" xml:space="preserve">
     <value>Při prvním přihlášení přes Gmail nebo ověřený účet Google Workspace vám automaticky vytvoříme účet.</value>
   </data>
@@ -177,6 +186,24 @@
   </data>
   <data name="ExternalRegister_VerificationNotice" xml:space="preserve">
     <value>{0} nemůže potvrdit, že vám tato e-mailová adresa patří. Můžete se zaregistrovat e-mailem a heslem.</value>
+  </data>
+  <data name="ExternalRegister_OtpDescription" xml:space="preserve">
+    <value>{0} nemůže potvrdit, že vám tato e-mailová adresa patří. Zadejte e-mail, na který vám pošleme šestimístný ověřovací kód.</value>
+  </data>
+  <data name="ExternalRegister_SendCode" xml:space="preserve">
+    <value>Poslat ověřovací kód</value>
+  </data>
+  <data name="ExternalRegister_CodeSent" xml:space="preserve">
+    <value>Na adresu {0} jsme poslali šestimístný ověřovací kód. Zadejte ho níže.</value>
+  </data>
+  <data name="ExternalRegister_CodeLabel" xml:space="preserve">
+    <value>Ověřovací kód</value>
+  </data>
+  <data name="ExternalRegister_ConfirmCode" xml:space="preserve">
+    <value>Ověřit a vytvořit účet</value>
+  </data>
+  <data name="ExternalRegister_Completed" xml:space="preserve">
+    <value>Účet byl vytvořen a e-mail potvrzen. Nyní se můžete přihlásit.</value>
   </data>
   <data name="ExternalRegister_Submit" xml:space="preserve">
     <value>Vytvořit účet</value>

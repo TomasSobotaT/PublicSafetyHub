@@ -14,6 +14,10 @@ public interface IAuthExternalService
 
     ApplicationResult<ExternalRegistrationResponse> GetExternalRegistration(string transactionId, string flow);
 
+    Task<ApplicationResult<RequestExternalEmailConfirmationResponse>> RequestExternalEmailConfirmationAsync(string transactionId, CompleteExternalRegistrationRequest request);
+
+    Task<ApplicationResult<NoValueResult>> ConfirmExternalEmailAsync(ConfirmExternalEmailRequest request);
+
     Task<ApplicationResult<CompleteExternalRegistrationResponse>> CompleteExternalRegistrationAsync(string transactionId, CompleteExternalRegistrationRequest request);
 
     ApplicationResult<NoValueResult> CancelExternalRegistration(string transactionId, string flow);

@@ -1,3 +1,4 @@
+using System.Net.Mail;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Localization;
 using PublicSafetyHub.Application.ApplicationModels;
@@ -21,11 +22,15 @@ public class AuthExternalService(
     IUnitOfWork unitOfWork,
     IAuthTransactionService authTransactionService,
     IAuthExternalTransactionService externalAuthTransactionService,
+    IEmailService emailService,
     IStringLocalizer<AuthMessages> localizer) : IAuthExternalService
 {
     public ApplicationResult<ExternalAuthTransactionTicket> StartExternalLogin(string transactionId, string provider)
     {
-        if (provider != ExternalAuthProviders.Google)
+        if (provider is not ExternalAuthProviders.Google
+            and not ExternalAuthProviders.Microsoft
+            and not ExternalAuthProviders.GitHub
+            and not ExternalAuthProviders.Facebook)
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
         }
@@ -57,6 +62,11 @@ public class AuthExternalService(
 
     public async Task<ExternalCallbackResult> HandleExternalCallbackAsync(ExternalCallbackData callback)
     {
+        if (callback is null)
+        {
+            return ExternalCallbackResult.InvalidCallback;
+        }
+
         var user = await userRepository.GetUserByExternalLoginAsync(callback.Provider, callback.ProviderKey);
 
         if (user is not null)
@@ -96,7 +106,7 @@ public class AuthExternalService(
             HostedDomain = callback.HostedDomain
         };
 
-        if (IsTrustedGoogleEmail(registration, callback.Email))
+        if (IsTrustedExternalEmail(registration, callback.Email))
         {
             var accountCreationStarted = externalAuthTransactionService.TryBeginAccountCreation(
                 callback.TransactionId, callback.Flow, callback.Provider, ExternalAuthTransactionPhase.WaitingForProvider);
@@ -139,8 +149,73 @@ public class AuthExternalService(
         {
             Provider = registration.Provider,
             Email = registration.Email,
-            EmailVerificationRequired = !IsTrustedGoogleEmail(registration, registration.Email)
+            EmailVerificationRequired = !IsTrustedExternalEmail(registration, registration.Email)
         };
+    }
+
+    public async Task<ApplicationResult<RequestExternalEmailConfirmationResponse>> RequestExternalEmailConfirmationAsync(string transactionId, CompleteExternalRegistrationRequest request)
+    {
+        if (request is null || !externalAuthTransactionService.TryGetRegistration(transactionId, request.Flow, out var registration))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var email = request.Email?.Trim();
+
+        if (!IsValidRegistrationEmail(email))
+        {
+            return ResultHelper.Validation(localizer["Register_EmailInvalid"]);
+        }
+
+        var availabilityResult = await CheckExternalRegistrationAvailabilityAsync(registration, email);
+
+        if (!availabilityResult.IsSuccess)
+        {
+            return availabilityResult.Error;
+        }
+
+        
+        var confirmationEmail = availabilityResult.Value?.Email ?? email;
+
+        if (!externalAuthTransactionService.TryCreateEmailConfirmation(transactionId, request.Flow, confirmationEmail, out var confirmationId, out var confirmationCode))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var result = await emailService.SendExternalRegistrationConfirmationAsync(confirmationEmail, confirmationCode);
+
+        if (!result.IsSuccess)
+        {
+            externalAuthTransactionService.TryRemoveEmailConfirmation(confirmationId);
+            return result.Error;
+        }
+
+        return new RequestExternalEmailConfirmationResponse
+        {
+            ConfirmationId = confirmationId
+        };
+    }
+
+    public async Task<ApplicationResult<NoValueResult>> ConfirmExternalEmailAsync(ConfirmExternalEmailRequest request)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.ConfirmationId) || string.IsNullOrWhiteSpace(request.ConfirmationCode))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        if (!externalAuthTransactionService.TryConsumeEmailConfirmation(request.ConfirmationId, request.ConfirmationCode.Trim(), out var registration))
+        {
+            return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var createUserResult = await CreateExternalUserAsync(registration, registration.Email);
+
+        if (!createUserResult.IsSuccess)
+        {
+            return createUserResult.Error;
+        }
+
+        return NoValueResult.Value;
     }
 
     public async Task<ApplicationResult<CompleteExternalRegistrationResponse>> CompleteExternalRegistrationAsync(string transactionId, CompleteExternalRegistrationRequest request)
@@ -157,7 +232,7 @@ public class AuthExternalService(
 
         var trimmedEmail = request.Email.Trim();
 
-        if (!IsTrustedGoogleEmail(registration, trimmedEmail))
+        if (!IsTrustedExternalEmail(registration, trimmedEmail))
         {
             return ResultHelper.Validation(localizer["Login_ConfirmationRequired"]);
         }
@@ -193,21 +268,40 @@ public class AuthExternalService(
         };
     }
 
-    private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
+    private async Task<ApplicationResult<UserEntity>> CheckExternalRegistrationAvailabilityAsync(ExternalRegistrationInfo registration, string email)
     {
-        var normalizedEmail = userManager.NormalizeEmail(email);
-        var emailExists = await userRepository.UserExistsByEmailAsync(normalizedEmail);
-
-        if (emailExists)
-        {
-            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
-        }
-
         var externalLoginExists = await userRepository.ExternalLoginExistsAsync(registration.Provider, registration.ProviderKey);
 
         if (externalLoginExists)
         {
             return ResultHelper.Validation(localizer["Authorization_InvalidRequest"]);
+        }
+
+        var normalizedEmail = userManager.NormalizeEmail(email);
+        var existingUser = await userRepository.GetUserByEmailAsync(normalizedEmail, ignoreQueryFilters: true);
+
+        if (existingUser is not null && !await CanAutoLinkAccountAsync(existingUser))
+        {
+            return ResultHelper.Validation(localizer["Register_EmailAlreadyRegistered"], EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode);
+        }
+
+        return existingUser;
+    }
+
+    private async Task<ApplicationResult<UserEntity>> CreateExternalUserAsync(ExternalRegistrationInfo registration, string email)
+    {
+        var availability = await CheckExternalRegistrationAvailabilityAsync(registration, email);
+
+        if (!availability.IsSuccess)
+        {
+            return availability.Error;
+        }
+
+        var userLoginInfo = new UserLoginInfo(registration.Provider, registration.ProviderKey, registration.Provider);
+
+        if (availability.Value is not null)
+        {
+            return await LinkExternalLoginAsync(availability.Value, userLoginInfo);
         }
 
         var user = new UserEntity
@@ -229,7 +323,6 @@ public class AuthExternalService(
             return ResultHelper.Validation(createResult.Errors.First().Description);
         }
 
-        var userLoginInfo = new UserLoginInfo(registration.Provider, registration.ProviderKey, registration.Provider);
         var addLoginResult = await userManager.AddLoginAsync(user, userLoginInfo);
 
         if (!addLoginResult.Succeeded)
@@ -243,24 +336,65 @@ public class AuthExternalService(
         return user;
     }
 
-    private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration, string submittedEmail)
+    private async Task<ApplicationResult<UserEntity>> LinkExternalLoginAsync(UserEntity user, UserLoginInfo userLoginInfo)
     {
-        if (registration is null || registration.Provider != ExternalAuthProviders.Google)
+        await unitOfWork.BeginTransactionAsync();
+
+        var addLoginResult = await userManager.AddLoginAsync(user, userLoginInfo);
+
+        if (!addLoginResult.Succeeded)
+        {
+            await unitOfWork.RollbackTransactionAsync();
+            return ResultHelper.Validation(addLoginResult.Errors.First().Description);
+        }
+
+        await unitOfWork.CommitTransactionAsync();
+
+        return user;
+    }
+
+    private async Task<bool> CanAutoLinkAccountAsync(UserEntity user)
+    {
+        if (user is null || user.IsDeleted || user.IsBlocked || !user.EmailConfirmed || await userManager.IsLockedOutAsync(user))
         {
             return false;
         }
 
-        if (!registration.EmailVerified)
+        return !await userManager.IsInRoleAsync(user, nameof(UserRole.Admin));
+    }
+
+    private static bool IsValidRegistrationEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 256)
         {
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(registration.Email) || string.IsNullOrWhiteSpace(submittedEmail))
+        return MailAddress.TryCreate(email, out var address) && address.Address == email;
+    }
+
+    private static bool IsTrustedExternalEmail(ExternalRegistrationInfo registration, string submittedEmail)
+    {
+        if (string.IsNullOrWhiteSpace(registration?.Email) || string.IsNullOrWhiteSpace(submittedEmail))
         {
             return false;
         }
 
         if (!string.Equals(registration.Email.Trim(), submittedEmail.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return registration.Provider switch
+        {
+            ExternalAuthProviders.Google => IsTrustedGoogleEmail(registration),
+            _ => false
+        };
+    }
+
+    private static bool IsTrustedGoogleEmail(ExternalRegistrationInfo registration)
+    {
+        if (!registration.EmailVerified)
         {
             return false;
         }

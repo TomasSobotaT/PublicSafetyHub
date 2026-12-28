@@ -29,13 +29,57 @@
             <a class="btn btn-outline-secondary" href="@AccountUrl.Login">@Localizer["Register_GoToLogin"]</a>
         </div>
     }
+    else if (confirmationId is not null)
+    {
+        <form class="auth-form" @onsubmit="ConfirmCodeAsync" @onsubmit:preventDefault>
+            <p class="mb-0">@Localizer["ExternalRegister_CodeSent", email ?? string.Empty]</p>
+            <div>
+                <label class="form-label" for="external-register-code">@Localizer["ExternalRegister_CodeLabel"]</label>
+                <input class="form-control" id="external-register-code" name="confirmationCode" type="text"
+                       inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"
+                       @bind="confirmationCode" @bind:event="oninput" disabled="@IsBusy" required />
+            </div>
+
+            <button class="btn auth-submit" type="submit" disabled="@IsBusy">
+                @if (isSubmitting)
+                {
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span class="visually-hidden">@Localizer["Register_Submitting"]</span>
+                }
+                else
+                {
+                    <span>@Localizer["ExternalRegister_ConfirmCode"]</span>
+                }
+            </button>
+
+            <a class="btn btn-outline-secondary py-2" href="@AccountUrl.Login">@Localizer["Register_GoToLogin"]</a>
+        </form>
+    }
     else
     {
         <form class="auth-form" @onsubmit="SubmitAsync" @onsubmit:preventDefault>
             @if (emailVerificationRequired)
             {
-                <p class="mb-0">@Localizer["ExternalRegister_VerificationNotice", provider ?? string.Empty]</p>
-                <button class="btn auth-submit" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrl.Register)">
+                <p class="mb-0">@Localizer["ExternalRegister_OtpDescription", provider ?? string.Empty]</p>
+                <div>
+                    <label class="form-label" for="external-register-email">@Localizer["Form_Email"]</label>
+                    <input class="form-control" id="external-register-email" name="email" type="email" autocomplete="email"
+                           @bind="email" @bind:event="oninput" disabled="@IsBusy" maxlength="256" required />
+                </div>
+
+                <button class="btn auth-submit" type="submit" disabled="@IsBusy">
+                    @if (isSubmitting)
+                    {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                        <span class="visually-hidden">@Localizer["Confirmation_Sending"]</span>
+                    }
+                    else
+                    {
+                        <span>@Localizer["ExternalRegister_SendCode"]</span>
+                    }
+                </button>
+
+                <button class="btn btn-outline-secondary py-2" type="button" disabled="@IsBusy" @onclick="() => CancelAsync(AccountUrl.Register)">
                     @Localizer["ExternalRegister_UsePassword"]
                 </button>
             }
@@ -81,6 +125,8 @@
     private bool emailVerificationRequired;
     private string provider;
     private string email;
+    private string confirmationId;
+    private string confirmationCode;
 
     protected override async Task OnInitializedAsync()
     {
@@ -149,8 +195,14 @@
 
     private async Task SubmitAsync()
     {
-        if (IsBusy || loadErrorKey is not null || emailVerificationRequired || string.IsNullOrWhiteSpace(Flow))
+        if (IsBusy || loadErrorKey is not null || string.IsNullOrWhiteSpace(Flow))
         {
+            return;
+        }
+
+        if (emailVerificationRequired)
+        {
+            await RequestCodeAsync();
             return;
         }
 
@@ -182,6 +234,83 @@
         catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
         {
             Logger.LogError(exception, "Completing external registration failed.");
+            ToastService.ShowError(Localizer["Register_Failed"].Value);
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task RequestCodeAsync()
+    {
+        isSubmitting = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            var trimmedEmail = email?.Trim();
+            var result = await AuthService.RequestExternalEmailConfirmationAsync(new CompleteExternalRegistrationRequest
+            {
+                Flow = Flow,
+                Email = trimmedEmail
+            });
+
+            if (string.IsNullOrWhiteSpace(result?.ConfirmationId))
+            {
+                ToastService.ShowError(Localizer["Register_Failed"].Value);
+                return;
+            }
+
+            await AuthService.ClearPendingWebAuthorizationAsync();
+            email = trimmedEmail;
+            confirmationId = result.ConfirmationId;
+        }
+        catch (ApiResponseException exception)
+        {
+            Logger.LogError(exception, "Requesting external email confirmation code returned an API error.");
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            Logger.LogError(exception, "Requesting external email confirmation code failed.");
+            ToastService.ShowError(Localizer["Confirmation_ResendFailed"].Value);
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+
+    private async Task ConfirmCodeAsync()
+    {
+        if (IsBusy || string.IsNullOrWhiteSpace(confirmationId))
+        {
+            return;
+        }
+
+        isSubmitting = true;
+        ToastService.Dismiss();
+
+        try
+        {
+            await AuthService.ConfirmExternalEmailAsync(new ConfirmExternalEmailRequest
+            {
+                ConfirmationId = confirmationId,
+                ConfirmationCode = confirmationCode?.Trim()
+            });
+
+            ToastService.ShowSuccess(Localizer["ExternalRegister_Completed"].Value);
+            Navigation.NavigateTo(AccountUrl.Login, replace: true);
+        }
+        catch (ApiResponseException exception)
+        {
+            Logger.LogError(exception, "Confirming external email code returned an API error.");
+            ToastService.ShowError(exception.Message);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            Logger.LogError(exception, "Confirming external email code failed.");
             ToastService.ShowError(Localizer["Register_Failed"].Value);
         }
         finally

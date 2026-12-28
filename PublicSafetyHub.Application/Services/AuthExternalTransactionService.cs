@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.WebUtilities;
 using OpenIddict.Abstractions;
 using PublicSafetyHub.Application.ApplicationModels;
@@ -10,10 +12,22 @@ namespace PublicSafetyHub.Application.Services;
 public sealed class AuthExternalTransactionService : IAuthExternalTransactionService
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
+
+    private static readonly TimeSpan EmailConfirmationLifetime = TimeSpan.FromMinutes(15);
+
     private const int Capacity = 4096;
+
     private const int TokenLength = 43;
+
+    private const int ConfirmationCodeLength = 6;
+
+    private const int MaxConfirmationAttempts = 5;
+
     private readonly Lock gate = new();
-    private readonly Dictionary<string, ExternalAuthTransaction> transactions = new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, ExternalAuthTransaction> externalLoginTransactions = new(StringComparer.Ordinal);
+
+    private readonly Dictionary<string, ExternalEmailConfirmation> emailConfirmations = new(StringComparer.Ordinal);
 
     public ExternalAuthTransactionTicket CreateTransaction(OpenIddictRequest request, AuthTransactionPurpose purpose, string provider)
     {
@@ -29,7 +43,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
             var now = DateTime.UtcNow;
             RemoveExpiredTransactionsLocked(now);
 
-            if (transactions.Count >= Capacity)
+            if (externalLoginTransactions.Count >= Capacity)
             {
                 return null;
             }
@@ -38,7 +52,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
             var flow = GenerateToken();
             var expiresAt = now.Add(Lifetime);
 
-            transactions.Add(transactionId, new ExternalAuthTransaction
+            externalLoginTransactions.Add(transactionId, new ExternalAuthTransaction
             {
                 TransactionId = transactionId,
                 Flow = flow,
@@ -129,13 +143,126 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         }
     }
 
+    public bool TryCreateEmailConfirmation(string transactionId, string flow, string email, out string confirmationId, out string confirmationCode)
+    {
+        confirmationId = null;
+        confirmationCode = null;
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (!TryGetValidTransactionLocked(transactionId, flow, out var transaction) || transaction.Phase != ExternalAuthTransactionPhase.WaitingForRegistrationConsent)
+            {
+                return false;
+            }
+
+            var now = DateTime.UtcNow;
+
+            foreach (var (key, pending) in emailConfirmations)
+            {
+                if (ShouldRemoveEmailConfirmation(pending, transaction, now))
+                {
+                    emailConfirmations.Remove(key);
+                }
+            }
+
+            if (emailConfirmations.Count >= Capacity)
+            {
+                return false;
+            }
+
+            var registration = new ExternalRegistrationInfo
+            {
+                Provider = transaction.Provider,
+                ProviderKey = transaction.ProviderKey,
+                Email = email.Trim()
+            };
+
+            confirmationId = GenerateToken();
+            confirmationCode = GenerateConfirmationCode();
+            var codeHash = HashConfirmationCode(confirmationCode);
+
+            emailConfirmations.Add(confirmationId, new ExternalEmailConfirmation
+            {
+                CodeHash = codeHash,
+                Registration = registration,
+                ExpiresAt = now.Add(EmailConfirmationLifetime),
+                RemainingAttempts = MaxConfirmationAttempts
+            });
+
+            externalLoginTransactions.Remove(transactionId);
+
+            return true;
+        }
+    }
+
+    public bool TryConsumeEmailConfirmation(string confirmationId, string confirmationCode, out ExternalRegistrationInfo registration)
+    {
+        registration = null;
+
+        if (!IsValidToken(confirmationId) || !IsValidConfirmationCode(confirmationCode))
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (!emailConfirmations.TryGetValue(confirmationId, out var pending))
+            {
+                return false;
+            }
+
+            if (pending.ExpiresAt <= DateTime.UtcNow)
+            {
+                emailConfirmations.Remove(confirmationId);
+                return false;
+            }
+
+            var codeHash = HashConfirmationCode(confirmationCode);
+
+            if (!CryptographicOperations.FixedTimeEquals(pending.CodeHash, codeHash))
+            {
+                pending.RemainingAttempts--;
+
+                if (pending.RemainingAttempts <= 0)
+                {
+                    emailConfirmations.Remove(confirmationId);
+                }
+
+                return false;
+            }
+
+            emailConfirmations.Remove(confirmationId);
+            registration = pending.Registration;
+
+            return true;
+        }
+    }
+
+    public bool TryRemoveEmailConfirmation(string confirmationId)
+    {
+        if (!IsValidToken(confirmationId))
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            return emailConfirmations.Remove(confirmationId);
+        }
+    }
+
     public bool TryCancelRegistration(string transactionId, string flow)
     {
         lock (gate)
         {
             return TryGetValidTransactionLocked(transactionId, flow, out var transaction)
                 && transaction.Phase == ExternalAuthTransactionPhase.WaitingForRegistrationConsent
-                && transactions.Remove(transactionId);
+                && externalLoginTransactions.Remove(transactionId);
         }
     }
 
@@ -201,7 +328,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
                 return false;
             }
 
-            transactions.Remove(callback.TransactionId);
+            externalLoginTransactions.Remove(callback.TransactionId);
             originalRequest = new OpenIddictRequest();
 
             foreach (var parameter in transaction.Parameters)
@@ -225,7 +352,7 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
     {
         lock (gate)
         {
-            return TryGetValidTransactionLocked(transactionId, flow, out _) && transactions.Remove(transactionId);
+            return TryGetValidTransactionLocked(transactionId, flow, out _) && externalLoginTransactions.Remove(transactionId);
         }
     }
 
@@ -238,14 +365,14 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
             return false;
         }
 
-        if (!transactions.TryGetValue(transactionId, out var found) || !string.Equals(found.Flow, flow, StringComparison.Ordinal))
+        if (!externalLoginTransactions.TryGetValue(transactionId, out var found) || !string.Equals(found.Flow, flow, StringComparison.Ordinal))
         {
             return false;
         }
 
         if (found.Purpose != AuthTransactionPurpose.ExternalLogin || found.ExpiresAt <= DateTime.UtcNow)
         {
-            transactions.Remove(transactionId);
+            externalLoginTransactions.Remove(transactionId);
             return false;
         }
 
@@ -253,11 +380,21 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         return true;
     }
 
+    private static bool ShouldRemoveEmailConfirmation(ExternalEmailConfirmation pending, ExternalAuthTransaction transaction, DateTime now)
+    {
+        if (pending.ExpiresAt <= now)
+        {
+            return true;
+        }
+
+        return pending.Registration.Provider == transaction.Provider && pending.Registration.ProviderKey == transaction.ProviderKey;
+    }
+
     private void RemoveExpiredTransactionsLocked(DateTime now)
     {
-        foreach (var key in transactions.Where(entry => entry.Value.ExpiresAt <= now).Select(entry => entry.Key).ToArray())
+        foreach (var key in externalLoginTransactions.Where(entry => entry.Value.ExpiresAt <= now).Select(entry => entry.Key).ToArray())
         {
-            transactions.Remove(key);
+            externalLoginTransactions.Remove(key);
         }
     }
 
@@ -266,8 +403,23 @@ public sealed class AuthExternalTransactionService : IAuthExternalTransactionSer
         return WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
     }
 
+    private static string GenerateConfirmationCode()
+    {
+        return RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6", CultureInfo.InvariantCulture);
+    }
+
+    private static byte[] HashConfirmationCode(string confirmationCode)
+    {
+        return SHA256.HashData(Encoding.ASCII.GetBytes(confirmationCode));
+    }
+
     private static bool IsValidToken(string value)
     {
         return value is not null && value.Length == TokenLength;
+    }
+
+    private static bool IsValidConfirmationCode(string value)
+    {
+        return value is not null && value.Length == ConfirmationCodeLength && value.All(char.IsAsciiDigit);
     }
 }

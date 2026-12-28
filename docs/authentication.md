@@ -2,9 +2,9 @@
 
 **Aktuální stav.** Host používá ASP.NET Core Identity pro uživatelské účty a OpenIddict 7.10.1 pro Authorization Code Flow s povinným PKCE **S256**. Blazor WebAssembly na stejném originu už má registraci, potvrzení e-mailu, přihlášení heslem i přes Google, návratovou stránku, menu, obnovu webové relace a odhlášení. Zapnutý je webový klient. Registrace nativního klienta je vypnutá a napojení mobilní aplikace se teprve plánuje.
 
-**[Externí přihlášení](#externí-přihlášení-přes-google-a-facebook).** Google ověřuje identitu. O účtu, rolích a vydání kódu rozhoduje PublicSafetyHub. Novým uživatelům s ověřenou adresou Gmailu nebo Google Workspace se účet vytvoří automaticky. Potvrzování ostatních adres při externí registraci, propojení existujícího účtu a Facebook se teprve připravují.
+**[Externí přihlášení](#externí-přihlášení-přes-google-a-facebook).** Přes Google se už lze přihlásit. Novým uživatelům s volnou ověřenou adresou Gmailu nebo Google Workspace se účet vytvoří automaticky. Zbývá dořešit ostatní adresy, propojení existujícího účtu a smazání účtu bez hesla. Facebook má připravenou konfiguraci. Microsoft a GitHub jsou možnosti dalšího rozšíření.
 
-[Pravidla pro e-mail](#kdy-ověřit-e-mail) · [Propojení účtu](#propojení-a-smazání-účtu) · [Postup implementace v 15 krocích](#postup-implementace)
+[Co zachovat a co doplnit](#co-zachovat-a-co-doplnit) · [Pravidla pro e-mail](#kdy-ověřit-e-mail) · [Propojení účtu](#propojení-a-smazání-účtu) · [Postup implementace](#postup-implementace) · [Další poskytovatelé](#další-poskytovatelé)
 
 ## Registrace klientů
 
@@ -218,7 +218,7 @@ Host registruje dočasnou cookie přes [AddExternalCookie](https://learn.microso
 | --- | --- |
 | Vazba existuje a místní účet je aktivní s potvrzeným e-mailem | Pokračovat v autorizaci. Změněný nebo chybějící e-mail v profilu nepřepisuje lokální adresu. |
 | Účet je smazaný, blokovaný, uzamčený nebo nemá potvrzenou adresu | Přihlášení skončí obecnou chybou. Kód ani náhradní účet nevzniknou. |
-| Vazba chybí a e-mail už patří místnímu účtu | Shoda e-mailu nestačí k propojení. Uživatel se přihlásí dosavadním způsobem. Výslovné propojení je plánované v kroku 12. |
+| Vazba chybí a e-mail už patří místnímu účtu | Dnes automatická registrace skončí obecnou chybou. Podle [rozhodnutí pro krok 12](#propojení-a-smazání-účtu) má uživatel po přihlášení původním způsobem rovnou dostat nabídku propojení. |
 | Vazba chybí a adresa je volná | U ověřené adresy Gmailu nebo Google Workspace vznikne účet automaticky. U dalších adres web nabídne registraci e-mailem a heslem. |
 | Google nepředal e-mail | Automatická registrace není možná. Web nabídne místní registraci. Adresa je v [datovém modelu](../PublicSafetyHub.Data/Configurations/UserConfiguration.cs) povinná a jedinečná. |
 | Vazba patří jinému účtu nebo je rezervovaná smazaným účtem | Operaci odmítnout. Vazbu nepřesouvat. Při kontrole obsazenosti zahrnout v repository i smazané účty a jejich vazby. |
@@ -231,8 +231,8 @@ Nejprve vyhledat existující vazbu. Tato tabulka platí výhradně pro **nový 
 | --- | --- | --- |
 | Gmail | Platný Google ID token obsahuje adresu s přesnou doménou `gmail.com` a `email_verified = true`. | Přijmout adresu bez dalšího ověřování. |
 | Google Workspace | Platný Google ID token obsahuje e-mail, `email_verified = true` a neprázdný claim `hd`. | Přijmout adresu bez dalšího ověřování. |
-| Google účet s cizí schránkou, například `@seznam.cz` | Google nespravuje schránku. Samotné `email_verified = true` bez `hd` zde nestačí. | Zatím pouze místní registrace. Potvrzovací odkaz pro externí registraci je plánovaný v kroku 11. |
-| Facebook, ručně doplněná nebo změněná adresa | Uživatel prokáže přístup k dané schránce. | Plánované ověření odkazem před založením účtu. |
+| Google účet s cizí schránkou, například `@seznam.cz` | Google nespravuje schránku. Samotné `email_verified = true` bez `hd` zde nestačí. | Dnes pouze místní registrace. V [kroku 11](#jednorázové-ověření-e-mailu-při-registraci) doplnit ověření adresy bez hesla. |
+| Chybějící, ručně doplněná nebo změněná adresa, případně adresa z Facebooku | Uživatel musí prokázat přístup k dané schránce. | Nechat doplnit nebo upravit adresu a před založením účtu ji jednorázově ověřit. |
 
 [Google popisuje, kdy ručí za vlastnictví adresy](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token). Výjimka platí jen pro adresu převzatou přímo z ověřeného tokenu. Host nesmí převzít příznak ověření, `hd` ani klíč identity z formuláře. Neplatný token znamená konec pokusu. **Ani ověřená adresa neopravňuje k automatickému propojení existujícího účtu.**
 
@@ -243,14 +243,42 @@ Nejprve vyhledat existující vazbu. Tato tabulka platí výhradně pro **nový 
 3. **Jiná nebo chybějící adresa.** Host uloží identitu k pokusu ve fázi `WaitingForRegistrationConsent` a přesměruje na `/register/external?flow=…`. Po kontrole cookie, `flow` a fáze vrátí `GET /api/v1/auth/external/registration?flow=…` poskytovatele, případný e-mail a příznak `emailVerificationRequired`. E-mail se do URL nepřidává. Pokud je nutné další ověření, Blazor nabídne místní registraci nebo návrat na přihlášení. Ani přímý `POST /api/v1/auth/external/register` s jinou či neověřenou adresou účet nezaloží.
 4. **Zrušení.** Obě volby odešlou formulářový `POST /api/v1/auth/external/cancel` s polem `flow`. Host ověří origin, cookie a fázi. Zruší pouze odpovídající čekající pokus a odstraní jeho cookie. Blazor smaže rozpracovanou autorizaci v aktuální kartě a otevře `/register` nebo `/login`. Při neshodě nebo expiraci vrátí Host HTTP 400 a ponechá cookie jiné karty beze změny.
 
-**Plánované ověření odkazem v kroku 11.** Pro ostatní adresy ukončit původní autorizaci a založit samostatný časově omezený pokus vázaný na prohlížeč, ověřenou identitu a normalizovanou adresu. Přes `EmailService` poslat jednorázový odkaz. GET pouze zobrazí potvrzení. Až výslovný POST s ověřeným odkazem a vazbou na pokus účet založí. Při opětovném odeslání zneplatnit starý odkaz a omezit počet odeslání. Po dokončení nabídnout nové přihlášení. Stávající odkaz pro registraci heslem vyžaduje už uloženého uživatele a zůstává samostatný.
+### Jednorázové ověření e-mailu při registraci
+
+**Rozhodnuto pro krok 11.** Pokud poskytovatel nedoloží vlastnictví adresy, uživatel ji při zakládání účtu doplní nebo upraví a jednorázově potvrdí. Heslo si vytvářet nemusí. Pokud adresa již patří existujícímu účtu, pokračovat [propojením v kroku 12](#propojení-a-smazání-účtu). Potvrzení schránky samo o sobě k propojení nestačí.
+
+**Návrh ověření šestimístným kódem (OTP).** Ukončit původní autorizaci a založit samostatný časově omezený pokus (15 minut) identifikovaný náhodným `confirmationId` bez závislosti na potvrzovací cookie. Uchovávat externí identitu, normalizovanou adresu, SHA-256 otisk kódu a počet zbývajících pokusů (5 pokusů). Přes `EmailService` poslat šestimístný kód. Uživatel se vrátí do původního formuláře na webu, v PWA nebo v budoucí mobilní aplikaci a kód zadá. POST s `confirmationId` a šestimístným kódem jednorázově ověří kód, znovu zkontroluje obsazenost adresy i externí identity a založí účet s vazbou v jedné transakci. Po dokončení nabídnout nové přihlášení. Kód nevyžaduje stejný prohlížeč ani potvrzovací GET endpoint. Samostatný limit odesílání e-mailů se nevede; chrání globální limit autentizačních požadavků 30/min na IP a nutnost předchozího ověření u poskytovatele. Stávající odkaz pro registraci heslem vyžaduje už uloženého uživatele a zůstává samostatný.
+
+### Návrat po delší době
+
+Vypršení webové relace ani odhlášení z PublicSafetyHub nemaže uloženou vazbu v `AspNetUserLogins`. Pro plánované přihlášení přes Facebook platí stejný postup jako pro Google.
+
+- **Facebook už je propojený.** Po úspěšném ověření stejného účtu u Facebooku Host vyhledá vazbu podle poskytovatele a jeho ID. Pokud je místní účet aktivní a má potvrzenou adresu, přihlásí uživatele i po měsících bez dalšího potvrzovacího e-mailu. Změna nebo absence adresy v profilu Facebooku vazbu nemění.
+- **Facebook uživatel zkouší poprvé.** Pokud se dříve registroval heslem nebo přes Google, nabídnout přihlášení původním způsobem a výslovné propojení podle kroku 12. Pokud Facebook vrátí jinou adresu nebo žádnou, aplikace podle ní původní účet nepozná. Doporučením je nabídnout před vytvořením účtu volbu „Už mám účet“. Uživatel se přihlásí původním způsobem a z přihlášeného účtu zahájí nové propojení s Facebookem.
 
 ### Propojení a smazání účtu
 
-Následující dvě operace jsou plánované v krocích 12 a 13. Stávající smazání vlastního účtu vyžaduje místní heslo.
+**Rozhodnuto pro krok 12 – nabídnout propojení hned po původním přihlášení.** Pokud už adresa patří místnímu účtu, uživatel se přihlásí dosavadním způsobem a rovnou dostane možnost potvrdit propojení. Nemusí ho hledat v nastavení. Samotná shoda e-mailu ani úspěšné přihlášení vazbu nevytvoří. Tento postup zatím v aplikaci chybí.
 
-- **Přidání dalšího způsobu přihlášení.** Uživatel v přihlášeném účtu zvolí „Propojit Google“ nebo „Propojit Facebook“. Chráněná akce přes `ApiAccess` po novém ověření dosavadním způsobem připraví jednorázový pokus pro propojení. Host ho sváže s místním ID, aktuální relací, security stampem a cílovým poskytovatelem. Po návratu ověří trvající platnost relace, shodu pokusu a výslovné potvrzení uživatele. `AddLoginAsync` přidá vazbu ke stávajícímu účtu. Google i Facebook tak vedou na stejné místní `sub`. Tento postup nevydává nový přihlašovací kód.
-- **Smazání účtu bez hesla.** Vyžádat nové ověření již propojenou identitou. Výsledek musí odpovídat uživateli, relaci a účelu smazání. Tiché obnovení relace samo nestačí. Pokud poskytovatel nedoloží čerstvé ověření, vyžádat potvrzení odkazem na místní e-mail. Až výslovné potvrzení přes chráněný `DELETE /api/v1/auth/delete-user` spotřebuje krátkodobý důkaz a provede stávající smazání, změnu stampu a zrušení relací. Samotný callback nesmí účet smazat. U účtu s heslem zůstává současná kontrola hesla.
+1. **Návrat na přihlášení.** Pokud novou externí identitu nelze zaregistrovat kvůli obsazené adrese, nabídnout přihlášení dosavadním způsobem. Před ověřením uživatele neprozrazovat stav účtu ani jeho přihlašovací metody. Záměr propojit uchovat krátce na serveru, svázat s prohlížečem a oddělit od běžné autorizace.
+2. **Ověření původního účtu.** Vyžádat nové přihlášení heslem nebo již propojenou službou. Samotná obnova relace nestačí. Host ověří, že přihlášený uživatel je vlastníkem dotčeného místního účtu. Při přihlášení k jinému účtu nabídku nezobrazí a záměr zruší.
+3. **Okamžitá nabídka.** Zobrazit místní účet i externí identitu a volby „Propojit Google“ a „Přeskočit“. Název služby přizpůsobit poskytovateli. Při přeskočení ponechat původní přihlášení a odstranit rozpracované propojení.
+4. **Potvrzení a uložení.** Chráněná akce přes `ApiAccess` ověří jednorázový pokus s účelem `ExternalLink`, místní ID, aktuální relaci, security stamp, poskytovatele a klíč ověřené externí identity. Při expiraci vyžádat nové ověření. Po výslovném potvrzení znovu zkontrolovat dostupnost vazby včetně smazaných účtů a zavolat `AddLoginAsync`. Zachovat místní `sub`, role i historii. Propojení nevydává další přihlašovací kód.
+
+**Zvažovaná varianta pro běžné účty.** Ověření původního účtu by mohl zajistit jednorázový přihlašovací odkaz na adresu už dříve potvrzenou v PublicSafetyHub. Tím by přístup ke schránce stačil k přidání dalšího způsobu přihlášení. Odkaz musí mít vlastní účel, krátkou platnost a vazbu na původní prohlížeč i konkrétní pokus. Samotné otevření odkazu účty nepropojí. Po ověření uživatel propojení výslovně potvrdí. Pro administrátory zachovat ověření původním způsobem.
+
+**Krok 13 – smazání účtu bez hesla.** Dnes smazání vlastního účtu vyžaduje místní heslo. Pro účet bez něj vyžádat nové ověření již propojenou identitou. Výsledek musí odpovídat uživateli, relaci a účelu smazání. Tiché obnovení relace samo nestačí. Pokud poskytovatel nedoloží čerstvé ověření, vyžádat potvrzení odkazem na místní e-mail. Až výslovné potvrzení přes chráněný `DELETE /api/v1/auth/delete-user` spotřebuje krátkodobý důkaz a provede stávající smazání, změnu stampu a zrušení relací. Samotný callback nesmí účet smazat. U účtu s heslem zůstává současná kontrola hesla.
+
+### První heslo po externí registraci
+
+Účet vytvořený přes Google dnes vzniká bez místního hesla. [AuthService.LoginAsync](../PublicSafetyHub.Application/Services/AuthService.cs) přihlášení e-mailem a heslem v takovém případě odmítne. Propojení další služby samo heslo nevytvoří. Pokud už uživatel heslo má, po propojení mu zůstane.
+
+**Návrh pro nastavení vlastního účtu.** Kdo chce vedle externího přihlášení používat také e-mail a heslo, zvolí „Můj účet → Zabezpečení → Nastavit heslo“. Heslo si nastaví sám bez zásahu administrátora. Tato funkce zatím chybí.
+
+1. Uživatel se přihlásí propojenou službou. Před přidáním hesla vyžádat čerstvé ověření vlastníka účtu. Pouhé obnovení relace nestačí.
+2. Zobrazit potvrzenou místní adresu, pole pro nové heslo a jeho zopakování. Při prvním nastavení se původní heslo nezadává.
+3. Server určí účet z přihlášené identity, ověří stav účtu a použije [UserManager.AddPasswordAsync](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.identity.usermanager-1.addpasswordasync?view=aspnetcore-10.0). Tato metoda přidá heslo jen účtu, který ho ještě nemá. Změna existujícího hesla a obnova zapomenutého hesla mají vlastní postup.
+4. Ověřit, že oba způsoby přihlášení vedou ke stejnému místnímu ID, rolím a historii. Propojení s poskytovatelem zůstane zachované.
 
 ### Chyby, souběh a ochrana údajů
 
@@ -260,9 +288,31 @@ Následující dvě operace jsou plánované v krocích 12 a 13. Stávající sm
 - **Návrat při chybě.** Pro web použít pevnou cestu `/login` a povolený stav pro lokalizovanou zprávu, například `external_cancelled`, `external_expired` nebo `external_failed`. V Blazoru odstranit příslušný rozpracovaný pokus i při návratu mimo `LoginCallback`. Navenek neprozrazovat blokaci, smazání ani vlastníka vazby. Nevypisovat původní chybový text poskytovatele.
 - **HTTP.** Autorizační endpoint a externí operace používají `Cache-Control: no-store` a `Referrer-Policy: no-referrer`. Pro HTML účtu Host nastavuje `no-store` a `Referrer-Policy: same-origin`, aby vlastní formuláře mohly předat `Origin`. Přesný `Origin` kontrolovat u formulářů z vlastního webu. Návrat od poskytovatele chrání jeho handler korelací a kontrolou stavu. Nikam nelogovat kódy, tokeny, cookies, verifier, tajné klíče ani celé návratové URL. Odhlášení z PublicSafetyHub ukončí místní relaci a zachová propojení.
 
+## Co zachovat a co doplnit
+
+**Pro samotné přihlášení přes Google stačí současný tok.** Další práci potřebují hlavně lidé, kteří už mají místní účet nebo používají Google s cizí schránkou. Příkladem je uživatel s adresou `@seznam.cz`. Dnes může dokončit místní registraci heslem, ale tím si Google k účtu nepřipojí.
+
+| Oblast | Co zachovat | Co ještě doplnit |
+| --- | --- | --- |
+| Identita | Vazbu `(Google, sub)` v `AspNetUserLogins` a místní `UserEntity.Id` pro role, historii a relace. | Každý další poskytovatel dodá vlastní stabilní klíč. Shoda e-mailů nikdy sama nespojí účty. |
+| Přihlášení | Kontrolu `Origin`, jednorázovou transakci, dočasnou cookie, `resume`, OpenIddict s PKCE, obnovu relace a odhlášení. | Pro každou novou službu doplnit handler, mapování identity a tlačítko. |
+| Nový účet | Automatickou registraci ověřeného Gmailu a Workspace, vytvoření uživatele a vazby v jedné transakci. | Vyřešit chybějící nebo nedůvěryhodnou adresu jednou pro všechny poskytovatele (krok 11). |
+| Existující účet | Kontroly blokace, smazání, uzamčení, potvrzení adresy a security stampu. | Umožnit přidání dalšího způsobu přihlášení (krok 12) a smazání účtu založeného bez hesla (krok 13). |
+
+### Příprava společného kódu
+
+Přihlášení zatím podporuje jen Google. Přípravu dalších služeb dělíme na malé samostatné změny.
+
+- [x] **Dostupnost služby při zahájení přihlášení.** [AuthController](../PublicSafetyHub.Host/Controllers/AuthController.cs) a middleware získávají přes DI `IExternalAuthHttpHelper` s životností jednoho požadavku. [ExternalAuthHttpHelper](../PublicSafetyHub.Host/Auth/ExternalAuthHttpHelper.cs) dostává `IAuthenticationSchemeProvider` v konstruktoru. Povolí pouze Google a ověří, že Host schéma zaregistroval. Neznámou nebo vypnutou službu odmítne před spotřebováním transakce.
+- [x] **Návrat od poskytovatele.** Host porovná schéma handleru s poskytovatelem z chráněných údajů pokusu. V callbacku ověří shodu `flow` s cookie a podle poskytovatele vybere způsob čtení identity. Zatím podporuje jen `ReadGoogleIdentity`. Neznámého poskytovatele nebo chybějící klíč odmítne.
+- [x] **Pravidla pro e-mail.** V [AuthExternalService](../PublicSafetyHub.Application/Services/AuthExternalService.cs) kontroluje `IsTrustedExternalEmail` shodu adresy s údajem od poskytovatele. `IsTrustedGoogleEmail` posuzuje ověřené adresy Gmailu a Workspace. Bez výslovného pravidla pro danou službu se adresa automaticky nepotvrdí.
+- [x] **Tlačítka v Blazoru.** V [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor) předává tlačítko název poskytovatele společné metodě `StartExternalLoginAsync`. Po dobu přesměrování se zablokuje celý formulář. Zatím je dostupný jen Google.
+
+**Kontrola před rozšířením.** Stávající uživatel Googlu se po změně vrátí ke stejnému místnímu ID. Nový ověřený Gmail projde bez SMTP. Cizí schránka se automaticky nepotvrdí. Neshoda schématu, cookie nebo pokusu přihlášení zastaví. Přihlášení heslem funguje i při vypnutých externích službách.
+
 ## Postup implementace
 
-Kroky 1–10 popisují současný stav Google přihlášení. Zaškrtnutí značí stav implementace, provozní ověření s poskytovatelem probíhá samostatně. Kroky 11–15 jsou plánované.
+Kroky 1–10 a [příprava společného kódu](#příprava-společného-kódu) popisují současný stav přihlášení přes Google. Zaškrtnutí značí stav implementace, provozní ověření s poskytovatelem probíhá samostatně. Další kroky zahrnují dokončení registrace a správy účtu na Googlu (11–13) a poté přidání jedné další služby (14). Kontroly z kroku 15 zopakovat před nasazením každé služby, včetně Googlu.
 
 Po každém kroku s úpravou kódu zkontrolovat změny a z kořene repozitáře sestavit Host včetně Blazoru. Příkaz nespouští vývojový databázový kontejner.
 
@@ -277,7 +327,7 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 - [x] **1. Konfigurace poskytovatelů.** [AddGoogleOpenIdConnect](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) načítá `GoogleAuthOptions` a [RegisterConfigurations](../PublicSafetyHub.Host/BuilderExtensions/DependencyInjectionExtension.cs) načítá `FacebookAuthOptions`. Prázdné nebo chybějící údaje Googlu nebrání přihlášení heslem.
 - [x] **2. Google ve vývoji.** [AuthServiceCollectionExtension](../PublicSafetyHub.Host/BuilderExtensions/AuthServiceCollectionExtension.cs) registruje `Identity.External` a podmíněně schéma `Google`. Pro ověření ve vývoji je nutná registrace návratové adresy u Googlu a oba klíče v User Secrets Hostu. Samotná externí cookie nestačí pro `ApiAccess`.
 - [x] **3. Oddělené transakce.** [AuthTransactionService](../PublicSafetyHub.Application/Services/AuthTransactionService.cs) spravuje původní autorizaci. [AuthExternalTransactionService](../PublicSafetyHub.Application/Services/AuthExternalTransactionService.cs) uchovává externí pokus, jeho účel, fázi, `flow`, poskytovatele, expiraci a původní parametry. Každý přechod ověřuje příslušnou fázi pod zámkem.
-- [x] **4. Dostupnost Googlu.** Blazor čte příznak z HTML. Endpoint pro výpis poskytovatelů není potřeba.
+- [x] **4. Dostupnost Googlu.** Tlačítko se zobrazuje vždy. Dostupnost kontroluje Host při zahájení přihlášení. Blazor nečte příznak z HTML ani seznam poskytovatelů z API.
 
 ### B. Přihlášení přes Google
 
@@ -293,11 +343,36 @@ Očekávaný výsledek je sestavení bez chyb. Nepřidávat testy ani testovací
 
 ### C. Ostatní adresy a správa účtu
 
-- [ ] **11. Potvrdit další adresy odkazem.** Rozšířit `IEmailService`, [EmailService](../PublicSafetyHub.Application/Services/EmailService.cs) a registrační formulář o samostatné potvrzení externí registrace. Ověřit Google s cizí schránkou bez `hd`, změnu předvyplněné adresy, chybějící adresu, chybu SMTP, expiraci a opakované otevření odkazu. Bez platného potvrzení se účet neuloží.
-- [ ] **12. Propojit existující účet.** V nastavení účtu v Blazoru a v `AuthController` přidat chráněnou přípravu a potvrzení propojení. Pro přesměrování použít jednorázový pokus s účelem propojení. Ověřit zachování ID, rolí a historie. Změna relace nebo vazba patřící jinému uživateli musí operaci zastavit.
+- [ ] **Volitelné první heslo.** Doplnit [nastavení hesla ve vlastním účtu](#první-heslo-po-externí-registraci). Ověřit odmítnutí přepsání existujícího hesla a zachování externího přihlášení.
+
+- [ ] **11. Jednorázově ověřit ostatní adresy bez hesla.** [Postup potvrzení při registraci](#jednorázové-ověření-e-mailu-při-registraci)
+  - [x] [EmailService](../PublicSafetyHub.Application/Services/EmailService.cs) umí sestavit a odeslat zprávu se šestimístným ověřovacím kódem (OTP) pro externí registraci bez potvrzovacího odkazu. Funguje stejně pro web, PWA i budoucí mobilní aplikaci.
+  - [x] `AuthExternalTransactionService` nahradí čekající pokus samostatným potvrzením na 15 minut s náhodným `confirmationId`, SHA-256 otiskem 6místného kódu a limitem 5 pokusů. Nový pokus stejné externí identity zneplatní předchozí kód. Samostatný limit odesílání e-mailů ani potvrzovací cookie se nepoužívají. Restart Hostu rozpracovaná potvrzení zruší.
+  - [x] `AuthExternalService.RequestExternalEmailConfirmationAsync` ověří adresu, její obsazenost i dostupnost externí identity. Připraví `confirmationId` a 6místný kód, zavolá odeslání mimo zámek a při neúspěchu SMTP pokus odstraní. `ConfirmExternalEmailAsync` ověří `confirmationId` a 6místný kód a založí účet s vazbou v jedné transakci.
+  - [x] Doplněny POST endpointy `POST /api/v1/auth/external/request-email-confirmation` a `POST /api/v1/auth/external/confirm-email` (bez potvrzovací cookie a bez GET potvrzovacího odkazu).
+  - [x] Napojen formulář v [ExternalRegister.razor](../PublicSafetyHub.Blazor/Pages/ExternalRegister.razor) pro zadání e-mailu i 6místného kódu (s `AuthService.RequestExternalEmailConfirmationAsync` a `ConfirmExternalEmailAsync` a českou i anglickou lokalizací). Zbývá ručně ověřit Google s cizí schránkou bez `hd`, změnu předvyplněné adresy, chybějící adresu, chybu SMTP, limit 5 neplatných pokusů a [návrat po delší době](#návrat-po-delší-době).
+- [x] **12. Automatické propojení existujícího účtu po ověřeném e-mailu (varianta A).** Pokud už adresa patří aktivnímu, potvrzenému, neblokovanému a ne-admin účtu a e-mail je ověřený (důvěryhodný Google `@gmail.com` / `hd` nebo náš 6místný OTP kód), `AuthExternalService` připojí externí identitu přes `AddLoginAsync` v transakci. Smazané, blokované, uzamčené, nepotvrzené a `Admin` účty se automaticky nepropojují.
 - [ ] **13. Umožnit smazání účtu bez hesla.** Doplnit nové ověření propojené identity, `DeleteUserRequest`, [DeleteUserRequestValidator](../PublicSafetyHub.Application/Validators/DeleteUserRequestValidator.cs) a `AuthService.DeleteUserAsync`. Ověřit, že pouhé vynechání hesla nestačí, důkaz nejde použít dvakrát a po smazání selže obnova všech relací. U místního účtu dál vyžadovat heslo.
 
-### D. Facebook a nasazení
+### D. První další poskytovatel a nasazení
 
-- [ ] **14. Připojit Facebook.** Nastavit aplikaci v Meta, přidat odpovídající `Microsoft.AspNetCore.Authentication.Facebook` do Hostu a zaregistrovat `AddFacebook()`. Použít společné kroky 3–13. Ověřit přihlášení s e-mailem i bez něj, odmítnutí souhlasu a přístup přes Google i Facebook ke stejnému výslovně propojenému účtu.
+- [x] **14. Připojit jednoho dalšího poskytovatele (Facebook).** Přidán balíček `Microsoft.AspNetCore.Authentication.Facebook` do Hostu, registrace `AddFacebookOAuth` s `OAuthEvents`, podpora `Facebook` v `ExternalAuthHttpHelper` i `AuthExternalService` a tlačítko „Pokračovat přes Facebook“ v [Login.razor](../PublicSafetyHub.Blazor/Pages/Login.razor). Zbývá nastavit aplikaci v Meta Developer Console, uložit `FacebookAuthOptions:AppId` a `AppSecret` a ručně ověřit přihlášení s e-mailem i bez něj, odmítnutí souhlasu a automatické propojení po 6místném OTP kódu.
 - [ ] **15. Ověřit nasazení.** Prověřit veřejné HTTPS adresy, konfiguraci proxy, dostupnost klíčů Data Protection a odstranění citlivých údajů z logů. V prohlížeči ověřit dvě karty, návrat po restartu, obnovu stránky, odhlášení, vypnutí jednoho poskytovatele i [původní přihlášení](#provozní-ověření-současného-přihlášení). V UI zkontrolovat češtinu, angličtinu, mobilní i desktopovou šířku, klávesnici a chyby konzole. Zapínat každého poskytovatele zvlášť.
+
+## Další poskytovatelé
+
+Pro každou službu zvlášť zaregistrovat aplikaci a přesnou návratovou adresu, uložit tajné údaje v Hostu, zapojit handler, namapovat identitu a přidat lokalizované tlačítko. Společný callback, správa účtu a vydání tokenů zůstanou stejné. Do `AuthOptions.Clients` se kvůli tomu další klient nepřidává.
+
+| Služba | Klíč externí identity | Co vyřešit při zapojení |
+| --- | --- | --- |
+| Google (funguje) | [`sub` z ověřeného ID tokenu](https://developers.google.com/identity/openid-connect/openid-connect) | Zachovat název schématu `Google` i klíče existujících vazeb. Výjimky pro e-mail popisuje [tabulka výše](#kdy-ověřit-e-mail). |
+| Facebook (pouze konfigurace) | `id` z profilu přes [FacebookHandler](https://learn.microsoft.com/dotnet/api/microsoft.aspnetcore.authentication.facebook.facebookhandler?view=aspnetcore-10.0) | Počítat s chybějícím e-mailem i po žádosti o oprávnění `email`. |
+| Microsoft (možnost) | Pro OIDC navrhujeme dvojici ověřeného vydavatele `iss` a `sub` v rámci jedné registrace aplikace. [Význam údajů v ID tokenu](https://learn.microsoft.com/en-us/entra/identity-platform/id-token-claims-reference) | Nejdřív vybrat osobní účty, pracovní a školní účty, nebo obě skupiny. Podle volby nastavit povolené vydavatele. E-mail ani `preferred_username` neslouží jako klíč. |
+| GitHub (možnost) | [Trvalé číselné `id` z profilu](https://docs.github.com/en/enterprise-cloud%40latest/apps/oauth-apps/building-oauth-apps/best-practices-for-creating-an-oauth-app), uživatelské jméno se může změnit. | Pro začátek doporučujeme umožnit ruční doplnění skryté adresy. Pokud má OAuth aplikace načítat i soukromé adresy, [`GET /user/emails`](https://docs.github.com/en/rest/users/emails#list-email-addresses-for-the-authenticated-user) vyžaduje oprávnění `user:email`. |
+
+### Co lze odložit
+
+- **Dostupnost tlačítek.** U samotného Googlu lze ponechat současné chování. Před zapnutím druhé služby rozhodnout, jak Blazoru předat seznam zapnutých poskytovatelů. Doporučení je zobrazit jen dostupné služby a na serveru vždy znovu ověřit výběr.
+- **Odpojení poskytovatele.** Řešit až po propojení účtů. Před odebráním vazby musí uživateli zbýt jiný použitelný způsob přihlášení.
+- **Microsoft a GitHub.** Konkrétní knihovny, oprávnění a registrace aplikací zvolit až při výběru dané služby. Pro dokončení Googlu nejsou potřeba.
+- **Více instancí Hostu.** Dokud běží jediná instance, mohou rozpracované pokusy zůstat v paměti. Před rozšířením na více instancí zajistit sdílené úložiště s atomickými přechody a společné klíče Data Protection.

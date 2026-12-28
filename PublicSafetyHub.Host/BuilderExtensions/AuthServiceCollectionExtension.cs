@@ -3,16 +3,14 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Localization;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using OpenIddict.Abstractions;
 using OpenIddict.Validation.AspNetCore;
 using PublicSafetyHub.Application.Services;
 using PublicSafetyHub.Application.Services.Interfaces;
 using PublicSafetyHub.Base.OpenIddictAuth;
-using PublicSafetyHub.Core.Configurations;
-using PublicSafetyHub.Core.Constants;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Helpers;
 using PublicSafetyHub.Data.Context;
@@ -30,11 +28,12 @@ public static class AuthServiceCollectionExtension
         {
             services.AddIdentityConfiguration();
             services.AddAuthenticationConfiguration();
-            services.AddGoogleOpenIdConnect(configuration);
+            services.AddExternalAuthProviders(configuration);
             services.AddOpenIddictConfiguration();
 
             services.AddSingleton<IAuthTransactionService, AuthTransactionService>();
             services.AddSingleton<IAuthExternalTransactionService, AuthExternalTransactionService>();
+            services.TryAddScoped<IExternalAuthHttpHelper, ExternalAuthHttpHelper>();
             services.AddTransient<AuthorizationLoginMiddleware>();
 
             services.AddAuthRateLimiter();
@@ -73,36 +72,6 @@ public static class AuthServiceCollectionExtension
             }));
 
             authenticationBuilder.AddExternalIdentityCookie();
-        }
-
-        private void AddGoogleOpenIdConnect(IConfiguration configuration)
-        {
-            var googleOptions = configuration.GetSection(nameof(GoogleAuthOptions)).Get<GoogleAuthOptions>() ?? new();
-            services.AddSingleton<IGoogleAuthOptions>(googleOptions);
-
-            if (!ExternalAuthHttpHelper.IsGoogleConfigured(googleOptions))
-            {
-                return;
-            }
-
-            services.AddAuthentication()
-                .AddOpenIdConnect(ExternalAuthProviders.Google, options =>
-                {
-                    options.Authority = "https://accounts.google.com";
-                    options.CallbackPath = "/signin-google";
-                    options.ClientId = googleOptions.ClientId;
-                    options.ClientSecret = googleOptions.ClientSecret;
-                    options.ResponseType = OpenIdConnectResponseType.Code;
-                    options.ResponseMode = OpenIdConnectResponseMode.Query;
-                    options.UsePkce = true;
-                    options.MapInboundClaims = false;
-                    options.SignInScheme = IdentityConstants.ExternalScheme;
-                    options.SaveTokens = false;
-                    options.Scope.Clear();
-                    options.Scope.Add("openid");
-                    options.Scope.Add("email");
-                    options.Events = ExternalAuthHttpHelper.CreateGoogleEvents();
-                });
         }
 
         private void AddOpenIddictConfiguration()
@@ -204,9 +173,11 @@ public static class AuthServiceCollectionExtension
                             .ToString(System.Globalization.CultureInfo.InvariantCulture);
                     }
 
-                    if (ExternalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(context.HttpContext.Request))
+                    var externalAuthHttpHelper = context.HttpContext.RequestServices.GetRequiredService<IExternalAuthHttpHelper>();
+
+                    if (externalAuthHttpHelper.ShouldRedirectToLoginOnExternalStartError(context.HttpContext.Request))
                     {
-                        context.HttpContext.Response.Redirect(ExternalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
+                        context.HttpContext.Response.Redirect(externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError));
                         return;
                     }
 

@@ -2,6 +2,7 @@
 @attribute [Route(AccountUrl.Login)]
 @using System.Text.Json
 @using Microsoft.JSInterop
+@using PublicSafetyHub.Blazor.Components.Auth
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Blazor.Errors
 @using PublicSafetyHub.Blazor.Services.Interfaces
@@ -61,18 +62,30 @@
     <div class="auth-divider">@Localizer["Login_OrDivider"]</div>
 
     <div class="d-grid gap-2">
-        <button class="btn btn-outline-secondary auth-external" type="button" disabled="@IsFormBusy" @onclick="StartGoogleLoginAsync">
-            @if (isStartingExternalLogin)
-            {
-                <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-                <span class="visually-hidden">@Localizer["Login_Submitting"]</span>
-            }
-            else
-            {
-                <SiteIcon Name="SiteIconName.Google" Size="18" />
-                <span>@Localizer["Login_ContinueWithGoogle"]</span>
-            }
-        </button>
+        <ExternalLoginButton Provider="@GoogleProvider" Icon="SiteIconName.Google"
+                             Text="@Localizer["Login_ContinueWithGoogle"].Value"
+                             LoadingText="@Localizer["Login_Submitting"].Value"
+                             IsLoading="@(startingProvider == GoogleProvider)"
+                             Disabled="@IsFormBusy"
+                             OnClick="StartExternalLoginAsync" />
+        <ExternalLoginButton Provider="@MicrosoftProvider" Icon="SiteIconName.Microsoft"
+                             Text="@Localizer["Login_ContinueWithMicrosoft"].Value"
+                             LoadingText="@Localizer["Login_Submitting"].Value"
+                             IsLoading="@(startingProvider == MicrosoftProvider)"
+                             Disabled="@IsFormBusy"
+                             OnClick="StartExternalLoginAsync" />
+        <ExternalLoginButton Provider="@GitHubProvider" Icon="SiteIconName.GitHub"
+                             Text="@Localizer["Login_ContinueWithGitHub"].Value"
+                             LoadingText="@Localizer["Login_Submitting"].Value"
+                             IsLoading="@(startingProvider == GitHubProvider)"
+                             Disabled="@IsFormBusy"
+                             OnClick="StartExternalLoginAsync" />
+        <ExternalLoginButton Provider="@FacebookProvider" Icon="SiteIconName.ShareFacebook"
+                             Text="@Localizer["Login_ContinueWithFacebook"].Value"
+                             LoadingText="@Localizer["Login_Submitting"].Value"
+                             IsLoading="@(startingProvider == FacebookProvider)"
+                             Disabled="@IsFormBusy"
+                             OnClick="StartExternalLoginAsync" />
         <p class="form-text auth-external-hint text-center mb-0">@Localizer["Login_ExternalHint"]</p>
     </div>
 </section>
@@ -84,11 +97,16 @@
     [SupplyParameterFromQuery(Name = "external_error")]
     private string ExternalError { get; set; }
 
-    private bool IsFormBusy => isSubmitting || isResendingConfirmation || isStartingExternalLogin;
+    private const string GoogleProvider = "Google";
+    private const string MicrosoftProvider = "Microsoft";
+    private const string GitHubProvider = "GitHub";
+    private const string FacebookProvider = "Facebook";
+
+    private bool IsFormBusy => isSubmitting || isResendingConfirmation || startingProvider is not null;
 
     private bool isSubmitting;
     private bool isResendingConfirmation;
-    private bool isStartingExternalLogin;
+    private string startingProvider;
     private bool loginRejected;
     private string email;
     private string password;
@@ -125,30 +143,30 @@
         }
     }
 
-    private async Task StartGoogleLoginAsync()
+    private async Task StartExternalLoginAsync(string provider)
     {
         if (IsFormBusy)
         {
             return;
         }
 
-        isStartingExternalLogin = true;
+        startingProvider = provider;
         ToastService.Dismiss();
 
         try
         {
-            await AuthService.StartExternalLoginAsync("Google");
+            await AuthService.StartExternalLoginAsync(provider);
         }
         catch (ApiResponseException exception)
         {
             Logger.LogError(exception, "External login start returned an API error.");
-            isStartingExternalLogin = false;
+            startingProvider = null;
             ToastService.ShowError(exception.Message);
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException or JSException or OperationCanceledException)
         {
             Logger.LogError(exception, "External login start failed.");
-            isStartingExternalLogin = false;
+            startingProvider = null;
             ToastService.ShowError(Localizer["Login_ExternalFailed"].Value);
         }
     }
@@ -218,9 +236,11 @@
         catch (ApiResponseException exception)
         {
             Logger.LogError(exception, "Resend email confirmation returned an API error.");
+
             var message = exception.Code == EmailConfirmationStatus.SendFailedErrorCode
                 ? Localizer["Confirmation_SendUnverified"].Value
                 : exception.Message;
+
             ToastService.ShowError(message);
         }
         catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException)

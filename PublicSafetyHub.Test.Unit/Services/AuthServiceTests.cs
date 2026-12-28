@@ -247,7 +247,7 @@ public sealed class AuthServiceTests
         var authorization = new object();
 
         userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
-        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(user);
+        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM", false)).ReturnsAsync(user);
         userManagerMock.Setup(x => x.HasPasswordAsync(user)).ReturnsAsync(true);
         signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, "ValidPassword123!", true)).ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
         applicationManagerMock.Setup(x => x.FindByClientIdAsync(AuthConstants.WebClientId, It.IsAny<CancellationToken>())).ReturnsAsync(client);
@@ -283,7 +283,7 @@ public sealed class AuthServiceTests
         };
 
         userManagerMock.Setup(x => x.NormalizeEmail("user@example.com")).Returns("USER@EXAMPLE.COM");
-        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM")).ReturnsAsync(user);
+        userRepositoryMock.Setup(x => x.GetUserByEmailAsync("USER@EXAMPLE.COM", false)).ReturnsAsync(user);
         userManagerMock.Setup(x => x.HasPasswordAsync(user)).ReturnsAsync(true);
         signInManagerMock.Setup(x => x.CheckPasswordSignInAsync(user, "ValidPassword123!", true)).ReturnsAsync(Microsoft.AspNetCore.Identity.SignInResult.Success);
 

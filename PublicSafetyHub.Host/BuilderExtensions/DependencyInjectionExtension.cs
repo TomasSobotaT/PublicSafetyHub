@@ -63,6 +63,8 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IOpenTelemetryOptions, OpenTelemetryOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
             services.AddConfiguration<IAuthOptions, AuthOptions>(configuration);
+            services.AddConfiguration<IMicrosoftAuthOptions, MicrosoftAuthOptions>(configuration);
+            services.AddConfiguration<IGitHubAuthOptions, GitHubAuthOptions>(configuration);
             services.AddConfiguration<IFacebookAuthOptions, FacebookAuthOptions>(configuration);
         }
 

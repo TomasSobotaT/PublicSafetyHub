@@ -4,12 +4,36 @@ using Microsoft.AspNetCore.Mvc;
 using OpenIddict.Server.AspNetCore;
 using PublicSafetyHub.Base.Results;
 using PublicSafetyHub.Base.OpenIddictAuth;
+using PublicSafetyHub.Core.Enums;
+using PublicSafetyHub.Host.Auth;
 using PublicSafetyHub.Models.Auth.Responses;
+using PublicSafetyHub.Models.Web;
 
 namespace PublicSafetyHub.Host.Extensions;
 
 public static class AuthResultExtension
 {
+    extension(ExternalCallbackResult result)
+    {
+        public async Task<LocalRedirectResult> ToLocalRedirectResultAsync(HttpContext context, string flow, IExternalAuthHttpHelper externalAuthHttpHelper)
+        {
+            if (result is ExternalCallbackResult.UnavailableAccount or ExternalCallbackResult.EmailConfirmationRequired)
+            {
+                await context.SignOutAsync(Microsoft.AspNetCore.Identity.IdentityConstants.ExternalScheme);
+            }
+
+            var url = result switch
+            {
+                ExternalCallbackResult.ReadyToAuthorize => AccountUrl.BuildResumeUrl(flow),
+                ExternalCallbackResult.RegistrationRequired => $"{AccountUrl.ExternalRegister}?flow={flow}",
+                ExternalCallbackResult.InvalidTransaction => externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.ExpiredError),
+                _ => externalAuthHttpHelper.BuildLoginErrorRedirectUrl(ExternalAuthConstants.FailedError)
+            };
+
+            return new LocalRedirectResult(url);
+        }
+    }
+
     extension(TokenExchangeResult result)
     {
         public IActionResult ToOpenIddictActionResult()
@@ -45,6 +69,7 @@ public static class AuthResultExtension
                 TransactionId = authorization.TransactionId
 
             };
+
             return transaction.ToActionResult();
         }
     }

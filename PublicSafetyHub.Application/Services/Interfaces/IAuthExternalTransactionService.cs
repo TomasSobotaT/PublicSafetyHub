@@ -18,6 +18,12 @@ public interface IAuthExternalTransactionService
 
     bool TryGetRegistration(string transactionId, string flow, out ExternalRegistrationInfo registration);
 
+    bool TryCreateEmailConfirmation(string transactionId, string flow, string email, out string confirmationId, out string confirmationCode);
+
+    bool TryConsumeEmailConfirmation(string confirmationId, string confirmationCode, out ExternalRegistrationInfo registration);
+
+    bool TryRemoveEmailConfirmation(string confirmationId);
+
     bool TryCancelRegistration(string transactionId, string flow);
 
     bool TryResumeExternalAuthorization(ExternalCallbackData callback, out OpenIddictRequest originalRequest, out ExternalAuthorizationResult authorization);

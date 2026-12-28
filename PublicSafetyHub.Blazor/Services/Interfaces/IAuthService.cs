@@ -14,6 +14,10 @@ public interface IAuthService
 
     Task<ExternalRegistrationResponse> GetExternalRegistrationAsync(string flow);
 
+    Task<RequestExternalEmailConfirmationResponse> RequestExternalEmailConfirmationAsync(CompleteExternalRegistrationRequest request);
+
+    Task ConfirmExternalEmailAsync(ConfirmExternalEmailRequest request);
+
     Task<CompleteExternalRegistrationResponse> CompleteExternalRegistrationAsync(CompleteExternalRegistrationRequest request);
 
     Task CancelExternalRegistrationAsync(string flow);
