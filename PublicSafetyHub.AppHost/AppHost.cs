@@ -8,4 +8,17 @@ var postgres = builder.AddPostgres("postgres")
 
 var database = postgres.AddDatabase("pshdb", "PublicSafetyHub");
 
+builder.AddDotnetProject("host", "../PublicSafetyHub.Host/PublicSafetyHub.Host.csproj", options => { options.LaunchProfileName = "https"; })
+    .WithEndpoint("https", e => { e.IsProxied = false; e.Port = 7102; })
+    .WithEndpoint("http", e => { e.IsProxied = false; e.Port = 5186; })
+    .WithReference(database, connectionName: "DefaultConnection")
+    .WaitFor(database)
+    .WithHttpHealthCheck("/health")
+    .WithEnvironment("EmailOptions__Smtp__Enabled", "false")
+    .WithEnvironment("ArmyArticleImportOptions__Enabled", "false")
+    .WithEnvironment("PoliceArticleImportOptions__Enabled", "false")
+    .WithEnvironment("FirefightersArticleImportOptions__Enabled", "false")
+    .WithEnvironment("ArticleEmbeddingOptions__Enabled", "false")
+    .WithEnvironment("OpenAiOptions__ApiKey", "");
+
 builder.Build().Run();
