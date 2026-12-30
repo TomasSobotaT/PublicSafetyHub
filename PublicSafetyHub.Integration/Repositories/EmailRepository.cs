@@ -42,7 +42,8 @@ public class EmailRepository(
 
         try
         {
-            var socketOptions = smtpOptions.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            var socketOptions = GetSocketOptions(smtpOptions);
+
             await smtpClient.ConnectAsync(smtpOptions.Host, smtpOptions.Port, socketOptions);
 
             if (!string.IsNullOrWhiteSpace(smtpOptions.Username))
@@ -170,5 +171,16 @@ public class EmailRepository(
                 }
             }
         }
+    }
+
+    private static SecureSocketOptions GetSocketOptions(SmtpOptions smtpOptions)
+    {
+        return (smtpOptions.UseSsl, smtpOptions.DisableTls) switch
+        {
+            (true, false) => SecureSocketOptions.SslOnConnect,
+            (false, false) => SecureSocketOptions.StartTls,
+            (false, true) => SecureSocketOptions.None,
+            (true, true) => throw new InvalidOperationException("EmailOptions:Smtp:DisableTls cannot be combined with UseSsl.")
+        };
     }
 }
