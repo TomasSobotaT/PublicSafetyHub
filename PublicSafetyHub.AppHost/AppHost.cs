@@ -8,6 +8,10 @@ var postgres = builder.AddPostgres("postgres")
 
 var database = postgres.AddDatabase("pshdb", "PublicSafetyHub");
 
+var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
+    .WithHttpEndpoint(targetPort: 8025, name: "ui")
+    .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp");
+
 builder.AddDotnetProject("host", "../PublicSafetyHub.Host/PublicSafetyHub.Host.csproj", options => { options.LaunchProfileName = "https"; })
     .WithEndpoint("https", e => { e.IsProxied = false; e.Port = 7102; })
     .WithEndpoint("http", e => { e.IsProxied = false; e.Port = 5186; })
