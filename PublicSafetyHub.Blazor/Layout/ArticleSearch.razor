@@ -15,6 +15,7 @@
     </form>
 
     <button class="article-filter-toggle @(HasAppliedFilter() ? "is-active" : null)"
+            data-testid="filter-open"
             type="button"
             aria-label="@Localizer[HasAppliedFilter() ? "Search_ActiveFilters" : "Search_Filters"].Value"
             aria-haspopup="dialog"
@@ -29,7 +30,8 @@
     </button>
 </div>
 
-<SiteDialog IsOpen="isFilterOpen" Title="@Localizer["Search_Filters"].Value" OnClose="CloseFilterDialog" ReturnFocusElement="filterButtonElement">
+<SiteDialog IsOpen="isFilterOpen" Title="@Localizer["Search_Filters"].Value" OnClose="CloseFilterDialog"
+            ReturnFocusElement="filterButtonElement" TestId="filter-dialog">
     <form class="article-filter-form" @onsubmit="ApplyFilter" @onsubmit:preventDefault>
         <div>
             <label class="form-label" for="filter-search-input">@Localizer["Search_Label"]</label>
@@ -61,6 +63,7 @@
             <div>
                 <label class="form-label" for="filter-published-from">@Localizer["Search_PublishedFrom"]</label>
                 <input class="form-control" id="filter-published-from" type="date"
+                       data-testid="filter-from"
                        max="@ArticleListUrlHelper.FormatDate(dialogPublishedTo)"
                        @bind="dialogPublishedFrom" @bind:format="yyyy-MM-dd"
                        @bind:after="ClearValidationMessage" />
@@ -68,6 +71,7 @@
             <div>
                 <label class="form-label" for="filter-published-to">@Localizer["Search_PublishedTo"]</label>
                 <input class="form-control" id="filter-published-to" type="date"
+                       data-testid="filter-to"
                        min="@ArticleListUrlHelper.FormatDate(dialogPublishedFrom)"
                        @bind="dialogPublishedTo" @bind:format="yyyy-MM-dd"
                        @bind:after="ClearValidationMessage" />
@@ -80,7 +84,7 @@
         }
 
         <div class="filter-actions">
-            <button class="btn filter-btn-primary" type="submit">@Localizer["Search_Apply"]</button>
+            <button class="btn filter-btn-primary" type="submit" data-testid="filter-apply">@Localizer["Search_Apply"]</button>
             <button class="btn filter-btn-secondary" type="button" @onclick="CloseFilterDialog">@Localizer["Search_Close"]</button>
             <button class="btn filter-btn-clear" type="button" @onclick="ClearFilter">@Localizer["Search_Clear"]</button>
         </div>

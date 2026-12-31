@@ -15,6 +15,10 @@ if (builder.ExecutionContext.IsRunMode)
     builder.AddPostgres("postgres-test", testUser, testPassword, port: 5433)
         .WithImage("pgvector/pgvector", "pg18")
         .AddDatabase("pshdb-test", "PublicSafetyHub_Test");
+
+    builder.AddPostgres("postgres-e2e", testUser, testPassword, port: 5434)
+        .WithImage("pgvector/pgvector", "pg18")
+        .AddDatabase("pshdb-e2e", "PublicSafetyHub_E2E");
 }
 
 var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")

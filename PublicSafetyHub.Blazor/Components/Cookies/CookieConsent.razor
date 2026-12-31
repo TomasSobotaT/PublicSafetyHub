@@ -10,6 +10,7 @@
 {
     <section @ref="bannerElement"
              class="cookie-banner"
+             data-testid="cookie-banner"
              role="region"
              aria-labelledby="cookie-banner-title"
              aria-describedby="cookie-banner-text">
@@ -84,6 +85,7 @@
             <button type="button"
                     class="cookie-action-button"
                     disabled="@isSaving"
+                    data-testid="cookie-reject-optional"
                     @onclick="RejectAsync">
                 @Localizer["Reject_Optional"]
             </button>
@@ -91,6 +93,7 @@
             <button type="button"
                     class="cookie-action-button"
                     disabled="@isSaving"
+                    data-testid="@(CookieConsentService.IsSettingsExpanded ? "cookie-save-preferences" : "cookie-accept-all")"
                     @onclick="AcceptOrSaveAsync">
                 @Localizer[CookieConsentService.IsSettingsExpanded ? "Save_Preferences" : "Accept_All"]
             </button>

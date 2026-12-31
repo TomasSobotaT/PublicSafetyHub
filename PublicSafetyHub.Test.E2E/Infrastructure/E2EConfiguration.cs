@@ -1,8 +1,13 @@
+using Microsoft.Extensions.Configuration;
+
 namespace PublicSafetyHub.Test.E2E.Infrastructure;
 
 public static class E2EConfiguration
 {
-    public static Uri BaseAddress { get; } = new(
-        Environment.GetEnvironmentVariable("PSH_E2E_BASE_URL") ?? "https://localhost:7102/",
-        UriKind.Absolute);
+    internal static IConfiguration Settings { get; } = new ConfigurationBuilder()
+        .SetBasePath(AppContext.BaseDirectory)
+        .AddJsonFile("appsettings.E2E.json")
+        .Build();
+
+    public static Uri BaseUrl { get; } = new(Settings["Seo:PublicOrigin"], UriKind.Absolute);
 }
