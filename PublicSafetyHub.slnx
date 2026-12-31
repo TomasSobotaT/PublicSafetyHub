@@ -4,6 +4,7 @@
     <Project Path="PublicSafetyHub.Localization.Server/PublicSafetyHub.Localization.Server.csproj" />
   </Folder>
   <Folder Name="/Tests/">
+    <Project Path="PublicSafetyHub.Test.E2E/PublicSafetyHub.Test.E2E.csproj" />
     <Project Path="PublicSafetyHub.Test.Integration/PublicSafetyHub.Test.Integration.csproj" />
     <Project Path="PublicSafetyHub.Test.Unit/PublicSafetyHub.Test.Unit.csproj" />
   </Folder>
