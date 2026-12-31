@@ -38,7 +38,6 @@ jobs:
 
   integration-tests:
     name: Integration tests
-    needs: build-and-test
     runs-on: ubuntu-latest
 
     services:
@@ -76,7 +75,6 @@ jobs:
 
   test-migrations:
     name: Test database migrations
-    needs: integration-tests
     runs-on: ubuntu-latest
 
     services:
@@ -153,7 +151,10 @@ jobs:
 
   migrate-production-database:
     name: Apply production database migrations
-    needs: test-migrations
+    needs:
+      - build-and-test
+      - integration-tests
+      - test-migrations
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
