@@ -1,12 +1,21 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-
 var postgres = builder.AddPostgres("postgres")
     .WithImage("pgvector/pgvector", "pg18")
     .WithVolume("psh-dev-pg18", "/var/lib/postgresql")
     .WithPgAdmin();
 
 var database = postgres.AddDatabase("pshdb", "PublicSafetyHub");
+
+if (builder.ExecutionContext.IsRunMode)
+{
+    var testUser = builder.AddParameter("postgres-test-user", "publicsafetyhub");
+    var testPassword = builder.AddParameter("postgres-test-password", "publicsafetyhub_dev", secret: true);
+
+    builder.AddPostgres("postgres-test", testUser, testPassword, port: 5433)
+        .WithImage("pgvector/pgvector", "pg18")
+        .AddDatabase("pshdb-test", "PublicSafetyHub_Test");
+}
 
 var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
     .WithHttpEndpoint(targetPort: 8025, name: "ui")

@@ -120,6 +120,7 @@ ipch/
 
 # Visual Studio Trace Files
 *.e2e
+!/PublicSafetyHub.Test.E2E/
 
 # TFS 2012 Local Workspace
 $tf/
@@ -368,6 +369,7 @@ FodyWeavers.xsd
 
 # Markdown documentation
 *.md
+!/PublicSafetyHub.Test.E2E/README.md
 !/Statni-slozky-design.md
 !/docs/authentication.md
 !/docs/aspire-local.md
