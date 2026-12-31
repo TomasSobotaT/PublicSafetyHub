@@ -45,13 +45,13 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg18
         env:
-          POSTGRES_DB: PublicSafetyHub
+          POSTGRES_DB: PublicSafetyHub_Test
           POSTGRES_USER: publicsafetyhub
           POSTGRES_PASSWORD: publicsafetyhub_dev
         ports:
           - 5433:5432
         options: >-
-          --health-cmd="pg_isready -U publicsafetyhub -d PublicSafetyHub"
+          --health-cmd="pg_isready -U publicsafetyhub -d PublicSafetyHub_Test"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
