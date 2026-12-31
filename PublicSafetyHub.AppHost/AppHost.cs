@@ -12,7 +12,18 @@ var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
     .WithHttpEndpoint(targetPort: 8025, name: "ui")
     .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp");
 
-var openSearchPassword = builder.AddParameter("opensearch-password", secret: true);
+var openSearchPassword = builder.AddParameter(
+    "opensearch-password",
+    new GenerateParameterDefault
+    {
+        MinLength = 20,
+        MinLower = 1,
+        MinUpper = 1,
+        MinNumeric = 1,
+        MinSpecial = 1
+    },
+    secret: true,
+    persist: true);
 
 var openSearch = builder.AddContainer("opensearch", "opensearchproject/opensearch", "2.19.1")
     .WithEnvironment("discovery.type", "single-node")

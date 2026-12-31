@@ -17,7 +17,7 @@ public static class OpenTelemetryServiceCollectionExtension
                 .GetRequiredSection(nameof(OpenTelemetryOptions))
                 .Get<OpenTelemetryOptions>();
 
-            var useLocalOtlp = !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+            var useLocalOtlp = environment.IsDevelopment() && !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
 
             if (!useLocalOtlp && (options is null || !options.Enabled))
             {
