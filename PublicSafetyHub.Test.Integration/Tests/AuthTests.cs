@@ -12,6 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Models.Auth.Responses;
+using PublicSafetyHub.Test.Integration.Helpers;
 using PublicSafetyHub.Test.Integration.Infrastructure;
 using Xunit;
 
@@ -74,6 +75,30 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
                 Assert.True(deleted.Succeeded, string.Join(", ", deleted.Errors.Select(error => error.Description)));
             }
         }
+    }
+
+    [Fact]
+    public async Task Register_WithExistingEmail_ReturnsBadRequestAsync()
+    {
+        using var client = CreateAuthClient();
+        var authorization = await PrepareAuthorizationAsync(client);
+        const string password = "Test-Register-2026!";
+
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["transaction_id"] = authorization.TransactionId,
+            ["intent"] = "register",
+            ["email"] = DataSeedHelper.RegisteredUserEmail,
+            ["password"] = password,
+            ["confirm_password"] = password
+        });
+
+        client.DefaultRequestHeaders.Add("Origin", Origin);
+        using var response = await client.PostAsync("/connect/authorize", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal(EmailConfirmationStatus.EmailAlreadyRegisteredErrorCode, problem?.Extensions["code"]?.ToString());
     }
 
     [Fact]
@@ -151,6 +176,15 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
             var deleted = await userManager.DeleteAsync(user);
             Assert.True(deleted.Succeeded, string.Join(", ", deleted.Errors.Select(error => error.Description)));
         }
+    }
+
+    [Fact]
+    public async Task GetUsers_WithoutAccessToken_ReturnsUnauthorizedAsync()
+    {
+        using var client = CreateAuthClient();
+        using var response = await client.GetAsync("/api/v1/admin/users");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     private static async Task VerifyAdminUsersAccessAsync(HttpClient client, string accessToken)

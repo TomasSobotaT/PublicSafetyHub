@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Core.Enums;
@@ -7,7 +8,50 @@ namespace PublicSafetyHub.Test.Integration.Helpers;
 
 public static class DataSeedHelper
 {
-    public static async Task SeedAsync(PublicSafetyHubDbContext dbContext)
+    public const string RegisteredUserEmail = "registered@example.test";
+    private static readonly SemaphoreSlim SeedLock = new(1, 1);
+
+    public static async Task SeedAsync(PublicSafetyHubDbContext dbContext, UserManager<UserEntity> userManager)
+    {
+        await SeedLock.WaitAsync();
+
+        try
+        {
+            await SeedArticlesAsync(dbContext);
+            await SeedUserAsync(userManager);
+        }
+        finally
+        {
+            SeedLock.Release();
+        }
+    }
+
+    private static async Task SeedUserAsync(UserManager<UserEntity> userManager)
+    {
+        var normalizedEmail = userManager.NormalizeEmail(RegisteredUserEmail);
+
+        if (await userManager.Users.IgnoreQueryFilters().AnyAsync(user => user.NormalizedEmail == normalizedEmail))
+        {
+            return;
+        }
+
+        var user = new UserEntity
+        {
+            Email = RegisteredUserEmail,
+            UserName = RegisteredUserEmail,
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var result = await userManager.CreateAsync(user, "Test-Seed-2026!");
+
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(string.Join(", ", result.Errors.Select(error => error.Description)));
+        }
+    }
+
+    private static async Task SeedArticlesAsync(PublicSafetyHubDbContext dbContext)
     {
         var publishedAt = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
         ArticleEntity[] articles =

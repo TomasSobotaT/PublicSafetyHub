@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Data.Context;
 using PublicSafetyHub.Test.Integration.Helpers;
 
@@ -27,7 +29,8 @@ public static class DatabaseBuilderExtension
             await using var migrationScope = scopeFactory.CreateAsyncScope();
             var dbContext = migrationScope.ServiceProvider.GetRequiredService<PublicSafetyHubDbContext>();
             await dbContext.Database.MigrateAsync(cancellationToken);
-            await DataSeedHelper.SeedAsync(dbContext);
+            var userManager = migrationScope.ServiceProvider.GetRequiredService<UserManager<UserEntity>>();
+            await DataSeedHelper.SeedAsync(dbContext, userManager);
         }
 
         public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
