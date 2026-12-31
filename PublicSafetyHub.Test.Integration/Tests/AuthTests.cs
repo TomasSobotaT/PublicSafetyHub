@@ -1,5 +1,6 @@
 using System.Buffers.Text;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -76,7 +77,7 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
     }
 
     [Fact]
-    public async Task Login_WithConfirmedUser_ReturnsAccessTokenAsync()
+    public async Task Login_WithConfirmedAdmin_ReturnsAccessTokenAsync()
     {
         using var client = CreateAuthClient();
         await using var scope = factory.Services.CreateAsyncScope();
@@ -97,6 +98,9 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
 
         try
         {
+            var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<int>>>();
+            await AssignAdminRoleAsync(userManager, roleManager, user);
+
             var authorization = await PrepareAuthorizationAsync(client);
 
             using var form = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -139,11 +143,39 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
             Assert.False(string.IsNullOrWhiteSpace(token.AccessToken));
             Assert.Equal("Bearer", token.TokenType, ignoreCase: true);
             Assert.True(token.ExpiresIn > 0);
+
+            await VerifyAdminUsersAccessAsync(client, token.AccessToken);
         }
         finally
         {
             var deleted = await userManager.DeleteAsync(user);
             Assert.True(deleted.Succeeded, string.Join(", ", deleted.Errors.Select(error => error.Description)));
+        }
+    }
+
+    private static async Task VerifyAdminUsersAccessAsync(HttpClient client, string accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/users");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static async Task AssignAdminRoleAsync(UserManager<UserEntity> userManager, RoleManager<IdentityRole<int>> roleManager, UserEntity user)
+    {
+        const string roleName = "Admin";
+
+        if (!await roleManager.RoleExistsAsync(roleName))
+        {
+            var created = await roleManager.CreateAsync(new IdentityRole<int>(roleName));
+            Assert.True(created.Succeeded, string.Join(", ", created.Errors.Select(error => error.Description)));
+        }
+
+        if (!await userManager.IsInRoleAsync(user, roleName))
+        {
+            var assigned = await userManager.AddToRoleAsync(user, roleName);
+            Assert.True(assigned.Succeeded, string.Join(", ", assigned.Errors.Select(error => error.Description)));
         }
     }
 
