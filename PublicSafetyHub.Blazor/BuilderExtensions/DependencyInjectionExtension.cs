@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using PublicSafetyHub.Blazor.Configurations;
 using PublicSafetyHub.Blazor.Handlers;
 using PublicSafetyHub.Blazor.Logging;
@@ -13,11 +14,11 @@ public static class DependencyInjectionExtension
 
     extension(IServiceCollection services)
     {
-        public void AddDependencyInjectionRegistration(string baseAddress, IConfiguration configuration)
+        public void AddDependencyInjectionRegistration(string baseAddress, IConfiguration configuration, IWebAssemblyHostEnvironment environment)
         {
             services.AddConfigurations(configuration);
             services.AddHttpClients(baseAddress);
-            services.AddServices();
+            services.AddServices(environment);
             services.AddAuthRegistration();
             services.AddLocalizationRegistration();
         }
@@ -49,8 +50,13 @@ public static class DependencyInjectionExtension
             });
         }
 
-        private void AddServices()
+        private void AddServices(IWebAssemblyHostEnvironment environment)
         {
+            if (environment.IsProduction())
+            {
+                services.AddLogging(logging => logging.ClearProviders());
+            }
+
             services.AddScoped<IArticlesService, ArticlesService>();
             services.AddScoped<IChatService, ChatService>();
             services.AddScoped<IToastService, ToastService>();
