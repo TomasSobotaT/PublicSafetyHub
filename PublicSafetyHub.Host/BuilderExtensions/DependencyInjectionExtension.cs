@@ -198,6 +198,6 @@ public static class DependencyInjectionExtension
             return false;
         }
 
-        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||(IPAddress.TryParse(host, out var ipAddress) && IPAddress.IsLoopback(ipAddress));
+        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) || (IPAddress.TryParse(host, out var ipAddress) && IPAddress.IsLoopback(ipAddress));
     }
 }
