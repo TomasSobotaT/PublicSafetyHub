@@ -9,7 +9,7 @@ builder.Services.AddLocalizationRegistration();
 builder.Services.AddControllers();
 builder.Services.AddOpenApiRegistration();
 builder.Services.AddDatabase(builder.Configuration, builder.Environment);
-builder.Services.AddDependencyInjectionRegistration(builder.Configuration);
+builder.Services.AddDependencyInjectionRegistration(builder.Configuration, builder.Environment);
 builder.Services.AddHttpClientRegistration();
 builder.Services.AddAgents();
 builder.Services.AddDataProtectionRegistration(builder.Configuration, builder.Environment);
