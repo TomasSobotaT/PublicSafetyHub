@@ -21,6 +21,7 @@ namespace PublicSafetyHub.Test.Integration.Tests;
 public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebApplicationFactory>
 {
     private const string Origin = "https://localhost:7102";
+    private const string WebClientId = "public-safety-hub-web";
     private const string RedirectUri = Origin + "/authentication/login-callback";
 
     [Fact]
@@ -75,7 +76,7 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
     }
 
     [Fact]
-    public async Task Login_WithConfirmedUser_ReturnsAuthorizationCodeAsync()
+    public async Task Login_WithConfirmedUser_ReturnsAccessTokenAsync()
     {
         using var client = CreateAuthClient();
         await using var scope = factory.Services.CreateAsyncScope();
@@ -117,7 +118,27 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
 
             var query = QueryHelpers.ParseQuery(location.Query);
             Assert.Equal(authorization.State, query["state"].ToString());
-            Assert.False(string.IsNullOrWhiteSpace(query["code"]));
+            var code = query["code"].ToString();
+            Assert.False(string.IsNullOrWhiteSpace(code));
+
+            using var tokenForm = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["grant_type"] = "authorization_code",
+                ["client_id"] = WebClientId,
+                ["code"] = code,
+                ["code_verifier"] = authorization.CodeVerifier,
+                ["redirect_uri"] = RedirectUri
+            });
+
+            using var tokenResponse = await client.PostAsync("/api/v1/auth/token", tokenForm);
+            Assert.Equal(HttpStatusCode.OK, tokenResponse.StatusCode);
+
+            var token = await tokenResponse.Content.ReadFromJsonAsync<TokenResponse>();
+
+            Assert.NotNull(token);
+            Assert.False(string.IsNullOrWhiteSpace(token.AccessToken));
+            Assert.Equal("Bearer", token.TokenType, ignoreCase: true);
+            Assert.True(token.ExpiresIn > 0);
         }
         finally
         {
@@ -142,7 +163,7 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
         var codeChallenge = Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(codeVerifier)));
         var authorizationUrl = QueryHelpers.AddQueryString("/connect/authorize", new Dictionary<string, string>
         {
-            ["client_id"] = "public-safety-hub-web",
+            ["client_id"] = WebClientId,
             ["redirect_uri"] = RedirectUri,
             ["response_type"] = "code",
             ["scope"] = "roles offline_access public-safety-hub-api",
