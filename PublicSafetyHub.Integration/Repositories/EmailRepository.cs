@@ -46,13 +46,14 @@ public class EmailRepository(
 
             await smtpClient.ConnectAsync(smtpOptions.Host, smtpOptions.Port, socketOptions);
 
-            if (!string.IsNullOrWhiteSpace(smtpOptions.Username))
+            if (!smtpOptions.DisableTls && !string.IsNullOrWhiteSpace(smtpOptions.Username))
             {
                 await smtpClient.AuthenticateAsync(smtpOptions.Username, smtpOptions.Password);
             }
 
             sendStarted = true;
             await smtpClient.SendAsync(message);
+
             accepted = true;
             await smtpClient.DisconnectAsync(true);
 
