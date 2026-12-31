@@ -2,11 +2,11 @@
 
 E2E test ovládá web jako uživatel. Playwright otevře Chromium, vyplní formulář nebo klikne a zkontroluje výsledek na obrazovce. Blazor, API i PostgreSQL při tom běží společně. xUnit spouští jednotlivé scénáře a hlásí výsledek. Každý scénář musí fungovat i samostatně.
 
-Jde o plán budoucí implementace. Balíčky a `Infrastructure/E2EConfiguration.cs` už projekt obsahuje. Názvy dalších souborů, proměnných pro účet a atributů na FE jsou návrhy.
+První test cookie lišty je připravený. Další scénáře jsou návrhy.
 
 ## 1. Připrav prostředí
 
-Z kořene řešení v PowerShellu sestav projekt. Sestavení vytvoří skript pro instalaci prohlížeče. Pro příkaz `pwsh` potřebuješ PowerShell 7.
+Z kořene řešení v PowerShellu sestav projekt. Sestavení vytvoří skript pro instalaci prohlížeče. Pro příkaz `pwsh` potřebuješ PowerShell 7. Na Windows x64 můžeš použít i [postup bez pwsh](README.md).
 
 ```powershell
 dotnet build .\PublicSafetyHub.Test.E2E
@@ -23,22 +23,26 @@ V dashboardu zkontroluj stav Hostu. Otevři `https://localhost:7102/` a ověř, 
 
 ## 2. Začni jediným scénářem bez připravených článků
 
+V [CookieBannerTests.cs](Tests/CookieBannerTests.cs) otevři scénář označený `[Fact]`. Test otevře úvodní stránku v čistém kontextu, ověří viditelnou lištu, odmítne volitelné cookies a zkontroluje zavření. Po obnovení počká na hlavní obsah Blazoru a ověří, že se lišta znovu neukáže. Spuštění popisuje krok 6.
+
+### Další scénář
+
 **Neplatné rozmezí dat** procvičí otevření stránky, kliknutí, vyplnění polí i kontrolu výsledku. Stačí běžící vývojový web. Nepotřebuješ účet ani konkrétní obsah databáze.
 
-1. Na FE doplň první dvě řádky tabulky níže. V čistém prohlížeči si postup nejprve projdi ručně.
-2. Připrav společné otevření stránky podle kroku 3. V `Tests/ArticleFilterTests.cs` pak jako první přidej jedinou asynchronní metodu s xUnit atributem `[Fact]`.
+1. V čistém prohlížeči si postup nejprve projdi ručně.
+2. V `Tests/ArticleFilterTests.cs` přidej scénář s atributem `[Fact]`.
 3. **Příprava** — otevři `/`, odmítni volitelné cookies, počkej na připravené ovládání filtru a zapamatuj si URL.
 4. **Akce** — otevři filtr, vyplň od `2026-03-15` do `2026-03-10` a potvrď. U polí typu date předávej hodnoty ve formátu ISO.
 5. **Kontrola** — ověř, že pole „do“ odpovídá CSS selektoru `input:invalid` a že je po potvrzení neplatné pole zaměřené. Dialog zůstane otevřený, obě hodnoty zůstanou vyplněné a URL se nezmění. Pole mají vzájemně nastavené `min` a `max`. Prohlížeč proto může zastavit odeslání ještě před Blazorem. Nevyžaduj vlastní chybovou hlášku aplikace.
-6. Spusť pouze tento scénář podle kroku 6. Až projde, přidej test rozbalení článku.
+6. Pro samostatné spuštění změň ve filtru z kroku 6 název třídy na `ArticleFilterTests`.
 
 ## 3. Jak bude fungovat inicializace
 
 | Kdy | Co připravit |
 | --- | --- |
 | Před sadou | Spustit Host. Pro datové scénáře připravit samostatnou databázi podle kroku 5. |
-| Před každým testem | V `Infrastructure/E2EPageTest.cs` odvodit společnou třídu od `Microsoft.Playwright.Xunit.PageTest`. V `ContextOptions()` převzít výchozí volby a nastavit `BaseURL` z `E2EConfiguration.BaseAddress.AbsoluteUri`. Playwright zajistí samostatný kontext s čistými cookies a stránku `Page`. |
-| Při první návštěvě | Pomocná metoda `OpenAsync(path)` zavolá `Page.GotoAsync(path)`, počká na cookie lištu, odmítne volitelné cookies a počká na zavření lišty. Volat jednou pro čistý kontext. Při obnovení stránky už lištu neočekávat. |
+| Před každým testem | Třída `Infrastructure/E2ETestBase.cs` dědí z `Microsoft.Playwright.Xunit.PageTest` a nastavuje `BaseURL` podle `E2EConfiguration.BaseUrl`. Playwright zajistí samostatný kontext s čistými cookies a stránku `Page`. |
+| Při první návštěvě | Test sám otevře stránku přes `Page.GotoAsync(path)`. Volání `CookieBanner.RejectOptionalAsync()` patří jen do scénářů, které chtějí odmítnout volitelné cookies v čistém kontextu. |
 | Během scénáře | Test zvolí cestu a provede akce. Pro přihlášení použít skutečný formulář. Přihlášení spouštět pouze ve scénářích, které ho potřebují. |
 | Po testu | Úklid stránky a kontextu nechat na `PageTest`. Data na serveru přežijí zavření prohlížeče. Úspěšnou relaci ukončit přes menu a pro další běh zajistit známý stav účtu. |
 
@@ -51,7 +55,7 @@ Atribut dávej na skutečný ovládací prvek. Například `data-testid="filter-
 | Komponenta | Navržené hodnoty |
 | --- | --- |
 | CookieConsent | `cookie-banner`, `cookie-reject-optional` |
-| ArticleSearch — první test | `filter-open`, `filter-dialog`, `filter-from`, `filter-to`, `filter-apply` |
+| ArticleSearch — filtr | `filter-open`, `filter-dialog`, `filter-from`, `filter-to`, `filter-apply` |
 | ArticleSearch — hledání | `search-input`, `filter-clear` |
 | Navigace a Home | `category-police`, `filter-summary`, `result-count` |
 | ArticleList | `article-list`, `articles-empty`, `articles-load-more`, `articles-load-error` |
@@ -92,12 +96,12 @@ Výchozí Host v Aspire používá `PublicSafetyHub`. Seed integračních testů
 
 ```powershell
 # První scénář s viditelným prohlížečem
-dotnet test .\PublicSafetyHub.Test.E2E --filter "FullyQualifiedName~InvalidDateRange" -- Playwright.LaunchOptions.Headless=false
+dotnet test .\PublicSafetyHub.Test.E2E --filter "FullyQualifiedName~CookieBannerTests" -- Playwright.LaunchOptions.Headless=false
 
 # Celý projekt
 dotnet test .\PublicSafetyHub.Test.E2E
 ```
 
-V názvu první metody použij `InvalidDateRange`, aby ji filtr našel. Pokud Host běží jinde, před spuštěním nastav v tomto terminálu `$env:PSH_E2E_BASE_URL` na jeho skutečnou HTTPS adresu. Změna URL pouze vybere běžící web. Databázi vybírá Host.
+Adresa Hostu musí odpovídat konstantě `E2EConfiguration.BaseUrl`. Databázi vybírá Host.
 
 Při selhání nejdřív zkontroluj adresu, dostupnost Hostu a konkrétní prvek v prohlížeči. Použij čekání Playwrightu přes `Expect(...)` na viditelný výsledek, správný text nebo počet karet. Nepoužívej pevné pauzy. Před kontrolou nepřítomnosti prvku počkej na dokončení příslušné akce, například na zobrazení prázdného stavu. Každý nový scénář spusť samostatně, potom dvakrát s celou sadou bez ruční opravy dat.
