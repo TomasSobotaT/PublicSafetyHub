@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>e0e9f048-3aef-41c4-aebc-373f3173c78e</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PublicSafetyHub.Host\PublicSafetyHub.Host.csproj" />
+  </ItemGroup>
+
+</Project>

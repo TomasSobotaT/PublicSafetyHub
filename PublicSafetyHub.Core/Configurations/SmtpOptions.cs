@@ -13,6 +13,8 @@ public class SmtpOptions
 
     public bool UseSsl { get; set; }
 
+    public bool DisableTls { get; set; }
+
     public string Username { get; set; }
 
     public string Password { get; set; }

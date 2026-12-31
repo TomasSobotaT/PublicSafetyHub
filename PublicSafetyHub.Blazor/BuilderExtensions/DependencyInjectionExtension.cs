@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components.Authorization;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using PublicSafetyHub.Blazor.Configurations;
 using PublicSafetyHub.Blazor.Handlers;
 using PublicSafetyHub.Blazor.Logging;
@@ -11,17 +12,20 @@ public static class DependencyInjectionExtension
 {
     public const string AuthenticatedApiClient = nameof(AuthenticatedApiClient);
 
+    extension(WebAssemblyHostBuilder builder)
+    {
+        public void AddDependencyInjectionRegistration()
+        {
+            builder.Services.AddConfigurations(builder.Configuration);
+            builder.Services.AddHttpClients(builder.HostEnvironment.BaseAddress);
+            builder.Services.AddServices(builder.HostEnvironment);
+            builder.Services.AddAuthRegistration();
+            builder.Services.AddLocalizationRegistration();
+        }
+    }
+
     extension(IServiceCollection services)
     {
-        public void AddDependencyInjectionRegistration(string baseAddress, IConfiguration configuration)
-        {
-            services.AddConfigurations(configuration);
-            services.AddHttpClients(baseAddress);
-            services.AddServices();
-            services.AddAuthRegistration();
-            services.AddLocalizationRegistration();
-        }
-
         private void AddConfigurations(IConfiguration configuration)
         {
             var analyticsOptions = new AnalyticsOptions();
@@ -49,8 +53,13 @@ public static class DependencyInjectionExtension
             });
         }
 
-        private void AddServices()
+        private void AddServices(IWebAssemblyHostEnvironment environment)
         {
+            if (environment.IsProduction())
+            {
+                services.AddLogging(logging => logging.ClearProviders());
+            }
+
             services.AddScoped<IArticlesService, ArticlesService>();
             services.AddScoped<IChatService, ChatService>();
             services.AddScoped<IToastService, ToastService>();

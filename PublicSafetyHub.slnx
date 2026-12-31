@@ -8,6 +8,7 @@
     <Project Path="PublicSafetyHub.Test.Unit/PublicSafetyHub.Test.Unit.csproj" />
   </Folder>
   <Project Path="PublicSafetyHub.AI/PublicSafetyHub.AI.csproj" />
+  <Project Path="PublicSafetyHub.AppHost/PublicSafetyHub.AppHost.csproj" Id="4cb201fb-0007-4303-bf5c-63aaa3f0babc" />
   <Project Path="PublicSafetyHub.Application/PublicSafetyHub.Application.csproj" />
   <Project Path="PublicSafetyHub.Base/PublicSafetyHub.Base.csproj" />
   <Project Path="PublicSafetyHub.Blazor/PublicSafetyHub.Blazor.csproj" />

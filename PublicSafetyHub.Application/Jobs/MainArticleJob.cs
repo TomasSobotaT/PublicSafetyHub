@@ -29,7 +29,6 @@ public class MainArticleJob(
             try
             {
                 var nextRun = GetNextRunUtc(DateTime.UtcNow, articleImportOptions, timeZone);
-                logger.LogInformation("Next main article selection at {NextRun} ({TimeZone}).", TimeZoneInfo.ConvertTimeFromUtc(nextRun, timeZone), articleImportOptions.TimeZoneId);
 
                 while (DateTime.UtcNow < nextRun)
                 {

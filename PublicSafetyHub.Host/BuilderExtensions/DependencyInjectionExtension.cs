@@ -1,3 +1,4 @@
+using System.Net;
 using System.Threading.RateLimiting;
 using FluentValidation;
 using MailKit.Net.Imap;
@@ -28,9 +29,9 @@ public static class DependencyInjectionExtension
 {
     extension(IServiceCollection services)
     {
-        public void AddDependencyInjectionRegistration(IConfiguration configuration)
+        public void AddDependencyInjectionRegistration(IConfiguration configuration, IHostEnvironment environment)
         {
-            services.RegisterConfigurations(configuration);
+            services.RegisterConfigurations(configuration, environment);
             services.AddUserContext();
             services.RegisterLimiters();
             services.RegisterServices();
@@ -50,7 +51,7 @@ public static class DependencyInjectionExtension
             services.TryAddScoped<IEmailTool, EmailTool>();
         }
 
-        private void RegisterConfigurations(IConfiguration configuration)
+        private void RegisterConfigurations(IConfiguration configuration, IHostEnvironment environment)
         {
             services.AddConfiguration<IArmyArticleImportOptions, ArmyArticleImportOptions>(configuration);
             services.AddConfiguration<IPoliceArticleImportOptions, PoliceArticleImportOptions>(configuration);
@@ -59,7 +60,7 @@ public static class DependencyInjectionExtension
             services.AddConfiguration<IOpenAiOptions, OpenAiOptions>(configuration);
             services.AddConfiguration<IChatOptions, ChatOptions>(configuration);
             services.AddConfiguration<IAiLimitOptions, AiLimitOptions>(configuration);
-            services.AddConfiguration<IEmailOptions, EmailOptions>(configuration);
+            services.AddConfiguration<IEmailOptions, EmailOptions>(configuration, validateConfiguration: emailOptions => ValidateEmailOptions(emailOptions, environment));
             services.AddConfiguration<IOpenSearchOptions, OpenSearchOptions>(configuration);
             services.AddConfiguration<IOpenTelemetryOptions, OpenTelemetryOptions>(configuration);
             services.AddConfiguration<IArticleEmbeddingOptions, ArticleEmbeddingOptions>(configuration);
@@ -163,5 +164,40 @@ public static class DependencyInjectionExtension
             services.AddHostedService<ArticleEmbeddingJob>();
             services.AddHostedService<MainArticleJob>();
         }
+    }
+
+    private static void ValidateEmailOptions(IEmailOptions emailOptions, IHostEnvironment environment)
+    {
+        var smtp = emailOptions.Smtp;
+
+        if (smtp is null || !smtp.Enabled || !smtp.DisableTls)
+        {
+            return;
+        }
+
+        if (!environment.IsDevelopment())
+        {
+            throw new InvalidOperationException("EmailOptions:Smtp:DisableTls is allowed only in Development.");
+        }
+
+        if (smtp.UseSsl)
+        {
+            throw new InvalidOperationException("EmailOptions:Smtp:DisableTls cannot be combined with UseSsl.");
+        }
+
+        if (!IsLoopbackHost(smtp.Host))
+        {
+            throw new InvalidOperationException("EmailOptions:Smtp:DisableTls is allowed only for loopback hosts (localhost, 127.0.0.1, ::1).");
+        }
+    }
+
+    private static bool IsLoopbackHost(string host)
+    {
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            return false;
+        }
+
+        return string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) || (IPAddress.TryParse(host, out var ipAddress) && IPAddress.IsLoopback(ipAddress));
     }
 }

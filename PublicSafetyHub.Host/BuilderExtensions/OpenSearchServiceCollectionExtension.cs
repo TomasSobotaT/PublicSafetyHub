@@ -9,7 +9,7 @@ public static class OpenSearchServiceCollectionExtension
 {
     extension(IServiceCollection services)
     {
-        public void AddOpenSearchRegistration()
+        public void AddOpenSearchRegistration(IHostEnvironment environment)
         {
             services.TryAddSingleton<IOpenSearchClient>(provider =>
             {
@@ -21,6 +21,11 @@ public static class OpenSearchServiceCollectionExtension
                 }
 
                 var settings = new ConnectionSettings(url).BasicAuthentication(openSearchOptions.Username, openSearchOptions.Password);
+
+                if (environment.IsDevelopment() && url.IsLoopback)
+                {
+                    settings.ServerCertificateValidationCallback((_, _, _, _) => true);
+                }
 
                 return new OpenSearchClient(settings);
             });

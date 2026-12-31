@@ -370,6 +370,7 @@ FodyWeavers.xsd
 *.md
 !/Statni-slozky-design.md
 !/docs/authentication.md
+!/docs/aspire-local.md
 !/docs/logging.md
 !/docs/opensearch.md
 !/docs/seo-plan.md

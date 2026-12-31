@@ -126,10 +126,10 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
             return;
         }
 
-        await CreateIndexAndEnsureDocumentIndexEmbeddingAsyncAsync();
+        await CreateIndexAndEnsureDocumentIndexEmbeddingAsync();
     }
 
-    private async Task CreateIndexAndEnsureDocumentIndexEmbeddingAsyncAsync()
+    private async Task CreateIndexAndEnsureDocumentIndexEmbeddingAsync()
     {
         var response = await openSearchClient.Indices.CreateAsync(openSearchOptions.DocumentsIndex, request => request
             .Map<SearchDocument>(mapping => mapping
@@ -159,6 +159,25 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
 
     private async Task EnsureDocumentIndexEmbeddingAsync()
     {
+        var mappingResponse = await openSearchClient.Indices.GetMappingAsync<SearchDocument>(mapping => mapping.Index(openSearchOptions.DocumentsIndex));
+
+        if (!mappingResponse.IsValid)
+        {
+            throw new InvalidOperationException("OpenSearch document index mapping could not be checked.");
+        }
+
+        if (mappingResponse.Indices.TryGetValue(openSearchOptions.DocumentsIndex, out var indexState) &&
+            indexState.Mappings?.Properties is not null &&
+            indexState.Mappings.Properties.TryGetValue(EmbeddingFieldName, out var existingProperty))
+        {
+            if (existingProperty is KnnVectorProperty knnProperty && knnProperty.Dimension == EmbeddingConstants.Dimensions)
+            {
+                return;
+            }
+
+            throw new InvalidOperationException("OpenSearch document embedding field must be knn_vector with the configured embedding dimensions.");
+        }
+
         var response = await openSearchClient.Indices.PutMappingAsync<SearchDocument>(mapping => mapping
             .Index(openSearchOptions.DocumentsIndex)
             .Properties(properties => properties
