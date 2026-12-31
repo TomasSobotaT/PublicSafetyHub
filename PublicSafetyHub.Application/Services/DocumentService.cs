@@ -20,7 +20,8 @@ public class DocumentService(
     IMapper mapper,
     IEmbeddingService embeddingService,
     ISearchEmbeddingService searchEmbeddingService,
-    IOpenAiOptions openAiOptions, IStringLocalizer<ApiMessages> localizer)
+    IOpenAiOptions openAiOptions,
+    IStringLocalizer<ApiMessages> localizer)
     : IDocumentService
 {
     public async Task<ApplicationResult<Guid>> SaveDocumentAsync(Document document)
@@ -113,8 +114,6 @@ public class DocumentService(
 
     private bool IsEmbeddingConfigured()
     {
-        return !string.IsNullOrWhiteSpace(openAiOptions.ApiKey) &&
-            openAiOptions.ApiKey != "REPLACE_WITH_OPENAI_API_KEY" &&
-            !string.IsNullOrWhiteSpace(openAiOptions.EmbeddingModel);
+        return !string.IsNullOrWhiteSpace(openAiOptions.ApiKey) && !string.IsNullOrWhiteSpace(openAiOptions.EmbeddingModel);
     }
 }
