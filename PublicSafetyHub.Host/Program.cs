@@ -15,7 +15,7 @@ builder.Services.AddAgents();
 builder.Services.AddDataProtectionRegistration(builder.Configuration, builder.Environment);
 builder.Services.AddAuthRegistration(builder.Configuration);
 builder.Services.AddAiRegistration();
-builder.Services.AddOpenSearchRegistration();
+builder.Services.AddOpenSearchRegistration(builder.Environment);
 builder.Services.AddOpenTelemetryRegistration(builder.Configuration, builder.Environment);
 builder.Services.AddHealthChecks();
 

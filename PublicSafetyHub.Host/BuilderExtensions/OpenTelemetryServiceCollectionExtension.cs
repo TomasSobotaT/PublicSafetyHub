@@ -17,20 +17,27 @@ public static class OpenTelemetryServiceCollectionExtension
                 .GetRequiredSection(nameof(OpenTelemetryOptions))
                 .Get<OpenTelemetryOptions>();
 
-            if (options is null || !options.Enabled)
+            var useLocalOtlp = !string.IsNullOrWhiteSpace(configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
+
+            if (!useLocalOtlp && (options is null || !options.Enabled))
             {
                 return;
             }
 
-            var protocol = options.Protocol ?? "http/protobuf";
+            Uri endpoint = null;
 
-            if (!UrlHelper.HasValidOtlpConfiguration(options, protocol, out var endpoint))
+            if (!useLocalOtlp)
             {
-                throw new InvalidOperationException("Invalid OpenTelemetry OTLP configuration.");
+                var protocol = options.Protocol ?? "http/protobuf";
+
+                if (!UrlHelper.HasValidOtlpConfiguration(options, protocol, out endpoint))
+                {
+                    throw new InvalidOperationException("Invalid OpenTelemetry OTLP configuration.");
+                }
             }
 
-            var baseUrl = endpoint.AbsoluteUri.TrimEnd('/');
-            var serviceName = options.ServiceName ?? "PublicSafetyHub";
+            var baseUrl = endpoint?.AbsoluteUri.TrimEnd('/');
+            var serviceName = options?.ServiceName ?? "PublicSafetyHub";
 
             services.AddOpenTelemetry()
                 .ConfigureResource(resource => resource
@@ -41,31 +48,53 @@ public static class OpenTelemetryServiceCollectionExtension
                             "deployment.environment.name",
                             environment.EnvironmentName.ToLowerInvariant())
                     ]))
-                .WithMetrics(metrics => metrics
-                    .AddAspNetCoreInstrumentation()
-                    .AddHttpClientInstrumentation()
-                    .AddRuntimeInstrumentation()
-                    .AddOtlpExporter(exporterOptions =>
+                .WithMetrics(metrics =>
+                {
+                    metrics
+                        .AddAspNetCoreInstrumentation()
+                        .AddHttpClientInstrumentation()
+                        .AddRuntimeInstrumentation();
+
+                    if (useLocalOtlp)
                     {
-                        exporterOptions.Protocol = OtlpExportProtocol.HttpProtobuf;
-                        exporterOptions.Endpoint = new Uri($"{baseUrl}/v1/metrics");
-                        exporterOptions.Headers = options.Headers;
-                    }))
-                .WithTracing(tracing => tracing
-                    .AddAspNetCoreInstrumentation(instrumentationOptions =>
+                        metrics.AddOtlpExporter();
+                    }
+                    else
                     {
-                        instrumentationOptions.RecordException = true;
-                    })
-                    .AddHttpClientInstrumentation(instrumentationOptions =>
+                        metrics.AddOtlpExporter(exporterOptions =>
+                        {
+                            exporterOptions.Protocol = OtlpExportProtocol.HttpProtobuf;
+                            exporterOptions.Endpoint = new Uri($"{baseUrl}/v1/metrics");
+                            exporterOptions.Headers = options.Headers;
+                        });
+                    }
+                })
+                .WithTracing(tracing =>
+                {
+                    tracing
+                        .AddAspNetCoreInstrumentation(instrumentationOptions =>
+                        {
+                            instrumentationOptions.RecordException = true;
+                        })
+                        .AddHttpClientInstrumentation(instrumentationOptions =>
+                        {
+                            instrumentationOptions.RecordException = true;
+                        });
+
+                    if (useLocalOtlp)
                     {
-                        instrumentationOptions.RecordException = true;
-                    })
-                    .AddOtlpExporter(exporterOptions =>
+                        tracing.AddOtlpExporter();
+                    }
+                    else
                     {
-                        exporterOptions.Protocol = OtlpExportProtocol.HttpProtobuf;
-                        exporterOptions.Endpoint = new Uri($"{baseUrl}/v1/traces");
-                        exporterOptions.Headers = options.Headers;
-                    }));
+                        tracing.AddOtlpExporter(exporterOptions =>
+                        {
+                            exporterOptions.Protocol = OtlpExportProtocol.HttpProtobuf;
+                            exporterOptions.Endpoint = new Uri($"{baseUrl}/v1/traces");
+                            exporterOptions.Headers = options.Headers;
+                        });
+                    }
+                });
         }
     }
 }

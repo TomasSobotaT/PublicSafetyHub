@@ -12,6 +12,20 @@ var mailpit = builder.AddContainer("mailpit", "axllent/mailpit", "v1.35.1")
     .WithHttpEndpoint(targetPort: 8025, name: "ui")
     .WithEndpoint(targetPort: 1025, name: "smtp", scheme: "tcp");
 
+var openSearchPassword = builder.AddParameter("opensearch-password", secret: true);
+
+var openSearch = builder.AddContainer("opensearch", "opensearchproject/opensearch", "2.19.1")
+    .WithEnvironment("discovery.type", "single-node")
+    .WithEnvironment("OPENSEARCH_INITIAL_ADMIN_PASSWORD", openSearchPassword)
+    .WithHttpsEndpoint(targetPort: 9200, name: "https")
+    .WithVolume("psh-dev-opensearch", "/usr/share/opensearch/data");
+
+builder.AddContainer("opensearch-dashboards", "opensearchproject/opensearch-dashboards", "2.19.1")
+    .WithHttpEndpoint(targetPort: 5601, name: "ui")
+    .WithEnvironment("OPENSEARCH_HOSTS", "[\"https://opensearch:9200\"]")
+    .WithEnvironment("OPENSEARCH_SSL_VERIFICATIONMODE", "none")
+    .WaitFor(openSearch);
+
 var mailpitSmtpPort = mailpit.GetEndpoint("smtp").Property(EndpointProperty.Port);
 
 builder.AddDotnetProject("host", "../PublicSafetyHub.Host/PublicSafetyHub.Host.csproj", options => { options.LaunchProfileName = "https"; })
@@ -26,6 +40,10 @@ builder.AddDotnetProject("host", "../PublicSafetyHub.Host/PublicSafetyHub.Host.c
     .WithEnvironment("EmailOptions__Smtp__UseSsl", "false")
     .WithEnvironment("EmailOptions__Smtp__DisableTls", "true")
     .WithEnvironment("EmailOptions__Smtp__FromAddress", "noreply@publicsafetyhub.test")
+    .WithEnvironment("OpenSearchOptions__Url", openSearch.GetEndpoint("https"))
+    .WithEnvironment("OpenSearchOptions__Username", "admin")
+    .WithEnvironment("OpenSearchOptions__Password", openSearchPassword)
+    .WithEnvironment("OpenSearchOptions__DocumentsIndex", "chat-documents-local")
     .WithEnvironment("ArmyArticleImportOptions__Enabled", "false")
     .WithEnvironment("PoliceArticleImportOptions__Enabled", "false")
     .WithEnvironment("FirefightersArticleImportOptions__Enabled", "false")
