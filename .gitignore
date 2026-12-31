@@ -370,6 +370,7 @@ FodyWeavers.xsd
 # Markdown documentation
 *.md
 !/PublicSafetyHub.Test.E2E/README.md
+!/PublicSafetyHub.Test.E2E/PLAN.md
 !/Statni-slozky-design.md
 !/docs/authentication.md
 !/docs/aspire-local.md

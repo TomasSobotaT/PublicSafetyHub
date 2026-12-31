@@ -1,5 +1,7 @@
 # PublicSafetyHub.Test.E2E
 
+[Plán krok za krokem, inicializace, data-testid a první scénáře](PLAN.md)
+
 Projekt používá xUnit a Microsoft Playwright pro scénáře, které projdou uživatelským rozhraním Blazoru až k běžícímu API. Samotné scénáře zatím nejsou přidané.
 
 ## Cílová aplikace

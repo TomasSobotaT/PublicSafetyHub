@@ -10,6 +10,7 @@
 {
     <section @ref="bannerElement"
              class="cookie-banner"
+             data-testid="cookie-banner"
              role="region"
              aria-labelledby="cookie-banner-title"
              aria-describedby="cookie-banner-text">
@@ -84,6 +85,7 @@
             <button type="button"
                     class="cookie-action-button"
                     disabled="@isSaving"
+                    data-testid="cookie-reject-optional"
                     @onclick="RejectAsync">
                 @Localizer["Reject_Optional"]
             </button>

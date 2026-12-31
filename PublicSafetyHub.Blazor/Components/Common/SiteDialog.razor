@@ -3,7 +3,7 @@
 {
     <div class="site-dialog-backdrop" @onclick="CloseAsync" @onkeydown="HandleKeyDownAsync">
         <div class="site-dialog" role="dialog" aria-modal="true" aria-labelledby="@titleId"
-             tabindex="-1" @ref="dialogElement" @onclick:stopPropagation>
+             data-testid="@TestId" tabindex="-1" @ref="dialogElement" @onclick:stopPropagation>
             <div class="site-dialog-header">
                 <h2 id="@titleId" class="site-dialog-title">@Title</h2>
                 <button type="button" class="site-dialog-close" aria-label="@Localizer["Dialog_Close"].Value" @onclick="CloseAsync">
@@ -21,6 +21,9 @@
     private readonly string titleId = $"site-dialog-title-{Guid.NewGuid():N}";
     private ElementReference dialogElement;
     private bool wasOpen;
+
+    [Parameter]
+    public string TestId { get; set; }
 
     [Parameter]
     public bool IsOpen { get; set; }
