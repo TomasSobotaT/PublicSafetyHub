@@ -17,6 +17,7 @@
     <ProjectReference Include="..\PublicSafetyHub.Host\PublicSafetyHub.Host.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="appsettings.Testing.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

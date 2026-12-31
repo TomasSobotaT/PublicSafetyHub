@@ -1,6 +1,6 @@
 # PublicSafetyHub.Test.E2E
 
-Projekt je připravený pro scénáře, které projdou uživatelským rozhraním Blazoru až k běžícímu API. Zatím obsahuje konfiguraci adresy aplikace. Spouštěč testů, ovládání prohlížeče a samotné scénáře zatím nejsou přidané.
+Projekt používá xUnit a Microsoft Playwright pro scénáře, které projdou uživatelským rozhraním Blazoru až k běžícímu API. Samotné scénáře zatím nejsou přidané.
 
 ## Cílová aplikace
 
