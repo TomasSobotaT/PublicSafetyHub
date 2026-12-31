@@ -12,17 +12,20 @@ public static class DependencyInjectionExtension
 {
     public const string AuthenticatedApiClient = nameof(AuthenticatedApiClient);
 
+    extension(WebAssemblyHostBuilder builder)
+    {
+        public void AddDependencyInjectionRegistration()
+        {
+            builder.Services.AddConfigurations(builder.Configuration);
+            builder.Services.AddHttpClients(builder.HostEnvironment.BaseAddress);
+            builder.Services.AddServices(builder.HostEnvironment);
+            builder.Services.AddAuthRegistration();
+            builder.Services.AddLocalizationRegistration();
+        }
+    }
+
     extension(IServiceCollection services)
     {
-        public void AddDependencyInjectionRegistration(string baseAddress, IConfiguration configuration, IWebAssemblyHostEnvironment environment)
-        {
-            services.AddConfigurations(configuration);
-            services.AddHttpClients(baseAddress);
-            services.AddServices(environment);
-            services.AddAuthRegistration();
-            services.AddLocalizationRegistration();
-        }
-
         private void AddConfigurations(IConfiguration configuration)
         {
             var analyticsOptions = new AnalyticsOptions();
