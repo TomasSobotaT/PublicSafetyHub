@@ -1,0 +1,115 @@
+using System.Buffers.Text;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.DependencyInjection;
+using PublicSafetyHub.Core.Entities;
+using PublicSafetyHub.Models.Auth.Responses;
+using PublicSafetyHub.Test.Integration.Infrastructure;
+using Xunit;
+
+namespace PublicSafetyHub.Test.Integration.Tests;
+
+[Trait("Category", "Integration")]
+[Trait("Feature", "Auth")]
+public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebApplicationFactory>
+{
+    private const string Origin = "https://localhost:7102";
+    private const string RedirectUri = Origin + "/authentication/login-callback";
+
+    [Fact]
+    public async Task Register_WithValidNewUser_ReturnsSuccessAsync()
+    {
+        using var client = CreateAuthClient();
+        await PrepareAuthorizationAsync(client);
+    }
+
+    [Fact]
+    public async Task Login_WithConfirmedUser_ReturnsAuthorizationCodeAsync()
+    {
+        using var client = CreateAuthClient();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<UserEntity>>();
+        var email = $"login-{Guid.NewGuid():N}@example.test";
+        const string password = "Test-Login-2026!";
+
+        var user = new UserEntity
+        {
+            Email = email,
+            UserName = email,
+            EmailConfirmed = true,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var createdIdentityResult = await userManager.CreateAsync(user, password);
+        Assert.True(createdIdentityResult.Succeeded, string.Join(", ", createdIdentityResult.Errors.Select(error => error.Description)));
+
+        try
+        {
+            var authorization = await PrepareAuthorizationAsync(client);
+            using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["transaction_id"] = authorization.TransactionId,
+                ["intent"] = "login",
+                ["email"] = email,
+                ["password"] = password
+            });
+
+            client.DefaultRequestHeaders.Add("Origin", Origin);
+            using var response = await client.PostAsync("/connect/authorize", form);
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+            var location = response.Headers.Location;
+            Assert.NotNull(location);
+            Assert.Equal(RedirectUri, location.GetLeftPart(UriPartial.Path));
+
+            var query = QueryHelpers.ParseQuery(location.Query);
+            Assert.Equal(authorization.State, query["state"].ToString());
+            Assert.False(string.IsNullOrWhiteSpace(query["code"]));
+        }
+        finally
+        {
+            var deleted = await userManager.DeleteAsync(user);
+            Assert.True(deleted.Succeeded, string.Join(", ", deleted.Errors.Select(error => error.Description)));
+        }
+    }
+
+    private HttpClient CreateAuthClient()
+    {
+        return factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri(Origin),
+            AllowAutoRedirect = false
+        });
+    }
+
+    private static async Task<(string TransactionId, string State, string CodeVerifier)> PrepareAuthorizationAsync(HttpClient client)
+    {
+        var state = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var codeVerifier = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var codeChallenge = Base64Url.EncodeToString(SHA256.HashData(Encoding.ASCII.GetBytes(codeVerifier)));
+        var authorizationUrl = QueryHelpers.AddQueryString("/connect/authorize", new Dictionary<string, string>
+        {
+            ["client_id"] = "public-safety-hub-web",
+            ["redirect_uri"] = RedirectUri,
+            ["response_type"] = "code",
+            ["scope"] = "roles offline_access public-safety-hub-api",
+            ["state"] = state,
+            ["code_challenge"] = codeChallenge,
+            ["code_challenge_method"] = "S256"
+        });
+
+        using var authorizationResponse = await client.GetAsync(authorizationUrl);
+        Assert.Equal(HttpStatusCode.OK, authorizationResponse.StatusCode);
+
+        var transaction = await authorizationResponse.Content.ReadFromJsonAsync<AuthorizationTransactionResponse>();
+        Assert.False(string.IsNullOrWhiteSpace(transaction?.TransactionId));
+
+        return (transaction.TransactionId, state, codeVerifier);
+    }
+}
