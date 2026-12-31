@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PublicSafetyHub.Test.Integration" />
+    <InternalsVisibleTo Include="PublicSafetyHub.Test.E2E" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="AspNet.Security.OAuth.GitHub" Version="10.1.0" />

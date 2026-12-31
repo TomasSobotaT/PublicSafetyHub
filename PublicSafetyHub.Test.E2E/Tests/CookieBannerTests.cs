@@ -5,6 +5,7 @@ using Xunit;
 
 namespace PublicSafetyHub.Test.E2E.Tests;
 
+[Collection(nameof(E2ECollection))]
 [Trait("Category", "E2E")]
 [Trait("Feature", "Cookies")]
 public class CookieBannerTests : E2ETestBase

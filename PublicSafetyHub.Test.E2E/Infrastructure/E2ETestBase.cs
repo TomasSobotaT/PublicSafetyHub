@@ -8,7 +8,7 @@ public abstract class E2ETestBase : PageTest
     public override BrowserNewContextOptions ContextOptions()
     {
         var options = base.ContextOptions();
-        options.BaseURL = E2EConfiguration.BaseUrl;
+        options.BaseURL = E2EConfiguration.BaseUrl.AbsoluteUri;
         return options;
     }
 }

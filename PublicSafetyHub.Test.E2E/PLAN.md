@@ -19,7 +19,7 @@ Instalaci Chromium zopakuj po změně verze Playwrightu. Spusť Docker a v prvn�
 dotnet run --project .\PublicSafetyHub.AppHost
 ```
 
-V dashboardu zkontroluj stav Hostu. Otevři `https://localhost:7102/` a ověř, že se zobrazí web bez chyby certifikátu. Při problému s lokálním certifikátem použij `dotnet dev-certs https --trust`. V druhém terminálu poběží testy. `dotnet test` sám aplikaci nespustí.
+V dashboardu ověř připravenost databáze `pshdb-e2e`. Testy si spustí vlastní Kestrel na `https://localhost:7202/`. Vývojový Host může zůstat spuštěný. Při potížích s certifikátem použij `dotnet dev-certs https --trust`.
 
 ## 2. Začni jediným scénářem bez připravených článků
 
@@ -40,7 +40,7 @@ V [CookieBannerTests.cs](Tests/CookieBannerTests.cs) spustí xUnit scénář ozn
 
 | Kdy | Co připravit |
 | --- | --- |
-| Před sadou | Spustit Host. Pro datové scénáře připravit samostatnou databázi podle kroku 5. |
+| Před sadou | Spusť běžný AppHost. Kolekce `E2ECollection` zajistí spuštění Kestrelu, migrace a seed. |
 | Před každým testem | Třída `Infrastructure/E2ETestBase.cs` dědí z `Microsoft.Playwright.Xunit.PageTest` a nastavuje `BaseURL` podle `E2EConfiguration.BaseUrl`. Playwright zajistí samostatný kontext s čistými cookies a stránku `Page`. |
 | Při první návštěvě | Test sám otevře stránku přes `Page.GotoAsync(path)`. Volání `await cookieBanner.RejectOptionalButton.ClickAsync()` patří jen do scénářů, které chtějí odmítnout volitelné cookies v čistém kontextu. |
 | Během scénáře | Test zvolí cestu a provede akce. Pro přihlášení použít skutečný formulář. Přihlášení spouštět pouze ve scénářích, které ho potřebují. |
@@ -67,10 +67,11 @@ Každá karta má stejné `article-card`. V rámci `article-list` vyber kartu ob
 
 ## 5. Připrav opakovatelná data a další scénáře
 
-Výchozí Host v Aspire používá `PublicSafetyHub`. Seed integračních testů na něj nemá vliv. **Na výchozí databázi nespouštěj žádný reset.** Pro další kroky navrhuji samostatný profil Hostu s databází `PublicSafetyHub_E2E`. Zachovej HTTPS a pro přihlašování ověř, že adresa odpovídá registrované návratové adrese webového klienta. Stejný port lze využít po zastavení původního Hostu.
+Běžný AppHost připraví samostatnou databázi `PublicSafetyHub_E2E` na portu 5434. [Postup spuštění](README.md)
 
-1. V budoucím profilu vypni importy článků a embeddingy. Připrav schéma a běžnou inicializaci Identity a OpenIddict. V logu ověř cílovou databázi bez výpisu hesel. Přípravu dat povol jen pro výslovně určenou E2E databázi.
-2. Před sadou vlož nebo aktualizuj následující záznamy podle stabilních klíčů. Opakované spuštění nesmí přidat duplicity. Pro přesné počty vycházej z čisté E2E databáze. Časy nastav na poledne UTC a prohlížeč pro datové scénáře na Europe/Prague.
+[Seed článků](Helpers/DataSeedHelper.cs) vloží do prázdné tabulky 30 krátkých článků Armády s titulky „Testovací článek 01“ až „Testovací článek 30“. Časy publikace jsou v UTC a liší se kvůli jednoznačnému řazení.
+
+Pro budoucí testy rozbalení a kombinace filtrů bude potřeba doplnit tyto články.
 
 | Titulek | Kategorie | Publikováno | Obsah |
 | --- | --- | --- | --- |
@@ -79,7 +80,7 @@ Výchozí Host v Aspire používá `PublicSafetyHub`. Seed integračních testů
 | Maják Západ | Policie | 5. 3. 2026 | Krátký text |
 | Hlídka Východ | Policie | 12. 3. 2026 | Krátký text bez hledaného výrazu |
 
-3. Pro auth připrav běžný účet s potvrzeným e-mailem. Zpřístupni údaje jen auth scénářům přes `PSH_E2E_EMAIL` a `PSH_E2E_PASSWORD`. Při chybějících údajích ohlas chybějící název proměnné. Hesla neukládej v repozitáři ani nevypisuj do logů. Pro chybný pokus použij samostatnou neexistující adresu.
+Pro budoucí testy přihlášení připrav běžný účet s potvrzeným e-mailem. Zpřístupni údaje jen auth scénářům přes `PSH_E2E_EMAIL` a `PSH_E2E_PASSWORD`. Při chybějících údajích ohlas chybějící název proměnné. Hesla neukládej v repozitáři ani nevypisuj do logů. Pro chybný pokus použij samostatnou neexistující adresu.
 
 ### Doporučené pořadí po prvním testu
 
@@ -90,7 +91,7 @@ Výchozí Host v Aspire používá `PublicSafetyHub`. Seed integračních testů
 | Prázdný výsledek a vyčištění | V Policii vyhledej `nenalezenoxyz`. Otevři filtr a vyčisti ho. | Nejdřív se zobrazí prázdný stav bez chyby načítání. Poté zůstanou tři policejní články a URL `/?category=police`. |
 | Neúspěšné přihlášení | Na `/login` odešli syntakticky platný neexistující e-mail a neprázdné heslo. | Zobrazí se příslušná chyba přihlášení, formulář je znovu použitelný a v menu zůstane možnost přihlášení. |
 | Přihlášení, obnova a odhlášení | Z menu otevři přihlášení, odešli platné údaje, po návratu otevři menu. Obnov stránku, znovu otevři menu, odhlas se a opět obnov stránku. | Před první obnovou i po ní vidíš e-mail testovacího účtu. Po odhlášení a obnově je v otevřeném menu přihlášení a žádný e-mail. |
-| Další stránka | Přidej 21 článků s unikátními titulky a společným samostatným slovem „StrankovaniXYZ“. Vyhledej toto slovo a klikni na načtení dalších. | Počet karet vzroste z 20 na 21, původní zůstanou, titulky se neopakují a tlačítko zmizí. |
+| Další stránka | Vyber kategorii Armáda a klikni na načtení dalších článků. | Počet karet vzroste z 20 na 30, původní zůstanou, titulky se neopakují a tlačítko zmizí. |
 
 ## 6. Spuštění a ladění po doplnění testů
 
@@ -102,6 +103,6 @@ dotnet test .\PublicSafetyHub.Test.E2E --filter "FullyQualifiedName~CookieBanner
 dotnet test .\PublicSafetyHub.Test.E2E
 ```
 
-Adresa Hostu musí odpovídat konstantě `E2EConfiguration.BaseUrl`. Databázi vybírá Host.
+Adresu Kestrelu a Playwrightu určuje `E2EConfiguration`. Připojení k databázi je v `appsettings.E2E.json`.
 
 Při selhání nejdřív zkontroluj adresu, dostupnost Hostu a konkrétní prvek v prohlížeči. Použij čekání Playwrightu přes `Expect(...)` na viditelný výsledek, správný text nebo počet karet. Nepoužívej pevné pauzy. Před kontrolou nepřítomnosti prvku počkej na dokončení příslušné akce, například na zobrazení prázdného stavu. Každý nový scénář spusť samostatně, potom dvakrát s celou sadou bez ruční opravy dat.
