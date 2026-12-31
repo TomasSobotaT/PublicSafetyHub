@@ -4,8 +4,10 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using PublicSafetyHub.Core.Entities;
 using PublicSafetyHub.Models.Auth.Responses;
@@ -22,10 +24,54 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
     private const string RedirectUri = Origin + "/authentication/login-callback";
 
     [Fact]
-    public async Task Register_WithValidNewUser_ReturnsSuccessAsync()
+    public async Task Register_WithSmtpDisabled_CreatesUnconfirmedUserAsync()
     {
         using var client = CreateAuthClient();
-        await PrepareAuthorizationAsync(client);
+        var authorization = await PrepareAuthorizationAsync(client);
+        var email = $"register-{Guid.NewGuid():N}@example.test";
+        const string password = "Test-Register-2026!";
+
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["transaction_id"] = authorization.TransactionId,
+            ["intent"] = "register",
+            ["email"] = email,
+            ["password"] = password,
+            ["confirm_password"] = password
+        });
+
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<UserEntity>>();
+
+        try
+        {
+            client.DefaultRequestHeaders.Add("Origin", Origin);
+            using var response = await client.PostAsync("/connect/authorize", form);
+
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            Assert.Equal(EmailConfirmationStatus.SendFailedErrorCode, problem?.Extensions["code"]?.ToString());
+
+            var user = await userManager.FindByEmailAsync(email);
+            Assert.NotNull(user);
+            Assert.False(user.EmailConfirmed);
+
+            user.EmailConfirmed = true;
+            var updatedIdentityResult = await userManager.UpdateAsync(user);
+
+            Assert.True(updatedIdentityResult.Succeeded, string.Join(", ", updatedIdentityResult.Errors.Select(error => error.Description)));
+            Assert.True(await userManager.Users.AnyAsync(item => item.Id == user.Id && item.EmailConfirmed));
+        }
+        finally
+        {
+            var user = await userManager.FindByEmailAsync(email);
+
+            if (user is not null)
+            {
+                var deleted = await userManager.DeleteAsync(user);
+                Assert.True(deleted.Succeeded, string.Join(", ", deleted.Errors.Select(error => error.Description)));
+            }
+        }
     }
 
     [Fact]
@@ -51,6 +97,7 @@ public class AuthTests(ApiWebApplicationFactory factory) : IClassFixture<ApiWebA
         try
         {
             var authorization = await PrepareAuthorizationAsync(client);
+
             using var form = new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["transaction_id"] = authorization.TransactionId,
