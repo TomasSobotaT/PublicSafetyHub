@@ -28,4 +28,19 @@ public class CookieBannerTests : E2ETestBase
         await Expect(Page.GetByRole(AriaRole.Main)).ToBeVisibleAsync();
         await Expect(cookieBanner.Banner).ToBeHiddenAsync();
     }
+
+    [Fact]
+    public async Task OpenSettingsFromFooter_WhenCookiesAreRejected_ShouldDisplayCookiePreferencesAsync()
+    {
+        var cookieBanner = new CookieBanner(Page);
+
+        await Page.GotoAsync("/");
+        await cookieBanner.RejectOptionalButton.ClickAsync();
+        await Expect(cookieBanner.Banner).ToBeHiddenAsync();
+
+        await cookieBanner.FooterSettingsButton.ClickAsync();
+
+        await Expect(cookieBanner.Banner).ToBeVisibleAsync();
+        await Expect(cookieBanner.SavePreferencesButton).ToBeVisibleAsync();
+    }
 }
