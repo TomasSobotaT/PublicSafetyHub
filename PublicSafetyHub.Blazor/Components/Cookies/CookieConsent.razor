@@ -93,6 +93,7 @@
             <button type="button"
                     class="cookie-action-button"
                     disabled="@isSaving"
+                    data-testid="@(CookieConsentService.IsSettingsExpanded ? "cookie-save-preferences" : "cookie-accept-all")"
                     @onclick="AcceptOrSaveAsync">
                 @Localizer[CookieConsentService.IsSettingsExpanded ? "Save_Preferences" : "Accept_All"]
             </button>

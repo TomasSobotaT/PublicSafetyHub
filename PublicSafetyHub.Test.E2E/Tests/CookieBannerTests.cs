@@ -5,17 +5,22 @@ using Xunit;
 
 namespace PublicSafetyHub.Test.E2E.Tests;
 
+[Trait("Category", "E2E")]
+[Trait("Feature", "Cookies")]
 public class CookieBannerTests : E2ETestBase
 {
-    [Fact]
-    public async Task RejectOptionalCookies_ShouldKeepBannerHiddenAfterReloadAsync()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SetCookieConsent_WhenPageIsReloaded_ShouldKeepBannerHiddenAsync(bool acceptAll)
     {
         var cookieBanner = new CookieBanner(Page);
 
         await Page.GotoAsync("/");
         await Expect(cookieBanner.Banner).ToBeVisibleAsync();
 
-        await cookieBanner.RejectCookiesAsync();
+        var button = acceptAll ? cookieBanner.AcceptAllButton : cookieBanner.RejectOptionalButton;
+        await button.ClickAsync();
         await Expect(cookieBanner.Banner).ToBeHiddenAsync();
 
         await Page.ReloadAsync();

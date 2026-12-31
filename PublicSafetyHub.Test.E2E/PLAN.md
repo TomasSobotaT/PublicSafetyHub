@@ -23,7 +23,7 @@ V dashboardu zkontroluj stav Hostu. Otevři `https://localhost:7102/` a ověř, 
 
 ## 2. Začni jediným scénářem bez připravených článků
 
-V [CookieBannerTests.cs](Tests/CookieBannerTests.cs) otevři scénář označený `[Fact]`. Test otevře úvodní stránku v čistém kontextu, ověří viditelnou lištu, odmítne volitelné cookies a zkontroluje zavření. Po obnovení počká na hlavní obsah Blazoru a ověří, že se lišta znovu neukáže. Spuštění popisuje krok 6.
+V [CookieBannerTests.cs](Tests/CookieBannerTests.cs) spustí xUnit scénář označený `[Theory]` dvakrát. S `[InlineData(false)]` odmítne volitelné cookies a s `[InlineData(true)]` přijme všechny. Každý běh otevře úvodní stránku v čistém kontextu, ověří viditelnou lištu a po kliknutí zkontroluje její zavření. Po obnovení počká na hlavní obsah Blazoru a ověří, že se lišta znovu neukáže. Spuštění popisuje krok 6.
 
 ### Další scénář
 
@@ -42,7 +42,7 @@ V [CookieBannerTests.cs](Tests/CookieBannerTests.cs) otevři scénář označen�
 | --- | --- |
 | Před sadou | Spustit Host. Pro datové scénáře připravit samostatnou databázi podle kroku 5. |
 | Před každým testem | Třída `Infrastructure/E2ETestBase.cs` dědí z `Microsoft.Playwright.Xunit.PageTest` a nastavuje `BaseURL` podle `E2EConfiguration.BaseUrl`. Playwright zajistí samostatný kontext s čistými cookies a stránku `Page`. |
-| Při první návštěvě | Test sám otevře stránku přes `Page.GotoAsync(path)`. Volání `CookieBanner.RejectOptionalAsync()` patří jen do scénářů, které chtějí odmítnout volitelné cookies v čistém kontextu. |
+| Při první návštěvě | Test sám otevře stránku přes `Page.GotoAsync(path)`. Volání `await cookieBanner.RejectOptionalButton.ClickAsync()` patří jen do scénářů, které chtějí odmítnout volitelné cookies v čistém kontextu. |
 | Během scénáře | Test zvolí cestu a provede akce. Pro přihlášení použít skutečný formulář. Přihlášení spouštět pouze ve scénářích, které ho potřebují. |
 | Po testu | Úklid stránky a kontextu nechat na `PageTest`. Data na serveru přežijí zavření prohlížeče. Úspěšnou relaci ukončit přes menu a pro další běh zajistit známý stav účtu. |
 
@@ -54,7 +54,7 @@ Atribut dávej na skutečný ovládací prvek. Například `data-testid="filter-
 
 | Komponenta | Navržené hodnoty |
 | --- | --- |
-| CookieConsent | `cookie-banner`, `cookie-reject-optional` |
+| CookieConsent | `cookie-banner`, `cookie-reject-optional`, `cookie-accept-all`, `cookie-save-preferences` |
 | ArticleSearch — filtr | `filter-open`, `filter-dialog`, `filter-from`, `filter-to`, `filter-apply` |
 | ArticleSearch — hledání | `search-input`, `filter-clear` |
 | Navigace a Home | `category-police`, `filter-summary`, `result-count` |

@@ -6,8 +6,7 @@ public sealed class CookieBanner(IPage page)
 {
     public ILocator Banner => page.GetByTestId("cookie-banner");
 
-    public Task RejectCookiesAsync()
-    {
-        return Banner.GetByTestId("cookie-reject-optional").ClickAsync();
-    }
+    public ILocator RejectOptionalButton => Banner.GetByTestId("cookie-reject-optional");
+
+    public ILocator AcceptAllButton => Banner.GetByTestId("cookie-accept-all");
 }

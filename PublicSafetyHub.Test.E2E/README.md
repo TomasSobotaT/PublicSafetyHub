@@ -2,7 +2,7 @@
 
 [Plán krok za krokem, inicializace, data-testid a první scénáře](PLAN.md)
 
-Projekt používá xUnit a Microsoft Playwright pro scénáře, které projdou uživatelským rozhraním Blazoru až k běžícímu API. První [test cookie lišty](Tests/CookieBannerTests.cs) ověřuje, že po odmítnutí volitelných cookies zůstane lišta skrytá i po obnovení stránky.
+Projekt používá xUnit a Microsoft Playwright pro scénáře, které projdou uživatelským rozhraním Blazoru až k běžícímu API. První [test cookie lišty](Tests/CookieBannerTests.cs) ověřuje, že po odmítnutí volitelných cookies i po přijetí všech cookies zůstane lišta skrytá i po obnovení stránky.
 
 ## Cílová aplikace
 
