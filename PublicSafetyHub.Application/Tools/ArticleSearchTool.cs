@@ -21,6 +21,7 @@ public class ArticleSearchTool(IArticleService articleService, IStringLocalizer<
 
     public async Task<ArticleSearchResponse> SearchArticlesAsync(
         [Description("Search query for stored news articles, at most 2048 characters.")] string searchText,
+        CancellationToken cancellationToken,
         [Description("FullText matches words; Semantic matches meaning; Hybrid combines both. Semantic and Hybrid require embeddings.")] SearchMode searchMode = SearchMode.FullText,
         [Description("Optional article source: Police, Firefighters, or Army. Omit to search all types.")] ArticleType? articleType = null)
     {
@@ -44,7 +45,7 @@ public class ArticleSearchTool(IArticleService articleService, IStringLocalizer<
             },
         };
 
-        var result = await articleService.GetArticlesAsync(request);
+        var result = await articleService.GetArticlesAsync(request, cancellationToken);
 
         if (!result.IsSuccess)
         {
@@ -77,7 +78,7 @@ public class ArticleSearchTool(IArticleService articleService, IStringLocalizer<
             {
                 Name = "SearchArticles",
                 Description = "Search stored public safety news articles using full-text, semantic, or hybrid search, optionally filtered by source type. Returns up to five articles with source URLs and bounded text excerpts, not exact database statistics.",
-                Handler = (Func<string, SearchMode, ArticleType?, Task<ArticleSearchResponse>>)SearchArticlesAsync,
+                Handler = (Func<string, CancellationToken, SearchMode, ArticleType?, Task<ArticleSearchResponse>>)SearchArticlesAsync,
             },
         ];
     }

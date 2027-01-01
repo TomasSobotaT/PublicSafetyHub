@@ -4,5 +4,5 @@ namespace PublicSafetyHub.Application.Services.Interfaces;
 
 public interface ISearchEmbeddingService
 {
-    Task<ApplicationResult<float[]>> GetSearchEmbeddingAsync(string searchText);
+    Task<ApplicationResult<float[]>> GetSearchEmbeddingAsync(string searchText, CancellationToken cancellationToken);
 }

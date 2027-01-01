@@ -24,9 +24,9 @@ public class ChatController(IChatService chatService) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> AskAsync([FromBody] ChatRequest chatRequest)
+    public async Task<IActionResult> AskAsync([FromBody] ChatRequest chatRequest, CancellationToken cancellationToken)
     {
-        var result = await chatService.AskAsync(chatRequest);
+        var result = await chatService.AskAsync(chatRequest, cancellationToken);
         return result.ToActionResult();
     }
 }

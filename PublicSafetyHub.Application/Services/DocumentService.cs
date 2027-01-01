@@ -24,7 +24,7 @@ public class DocumentService(
     IStringLocalizer<ApiMessages> localizer)
     : IDocumentService
 {
-    public async Task<ApplicationResult<Guid>> SaveDocumentAsync(Document document)
+    public async Task<ApplicationResult<Guid>> SaveDocumentAsync(Document document, CancellationToken cancellationToken)
     {
         if (document is null)
         {
@@ -50,7 +50,7 @@ public class DocumentService(
             return ResultHelper.Validation(localizer["Documents_EmbeddingTooLong", EmbeddingConstants.MaxInputTokens]);
         }
 
-        var embedding = await embeddingService.GenerateAsync(embeddingInput);
+        var embedding = await embeddingService.GenerateAsync(embeddingInput, cancellationToken);
 
         var searchDocument = mapper.Map<SearchDocument>(document);
         searchDocument.Embedding = embedding;
@@ -60,12 +60,12 @@ public class DocumentService(
             searchDocument.Id = Guid.NewGuid();
         }
 
-        await documentRepository.IndexAsync(searchDocument);
+        await documentRepository.IndexAsync(searchDocument, cancellationToken);
 
         return searchDocument.Id;
     }
 
-    public async Task<ApplicationResult<IReadOnlyList<Document>>> SearchDocumentsAsync(string searchText, int limit = 5, SearchMode searchMode = SearchMode.FullText)
+    public async Task<ApplicationResult<IReadOnlyList<Document>>> SearchDocumentsAsync(string searchText, CancellationToken cancellationToken, int limit = 5, SearchMode searchMode = SearchMode.FullText)
     {
         if (string.IsNullOrWhiteSpace(searchText) || searchText.Length > 2048)
         {
@@ -92,7 +92,7 @@ public class DocumentService(
                 return ResultHelper.Validation(localizer["Documents_SearchTooLong", EmbeddingConstants.MaxInputTokens]);
             }
 
-            var embedding = await searchEmbeddingService.GetSearchEmbeddingAsync(normalizedSearchText);
+            var embedding = await searchEmbeddingService.GetSearchEmbeddingAsync(normalizedSearchText, cancellationToken);
 
             if (!embedding.IsSuccess)
             {
@@ -107,7 +107,7 @@ public class DocumentService(
             }
         }
 
-        var documents = await documentRepository.SearchAsync(normalizedSearchText, limit, searchMode, queryEmbedding);
+        var documents = await documentRepository.SearchAsync(normalizedSearchText, limit, searchMode, cancellationToken, queryEmbedding);
 
         return mapper.Map<List<Document>>(documents);
     }

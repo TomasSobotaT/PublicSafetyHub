@@ -78,7 +78,7 @@ public class EmbeddingServiceTests
             .Setup(x => x.GenerateAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<EmbeddingGenerationOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GeneratedEmbeddings<Embedding<float>>([new Embedding<float>(invalidLengthVector)]));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => embeddingService.GenerateAsync("Sample query"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => embeddingService.GenerateAsync("Sample query", CancellationToken.None));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public class EmbeddingServiceTests
             .Setup(x => x.GenerateAsync(It.IsAny<IEnumerable<string>>(), It.IsAny<EmbeddingGenerationOptions>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GeneratedEmbeddings<Embedding<float>>([new Embedding<float>(nanVector)]));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => embeddingService.GenerateAsync("Sample query"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => embeddingService.GenerateAsync("Sample query", CancellationToken.None));
     }
 
     private static float[] CreateValidVector(float fillValue)
