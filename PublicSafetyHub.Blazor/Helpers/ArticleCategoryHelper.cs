@@ -14,8 +14,7 @@ public sealed record ArticleCategoryHelper(string LabelKey, ArticleRoute Route, 
 
     public static ArticleCategoryHelper GetCategoryFromSlug(string slug)
     {
-        var route = ArticleRoute.Options.FirstOrDefault(x => string.Equals(x.Slug, slug, StringComparison.OrdinalIgnoreCase))
-            ?? ArticleRoute.All;
+        var route = ArticleRoute.Options.FirstOrDefault(x => string.Equals(x.Slug, slug, StringComparison.OrdinalIgnoreCase)) ?? ArticleRoute.All;
         return Options.First(category => category.Route == route);
     }
 

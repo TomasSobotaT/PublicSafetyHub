@@ -35,6 +35,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
     private readonly SemaphoreSlim sessionLock = new(1, 1);
     private string accessToken;
     private DateTimeOffset accessTokenExpiresAt;
+    private bool? hasActiveSession;
     public event Action AccessTokenChanged;
 
     public async Task<WebLoginResult> SubmitWebLoginAsync(string email, string password)
@@ -275,6 +276,11 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
         try
         {
+            if (hasActiveSession == false)
+            {
+                return null;
+            }
+
             return GetCachedAccessToken() ?? await RefreshAccessTokenAsync();
         }
         finally
@@ -297,6 +303,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
             accessToken = null;
             accessTokenExpiresAt = default;
+            hasActiveSession = false;
         }
         finally
         {
@@ -409,6 +416,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
         if (response.StatusCode == HttpStatusCode.NoContent)
         {
+            hasActiveSession = false;
             return null;
         }
 
@@ -418,6 +426,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
             if (error?.Error == "invalid_grant")
             {
+                hasActiveSession = false;
                 return null;
             }
         }
@@ -437,6 +446,7 @@ public sealed class AuthService(HttpClient httpClient, IJSRuntime jsRuntime, ILa
 
         accessTokenExpiresAt = requestStartedAt.AddSeconds(token.ExpiresIn);
         accessToken = accessTokenExpiresAt > DateTimeOffset.UtcNow ? token.AccessToken : null;
+        hasActiveSession = accessToken is not null;
 
         return accessToken;
     }

@@ -9,6 +9,7 @@ public abstract class E2ETestBase : PageTest
     {
         var options = base.ContextOptions();
         options.BaseURL = E2EConfiguration.BaseUrl.AbsoluteUri;
+        options.IgnoreHTTPSErrors = true;
         return options;
     }
 }

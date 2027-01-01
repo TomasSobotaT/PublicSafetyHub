@@ -8,8 +8,7 @@
             var url = ArticleListUrlHelper.BuildUrl(categoryOption, SearchQuery, SearchModeQuery, PublishedFrom, PublishedTo);
 
             <li>
-                <a class="category-link" href="@url"
-                   aria-current="@(SelectedCategory == categoryOption ? "page" : null)">@Localizer[categoryOption.LabelKey]</a>
+                <a class="category-link" data-testid="@($"category-link-{categoryOption.Slug}")" href="@url" aria-current="@(SelectedCategory == categoryOption ? "page" : null)">@Localizer[categoryOption.LabelKey]</a>
             </li>
         }
     </ul>

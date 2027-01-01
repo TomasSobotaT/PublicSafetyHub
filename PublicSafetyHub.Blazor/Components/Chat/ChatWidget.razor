@@ -14,6 +14,7 @@
 <div class="chat-widget">
     <button type="button"
             class="chat-trigger"
+            data-testid="chat-trigger"
             @ref="triggerButton"
             aria-controls="@dialogId"
             aria-expanded="@(isOpen ? "true" : "false")"

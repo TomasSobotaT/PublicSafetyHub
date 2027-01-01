@@ -32,6 +32,7 @@ public static class AiServiceCollectionExtension
 
             services.TryAddSingleton<Lazy<IEmbeddingGenerator<string, Embedding<float>>>>(provider => new Lazy<IEmbeddingGenerator<string, Embedding<float>>>(provider.GetRequiredService<IEmbeddingGenerator<string, Embedding<float>>>));
             services.TryAddSingleton<Lazy<Tokenizer>>(provider => new Lazy<Tokenizer>(provider.GetRequiredService<Tokenizer>));
+            services.TryAddSingleton<Lazy<OpenAIClient>>(provider => new Lazy<OpenAIClient>(provider.GetRequiredService<OpenAIClient>));
             services.TryAddScoped<IEmbeddingService, EmbeddingService>();
             services.TryAddScoped<IImageGenerationService, ImageGenerationService>();
 

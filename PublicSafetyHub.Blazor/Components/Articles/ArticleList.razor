@@ -2,7 +2,7 @@
 @using PublicSafetyHub.Blazor.Components.Common
 @using PublicSafetyHub.Models.Articles
 
-<section class="articles-section" aria-labelledby="article-list-heading">
+<section class="articles-section" aria-labelledby="article-list-heading" data-testid="article-list">
     <h1 id="article-list-heading" class="articles-heading">@Heading</h1>
     @Summary
 
@@ -28,7 +28,7 @@
                 <p role="alert">@(Articles.Count == 0 ? Localizer["List_LoadFailed"].Value : Localizer["List_LoadMoreFailed"].Value)</p>
             }
 
-            <button type="button" class="btn btn-outline-primary px-4 py-2"
+            <button type="button" class="btn btn-outline-primary px-4 py-2" data-testid="load-more-articles-button"
                     @onclick="LoadMore" disabled="@IsLoading">
                 @(LoadFailed ? Localizer["List_Retry"].Value : Localizer["List_LoadMore"].Value)
             </button>

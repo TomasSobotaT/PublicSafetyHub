@@ -26,6 +26,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
 
       - name: Restore
         run: dotnet restore PublicSafetyHub.slnx
@@ -63,6 +65,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
 
       - name: Restore
         run: dotnet restore PublicSafetyHub.Test.Integration/PublicSafetyHub.Test.Integration.csproj
@@ -100,6 +104,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
 
       - name: Install EF Core tools
         run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.16
@@ -149,12 +155,70 @@ jobs:
             --startup-project PublicSafetyHub.Host \
             --output "$RUNNER_TEMP/migration.sql"
 
+  e2e-tests:
+    name: E2E tests
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_DB: PublicSafetyHub_E2E
+          POSTGRES_USER: publicsafetyhub
+          POSTGRES_PASSWORD: publicsafetyhub_dev
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd="pg_isready -U publicsafetyhub -d PublicSafetyHub_E2E"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
+
+      - name: Restore
+        run: dotnet restore PublicSafetyHub.Test.E2E/PublicSafetyHub.Test.E2E.csproj
+
+      - name: Build
+        run: dotnet build PublicSafetyHub.Test.E2E/PublicSafetyHub.Test.E2E.csproj --configuration Release --no-restore
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('PublicSafetyHub.Test.E2E/PublicSafetyHub.Test.E2E.csproj') }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pwsh PublicSafetyHub.Test.E2E/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pwsh PublicSafetyHub.Test.E2E/bin/Release/net10.0/playwright.ps1 install-deps chromium
+
+      - name: Generate HTTPS dev certificate
+        run: dotnet dev-certs https
+
+      - name: E2E tests
+        run: dotnet test PublicSafetyHub.Test.E2E/PublicSafetyHub.Test.E2E.csproj --configuration Release --no-build
+
   migrate-production-database:
     name: Apply production database migrations
     needs:
       - build-and-test
       - integration-tests
       - test-migrations
+      - e2e-tests
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
@@ -167,6 +231,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
 
       - name: Install EF Core tools
         run: dotnet tool install dotnet-ef --tool-path "$RUNNER_TEMP/ef-tools" --version 10.0.16
@@ -206,6 +272,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
+          cache: true
+          cache-dependency-path: "**/*.csproj"
 
       - name: Publish API
         run: dotnet publish PublicSafetyHub.Host/PublicSafetyHub.Host.csproj --configuration Release --output ./publish --self-contained false

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using PublicSafetyHub.AI.AIModels.ArticleSearch;
 using PublicSafetyHub.AI.Agents.Interfaces;
@@ -69,6 +70,10 @@ public sealed class ChatServiceTests : IDisposable
         aiLimitServiceMock.Setup(x => x.TryConsumeAiLimit(AiFeature.Chat))
             .Returns(new AiLimitResult(AiLimitDecision.Allowed));
 
+        var openAiOptionsMock = new Mock<IOpenAiOptions>();
+        openAiOptionsMock.SetupGet(x => x.ApiKey).Returns("test-key");
+        openAiOptionsMock.SetupGet(x => x.ChatModel).Returns("test-model");
+
         chatService = new ChatService(
             searchAgentMock.Object,
             internalAgentMock.Object,
@@ -84,6 +89,8 @@ public sealed class ChatServiceTests : IDisposable
             unitOfWorkMock.Object,
             aiLimitServiceMock.Object,
             conversationRunLimiter,
+            openAiOptionsMock.Object,
+            NullLogger<ChatService>.Instance,
             TestLocalizer.Create<ApiMessages>());
     }
 

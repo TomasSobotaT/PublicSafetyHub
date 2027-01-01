@@ -5,12 +5,12 @@ using PublicSafetyHub.Core.Configurations;
 
 namespace PublicSafetyHub.AI.Services;
 
-public class ImageGenerationService(OpenAIClient openAiClient, IOpenAiOptions openAiOptions) : IImageGenerationService
+public class ImageGenerationService(Lazy<OpenAIClient> openAiClient, IOpenAiOptions openAiOptions) : IImageGenerationService
 {
     public async Task<byte[]> GenerateImageAsync(string prompt)
     {
-        var imageClient = openAiClient.GetImageClient(openAiOptions.ImageModel);
-        // The installed OpenAI SDK marks W1536xH1024 as experimental.
+        var imageClient = openAiClient.Value.GetImageClient(openAiOptions.ImageModel);
+
 #pragma warning disable OPENAI001
         var options = new ImageGenerationOptions
         {
