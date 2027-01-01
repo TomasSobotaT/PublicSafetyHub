@@ -16,14 +16,14 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
     private const int ReciprocalRankConstant = 60;
     private const string EmbeddingFieldName = "embedding";
 
-    public async Task IndexAsync(SearchDocument document)
+    public async Task IndexAsync(SearchDocument document, CancellationToken cancellationToken)
     {
         ValidateEmbedding(document.Embedding);
-        await EnsureIndexAsync();
+        await EnsureIndexAsync(cancellationToken);
 
         var response = await openSearchClient.IndexAsync(document, request => request
             .Index(openSearchOptions.DocumentsIndex)
-            .Id(document.Id));
+            .Id(document.Id), cancellationToken);
 
         if (!response.IsValid)
         {
@@ -31,22 +31,22 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
         }
     }
 
-    public async Task<IReadOnlyList<SearchDocument>> SearchAsync(string searchText, int limit, SearchMode searchMode, float[] queryEmbedding = null)
+    public async Task<IReadOnlyList<SearchDocument>> SearchAsync(string searchText, int limit, SearchMode searchMode, CancellationToken cancellationToken, float[] queryEmbedding = null)
     {
         if (searchMode == SearchMode.FullText)
         {
-            return await SearchFullTextAsync(searchText, limit);
+            return await SearchFullTextAsync(searchText, limit, cancellationToken);
         }
 
         ValidateEmbedding(queryEmbedding);
 
         if (searchMode == SearchMode.Semantic)
         {
-            return await SearchSemanticAsync(queryEmbedding, limit);
+            return await SearchSemanticAsync(queryEmbedding, limit, cancellationToken);
         }
 
-        var fullTextDocuments = await SearchFullTextAsync(searchText, SearchCandidateLimit);
-        var semanticDocuments = await SearchSemanticAsync(queryEmbedding, SearchCandidateLimit);
+        var fullTextDocuments = await SearchFullTextAsync(searchText, SearchCandidateLimit, cancellationToken);
+        var semanticDocuments = await SearchSemanticAsync(queryEmbedding, SearchCandidateLimit, cancellationToken);
 
         return [.. fullTextDocuments
             .Select((document, index) => new { Document = document, Score = 1.0 / (ReciprocalRankConstant + index + 1) })
@@ -58,7 +58,7 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
             .Select(group => group.First().Document)];
     }
 
-    private Task<IReadOnlyList<SearchDocument>> SearchFullTextAsync(string searchText, int limit)
+    private Task<IReadOnlyList<SearchDocument>> SearchFullTextAsync(string searchText, int limit, CancellationToken cancellationToken)
     {
         var query = new QueryContainerDescriptor<SearchDocument>().MultiMatch(match => match
             .Query(searchText)
@@ -66,10 +66,10 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
                 .Field(document => document.Title, TitleSearchBoost)
                 .Field(document => document.Body)));
 
-        return ExecuteSearchAsync(query, limit);
+        return ExecuteSearchAsync(query, limit, cancellationToken);
     }
 
-    private Task<IReadOnlyList<SearchDocument>> SearchSemanticAsync(float[] queryEmbedding, int limit)
+    private Task<IReadOnlyList<SearchDocument>> SearchSemanticAsync(float[] queryEmbedding, int limit, CancellationToken cancellationToken)
     {
         var query = new QueryContainerDescriptor<SearchDocument>().ScriptScore(score => score
             .Query(filter => filter.Exists(exists => exists.Field(document => document.Embedding)))
@@ -81,10 +81,10 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
                     .Add("query_value", queryEmbedding)
                     .Add("space_type", "cosinesimil"))));
 
-        return ExecuteSearchAsync(query, limit);
+        return ExecuteSearchAsync(query, limit, cancellationToken);
     }
 
-    private async Task<IReadOnlyList<SearchDocument>> ExecuteSearchAsync(QueryContainer query, int limit)
+    private async Task<IReadOnlyList<SearchDocument>> ExecuteSearchAsync(QueryContainer query, int limit, CancellationToken cancellationToken)
     {
         var response = await openSearchClient.SearchAsync<SearchDocument>(request => request
             .Index(openSearchOptions.DocumentsIndex)
@@ -92,7 +92,7 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
             .Source(source => source.Excludes(fields => fields.Field(document => document.Embedding)))
             .Size(limit)
             .Sort(sort => sort.Descending(SortSpecialField.Score).Ascending(document => document.Id))
-            .Query(_ => query));
+            .Query(_ => query), cancellationToken);
 
         if (response.ApiCall?.HttpStatusCode == 404 && response.ServerError?.Error?.Type == IndexNotFoundErrorType)
         {
@@ -107,9 +107,9 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
         return [.. response.Documents];
     }
 
-    private async Task EnsureIndexAsync()
+    private async Task EnsureIndexAsync(CancellationToken cancellationToken)
     {
-        var existsResponse = await openSearchClient.Indices.ExistsAsync(openSearchOptions.DocumentsIndex);
+        var existsResponse = await openSearchClient.Indices.ExistsAsync(openSearchOptions.DocumentsIndex, ct: cancellationToken);
 
         if (!existsResponse.IsValid && existsResponse.ApiCall?.HttpStatusCode != 404)
         {
@@ -122,14 +122,14 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
 
         if (existsResponse.Exists)
         {
-            await EnsureDocumentIndexEmbeddingAsync();
+            await EnsureDocumentIndexEmbeddingAsync(cancellationToken);
             return;
         }
 
-        await CreateIndexAndEnsureDocumentIndexEmbeddingAsync();
+        await CreateIndexAndEnsureDocumentIndexEmbeddingAsync(cancellationToken);
     }
 
-    private async Task CreateIndexAndEnsureDocumentIndexEmbeddingAsync()
+    private async Task CreateIndexAndEnsureDocumentIndexEmbeddingAsync(CancellationToken cancellationToken)
     {
         var response = await openSearchClient.Indices.CreateAsync(openSearchOptions.DocumentsIndex, request => request
             .Map<SearchDocument>(mapping => mapping
@@ -139,7 +139,7 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
                     .Text(field => field.Name(document => document.Title).Analyzer("czech"))
                     .Text(field => field.Name(document => document.Body).Analyzer("czech"))
                     .Keyword(field => field.Name(document => document.Url).Index(false))
-                    .KnnVector(field => field.Name(EmbeddingFieldName).Dimension(EmbeddingConstants.Dimensions)))));
+                    .KnnVector(field => field.Name(EmbeddingFieldName).Dimension(EmbeddingConstants.Dimensions)))), cancellationToken);
 
         if (!response.IsValid && response.ServerError?.Error?.Type != ResourceAlreadyExistsErrorType)
         {
@@ -153,13 +153,13 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
 
         if (!response.IsValid)
         {
-            await EnsureDocumentIndexEmbeddingAsync();
+            await EnsureDocumentIndexEmbeddingAsync(cancellationToken);
         }
     }
 
-    private async Task EnsureDocumentIndexEmbeddingAsync()
+    private async Task EnsureDocumentIndexEmbeddingAsync(CancellationToken cancellationToken)
     {
-        var mappingResponse = await openSearchClient.Indices.GetMappingAsync<SearchDocument>(mapping => mapping.Index(openSearchOptions.DocumentsIndex));
+        var mappingResponse = await openSearchClient.Indices.GetMappingAsync<SearchDocument>(mapping => mapping.Index(openSearchOptions.DocumentsIndex), cancellationToken);
 
         if (!mappingResponse.IsValid)
         {
@@ -181,7 +181,7 @@ public class DocumentSearchRepository(IOpenSearchClient openSearchClient, IOpenS
         var response = await openSearchClient.Indices.PutMappingAsync<SearchDocument>(mapping => mapping
             .Index(openSearchOptions.DocumentsIndex)
             .Properties(properties => properties
-                .KnnVector(field => field.Name(EmbeddingFieldName).Dimension(EmbeddingConstants.Dimensions))));
+                .KnnVector(field => field.Name(EmbeddingFieldName).Dimension(EmbeddingConstants.Dimensions))), cancellationToken);
 
         if (!response.IsValid || !response.Acknowledged)
         {

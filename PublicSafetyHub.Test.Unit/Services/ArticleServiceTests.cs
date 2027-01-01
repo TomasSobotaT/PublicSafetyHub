@@ -103,7 +103,7 @@ public class ArticleServiceTests
         ]);
 
         paginationValidatorMock.Setup(v => v.ValidateAsync(filteredRequest, default)).ReturnsAsync(validationResult);
-        var result = await articleService.GetArticlesAsync(filteredRequest);
+        var result = await articleService.GetArticlesAsync(filteredRequest, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
         Assert.Equal(ErrorType.Validation, result.Error.Type);

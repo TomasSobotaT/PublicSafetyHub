@@ -5,5 +5,5 @@ namespace PublicSafetyHub.AI.Tools.Interfaces;
 
 public interface IArticleSearchTool : IAgentTool
 {
-    Task<ArticleSearchResponse> SearchArticlesAsync(string searchText, SearchMode searchMode = SearchMode.FullText, ArticleType? articleType = null);
+    Task<ArticleSearchResponse> SearchArticlesAsync(string searchText, CancellationToken cancellationToken, SearchMode searchMode = SearchMode.FullText, ArticleType? articleType = null);
 }

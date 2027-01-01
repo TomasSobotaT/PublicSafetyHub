@@ -8,5 +8,5 @@ public interface IArticleService
 {
     Task<ApplicationResult<Article>> GetArticleByIdAsync(int id);
 
-    Task<ApplicationResult<PagedResult<Article>>> GetArticlesAsync(FilteredRequest<ArticleFilter> filteredRequest);
+    Task<ApplicationResult<PagedResult<Article>>> GetArticlesAsync(FilteredRequest<ArticleFilter> filteredRequest, CancellationToken cancellationToken);
 }

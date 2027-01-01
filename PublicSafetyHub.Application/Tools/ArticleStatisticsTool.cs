@@ -17,6 +17,7 @@ public class ArticleStatisticsTool(IArticleService articleService, IStringLocali
     private const int MaxSearchTextLength = 2048;
 
     public async Task<ArticleCountResponse> CountArticlesAsync(
+        CancellationToken cancellationToken,
         [Description("Optional article source: Police, Firefighters (HZS), or Army. Infer the source from the user's intent; Firefighters is suitable for general firefighter-article counts. Omit to count all sources.")] ArticleType? articleType = null,
         [Description("Optional full-text query over article titles and content, at most 2048 characters. Use when the user asks how many articles contain specified words. Uses PostgreSQL simple full-text configuration, without Czech stemming or semantic matching. Omit to count without a text filter.")] string searchText = null)
     {
@@ -42,7 +43,7 @@ public class ArticleStatisticsTool(IArticleService articleService, IStringLocali
             },
         };
 
-        var result = await articleService.GetArticlesAsync(request);
+        var result = await articleService.GetArticlesAsync(request, cancellationToken);
 
         if (!result.IsSuccess)
         {
@@ -65,7 +66,7 @@ public class ArticleStatisticsTool(IArticleService articleService, IStringLocali
             {
                 Name = "CountArticles",
                 Description = "Return the exact count of non-deleted database articles, optionally filtered by source and a full-text query in title or content. Filters combine with AND; each article counts once. Read-only; never estimates from search results. Counts articles, not word occurrences. Requires the PowerUser or Admin role.",
-                Handler = (Func<ArticleType?, string, Task<ArticleCountResponse>>)CountArticlesAsync,
+                Handler = (Func<CancellationToken, ArticleType?, string, Task<ArticleCountResponse>>)CountArticlesAsync,
             },
         ];
     }

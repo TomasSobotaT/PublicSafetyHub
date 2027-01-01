@@ -25,5 +25,5 @@ public interface IPublicSafetyHubDbContext
 
     int SaveChanges();
 
-    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

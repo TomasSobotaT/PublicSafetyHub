@@ -5,7 +5,7 @@ namespace PublicSafetyHub.Integration.Repositories.Interfaces;
 
 public interface IDocumentSearchRepository
 {
-    Task IndexAsync(SearchDocument document);
+    Task IndexAsync(SearchDocument document, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<SearchDocument>> SearchAsync(string searchText, int limit, SearchMode searchMode, float[] queryEmbedding = null);
+    Task<IReadOnlyList<SearchDocument>> SearchAsync(string searchText, int limit, SearchMode searchMode, CancellationToken cancellationToken, float[] queryEmbedding = null);
 }

@@ -20,6 +20,7 @@ public class AuthorizationFlowResult
     public string ErrorDescription { get; }
 
     public string TransactionId { get; }
+
     public bool IsRegistrationCreated { get; }
 
     public static AuthorizationFlowResult Interaction(string transactionId) => new(null, null, null, transactionId);

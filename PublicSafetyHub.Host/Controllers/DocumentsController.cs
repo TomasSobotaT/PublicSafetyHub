@@ -17,9 +17,9 @@ public class DocumentsController(IDocumentService documentService) : ControllerB
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> SaveDocumentAsync([FromBody] Document document)
+    public async Task<IActionResult> SaveDocumentAsync([FromBody] Document document, CancellationToken cancellationToken)
     {
-        var result = await documentService.SaveDocumentAsync(document);
+        var result = await documentService.SaveDocumentAsync(document, cancellationToken);
         return result.ToActionResult();
     }
 }

@@ -19,7 +19,7 @@ public class ArticleRepository(PublicSafetyHubDbContext dbContext) : ExtendedBas
     private const int ReciprocalRankConstant = 60;
     private const int SearchCandidateLimit = 100;
 
-    public async Task<PagedResult<TResult>> SearchArticlesAsync<TResult>(ArticleSpecification specification, PaginationRequest paginationRequest, Expression<Func<ArticleEntity, TResult>> projection, Func<TResult, int> idSelector)
+    public async Task<PagedResult<TResult>> SearchArticlesAsync<TResult>(ArticleSpecification specification, PaginationRequest paginationRequest, Expression<Func<ArticleEntity, TResult>> projection, Func<TResult, int> idSelector, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(specification);
         ArgumentNullException.ThrowIfNull(paginationRequest);
@@ -52,12 +52,12 @@ public class ArticleRepository(PublicSafetyHubDbContext dbContext) : ExtendedBas
 
             if (specification.SearchMode == SearchMode.FullText)
             {
-                var totalCount = await matches.CountAsync();
+                var totalCount = await matches.CountAsync(cancellationToken);
                 var offset = checked((specification.PageNumber.Value - 1) * specification.PageSize.Value);
                 var pageQuery = ArticleSpecification.IsAllowedSort(paginationRequest.SortBy)
                     ? SpecificationEvaluator.GetQuery(matches, specification)
                     : rankedMatches.Skip(offset).Take(specification.PageSize.Value);
-                var items = await pageQuery.Select(projection).ToListAsync();
+                var items = await pageQuery.Select(projection).ToListAsync(cancellationToken);
 
                 return new PagedResult<TResult>
                 {
@@ -71,7 +71,7 @@ public class ArticleRepository(PublicSafetyHubDbContext dbContext) : ExtendedBas
             fullTextArticleIds = await rankedMatches
                 .Select(article => article.Id)
                 .Take(SearchCandidateLimit)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
         }
 
         if (specification.SearchMode is SearchMode.Semantic or SearchMode.Hybrid)
@@ -87,7 +87,7 @@ public class ArticleRepository(PublicSafetyHubDbContext dbContext) : ExtendedBas
             semanticArticleIds = await rankedSemanticMatches
                 .Select(article => article.Id)
                 .Take(SearchCandidateLimit)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
         }
 
         var rankedArticleIds = semanticArticleIds;
@@ -107,13 +107,13 @@ public class ArticleRepository(PublicSafetyHubDbContext dbContext) : ExtendedBas
         if (ArticleSpecification.IsAllowedSort(paginationRequest.SortBy))
         {
             var matchingArticles = filteredArticles.Where(article => rankedArticleIds.Contains(article.Id));
-            articles = await SpecificationEvaluator.GetQuery(matchingArticles, specification).Select(projection).ToListAsync();
+            articles = await SpecificationEvaluator.GetQuery(matchingArticles, specification).Select(projection).ToListAsync(cancellationToken);
         }
         else
         {
             var offset = checked((specification.PageNumber.Value - 1) * specification.PageSize.Value);
             var pageArticleIds = rankedArticleIds.Skip(offset).Take(specification.PageSize.Value).ToList();
-            var pageArticles = await filteredArticles.Where(article => pageArticleIds.Contains(article.Id)).Select(projection).ToDictionaryAsync(idSelector);
+            var pageArticles = await filteredArticles.Where(article => pageArticleIds.Contains(article.Id)).Select(projection).ToDictionaryAsync(idSelector, cancellationToken);
             articles = [.. pageArticleIds.Where(pageArticles.ContainsKey).Select(id => pageArticles[id])];
         }
 

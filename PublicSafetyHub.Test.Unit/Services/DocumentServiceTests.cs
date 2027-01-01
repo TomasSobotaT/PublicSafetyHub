@@ -49,7 +49,7 @@ public class DocumentServiceTests
     [Fact]
     public async Task SaveDocumentAsync_WhenDocumentIsNull_ReturnsValidationErrorAsync()
     {
-        var result = await documentService.SaveDocumentAsync(null);
+        var result = await documentService.SaveDocumentAsync(null, CancellationToken.None);
         Assert.False(result.IsSuccess);
     }
 
@@ -66,7 +66,7 @@ public class DocumentServiceTests
             .Setup(v => v.ValidateAsync(document, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new FluentValidation.Results.ValidationResult([new FluentValidation.Results.ValidationFailure(nameof(Document.Title), "Title is required.")]));
 
-        var result = await documentService.SaveDocumentAsync(document);
+        var result = await documentService.SaveDocumentAsync(document, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
     }
@@ -86,7 +86,7 @@ public class DocumentServiceTests
         embeddingServiceMock.Setup(e => e.GetTokenCount(It.IsAny<string>()))
             .Returns(100);
 
-        documentRepositoryMock.Setup(r => r.IndexAsync(It.IsAny<SearchDocument>()))
+        documentRepositoryMock.Setup(r => r.IndexAsync(It.IsAny<SearchDocument>(), CancellationToken.None))
             .Returns(Task.CompletedTask);
 
         mapperMock.Setup(m => m.Map<SearchDocument>(document))
@@ -100,7 +100,7 @@ public class DocumentServiceTests
         openAiOptionsMock.SetupGet(o => o.ApiKey).Returns(string.Empty);
         openAiOptionsMock.SetupGet(o => o.EmbeddingModel).Returns((string)null);
 
-        var result = await documentService.SaveDocumentAsync(document);
+        var result = await documentService.SaveDocumentAsync(document, CancellationToken.None);
 
         Assert.False(result.IsSuccess);
     }
@@ -120,7 +120,7 @@ public class DocumentServiceTests
         embeddingServiceMock.Setup(e => e.GetTokenCount(It.IsAny<string>()))
             .Returns(100);
 
-        documentRepositoryMock.Setup(r => r.IndexAsync(It.IsAny<SearchDocument>()))
+        documentRepositoryMock.Setup(r => r.IndexAsync(It.IsAny<SearchDocument>(), CancellationToken.None))
             .Returns(Task.CompletedTask);
 
         mapperMock.Setup(m => m.Map<SearchDocument>(document))
@@ -134,13 +134,13 @@ public class DocumentServiceTests
         openAiOptionsMock.SetupGet(o => o.ApiKey).Returns("test-api-key");
         openAiOptionsMock.SetupGet(o => o.EmbeddingModel).Returns("test-embedding-model");
 
-        var result = await documentService.SaveDocumentAsync(document);
+        var result = await documentService.SaveDocumentAsync(document, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         Assert.NotNull(result);
         Assert.IsType<Guid>(result.Value);
         Assert.NotEqual(Guid.Empty, result.Value);
-        documentRepositoryMock.Verify(r => r.IndexAsync(It.IsAny<SearchDocument>()), Times.Once);
+        documentRepositoryMock.Verify(r => r.IndexAsync(It.IsAny<SearchDocument>(), CancellationToken.None), Times.Once);
     }
 
     [Theory]
@@ -149,7 +149,7 @@ public class DocumentServiceTests
     [InlineData("Valid search text", 101)]
     public async Task SearchDocumentsAsync_WhenSearchParamsInvalid_ReturnsValidationErrorAsync(string searchText, int limit)
     {
-        var result = await documentService.SearchDocumentsAsync(searchText, limit);
+        var result = await documentService.SearchDocumentsAsync(searchText, CancellationToken.None, limit);
         Assert.False(result.IsSuccess);
     }
 
@@ -159,7 +159,7 @@ public class DocumentServiceTests
         var searchText = "Valid search text";
         var searchLimit = 5;
 
-        documentRepositoryMock.Setup(r => r.SearchAsync(searchText, searchLimit, SearchMode.FullText, It.IsAny<float[]>()))
+        documentRepositoryMock.Setup(r => r.SearchAsync(searchText, searchLimit, SearchMode.FullText, CancellationToken.None, It.IsAny<float[]>()))
             .ReturnsAsync(
             [
                 new() {
@@ -182,7 +182,7 @@ public class DocumentServiceTests
                 Body = doc.Body
             })]);
 
-        var result = await documentService.SearchDocumentsAsync(searchText, searchLimit);
+        var result = await documentService.SearchDocumentsAsync(searchText, CancellationToken.None, searchLimit);
 
         Assert.Equal(2, result.Value.Count);
         Assert.NotNull(result);
@@ -198,10 +198,10 @@ public class DocumentServiceTests
         embeddingServiceMock.Setup(e => e.GetTokenCount(It.IsAny<string>()))
             .Returns(100);
 
-        searchEmbeddingServiceMock.Setup(e => e.GetSearchEmbeddingAsync(searchText))
+        searchEmbeddingServiceMock.Setup(e => e.GetSearchEmbeddingAsync(searchText, CancellationToken.None))
             .ReturnsAsync((ApplicationResult<float[]>)new float[] { 0.1f, 0.2f, 0.3f });
 
-        documentRepositoryMock.Setup(r => r.SearchAsync(searchText, searchLimit, searchMode, It.IsAny<float[]>()))
+        documentRepositoryMock.Setup(r => r.SearchAsync(searchText, searchLimit, searchMode, CancellationToken.None, It.IsAny<float[]>()))
             .ReturnsAsync(
             [
                 new() {
@@ -227,7 +227,7 @@ public class DocumentServiceTests
                 Body = doc.Body
             })]);
 
-        var result = await documentService.SearchDocumentsAsync(searchText, searchLimit, searchMode);
+        var result = await documentService.SearchDocumentsAsync(searchText, CancellationToken.None, searchLimit, searchMode);
 
         Assert.Equal(2, result.Value.Count);
         Assert.NotNull(result);
