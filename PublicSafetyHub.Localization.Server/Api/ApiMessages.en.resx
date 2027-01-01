@@ -49,6 +49,9 @@
   <data name="Chat_NoAnswer" xml:space="preserve">
     <value>The agent did not return an answer.</value>
   </data>
+  <data name="Chat_Unavailable" xml:space="preserve">
+    <value>The AI assistant is temporarily unavailable.</value>
+  </data>
   <data name="Documents_Required" xml:space="preserve">
     <value>Document is required.</value>
   </data>

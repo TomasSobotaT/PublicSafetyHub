@@ -39,7 +39,7 @@
                 break;
 
             case ChatItemState.Failed:
-                <div class="chat-answer-error" role="alert">
+                <div class="chat-answer-error" role="alert" data-testid="chat-error">
                     <p class="chat-error-message">@Item.ErrorMessage</p>
                     <button type="button"
                             class="chat-retry-button"

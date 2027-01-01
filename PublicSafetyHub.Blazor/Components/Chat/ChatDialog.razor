@@ -6,6 +6,7 @@
 <dialog id="@Id"
         @ref="dialogElement"
         class="chat-dialog"
+        data-testid="chat-dialog"
         aria-labelledby="@titleId"
         @onkeydown="HandleKeyDownAsync">
     <header class="chat-header">
@@ -26,6 +27,7 @@
 
         <button type="button"
                 class="chat-header-action"
+                data-testid="chat-close"
                 @ref="closeButton"
                 title="@Localizer["Header_Close"].Value"
                 aria-label="@Localizer["Header_Close"].Value"

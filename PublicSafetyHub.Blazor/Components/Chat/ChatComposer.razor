@@ -12,6 +12,7 @@
         <textarea id="@inputId"
                   @ref="textareaElement"
                   class="chat-composer-input"
+                  data-testid="chat-input"
                   rows="1"
                   placeholder="@Localizer["Input_Placeholder"].Value"
                   disabled="@IsDisabled"
@@ -23,6 +24,7 @@
 
         <button type="submit"
                 class="chat-composer-send"
+                data-testid="chat-send"
                 disabled="@(!CanSubmit)"
                 title="@Localizer["Input_Send"].Value"
                 aria-label="@Localizer["Input_Send"].Value">

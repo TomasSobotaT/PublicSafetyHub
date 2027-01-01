@@ -49,6 +49,9 @@
   <data name="Chat_NoAnswer" xml:space="preserve">
     <value>Asistent nevrátil odpověď.</value>
   </data>
+  <data name="Chat_Unavailable" xml:space="preserve">
+    <value>AI asistent je dočasně nedostupný.</value>
+  </data>
   <data name="Documents_Required" xml:space="preserve">
     <value>Dokument je povinný.</value>
   </data>

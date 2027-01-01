@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Localization;
 using PublicSafetyHub.Localization.Server.Api;
+using System.ClientModel;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Logging;
 using PublicSafetyHub.AI.AIModels.ArticleSearch;
 using PublicSafetyHub.AI.AIModels.DocumentSearch;
 using PublicSafetyHub.AI.Agents.Interfaces;
@@ -39,6 +41,8 @@ public class ChatService(
     IUnitOfWork unitOfWork,
     IAiLimitService aiLimitService,
     PartitionedRateLimiter<Guid> conversationRunLimiter,
+    IOpenAiOptions openAiOptions,
+    ILogger<ChatService> logger,
     IStringLocalizer<ApiMessages> localizer)
     : IChatService
 {
@@ -83,6 +87,11 @@ public class ChatService(
             return ResultHelper.Conflict(localizer["Chat_AlreadyProcessing"]);
         }
 
+        if (!IsChatConfigured())
+        {
+            return ResultHelper.Unavailable(localizer["Chat_Unavailable"]);
+        }
+
         var lastSequence = await chatMessageRepository.GetLastChatMessageSequenceAsync(conversationId);
         var storedSession = await chatAgentSessionRepository.GetChatAgentSessionAsync(conversationId, AgentNames.SearchAgent);
 
@@ -95,7 +104,17 @@ public class ChatService(
             return chatLimit.ToApplicationError(localizer);
         }
 
-        var response = await mainAgent.RunAsync(question, session);
+        AgentResponse response;
+
+        try
+        {
+            response = await mainAgent.RunAsync(question, session);
+        }
+        catch (Exception exception) when (exception is ClientResultException or HttpRequestException or TimeoutException)
+        {
+            logger.LogError(exception, "Chat provider request failed.");
+            return ResultHelper.Unavailable(localizer["Chat_Unavailable"]);
+        }
 
         if (string.IsNullOrWhiteSpace(response.Text))
         {
@@ -129,6 +148,11 @@ public class ChatService(
         anonymousOwnerId = isAuthenticated ? null : userContext.GetAnonymousUserId();
 
         return userId.HasValue || anonymousOwnerId.HasValue;
+    }
+
+    private bool IsChatConfigured()
+    {
+        return !string.IsNullOrWhiteSpace(openAiOptions.ApiKey) && !string.IsNullOrWhiteSpace(openAiOptions.ChatModel);
     }
 
     private async Task<ApplicationResult<ChatConversationEntity>> GetConversationAsync(Guid conversationId, bool isNewConversation, string question, int? userId, Guid? anonymousOwnerId)
