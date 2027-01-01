@@ -21,7 +21,7 @@ public static class AgentExtension
                     var openAiOptions = provider.GetRequiredService<IOpenAiOptions>();
 
                     return new Agent(
-                        new Lazy<OpenAIClient>(provider.GetRequiredService<OpenAIClient>),
+                        provider.GetRequiredService<Lazy<OpenAIClient>>(),
                         agentOptions,
                         openAiOptions.ChatModel,
                         provider.GetRequiredService<ILoggerFactory>());
