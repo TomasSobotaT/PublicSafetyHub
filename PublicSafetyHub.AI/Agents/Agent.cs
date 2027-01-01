@@ -11,7 +11,7 @@ using PublicSafetyHub.AI.Tools.Interfaces;
 
 namespace PublicSafetyHub.AI.Agents;
 
-public class Agent(OpenAIClient openAiClient, IAgentOptions agentOptions, string model, ILoggerFactory loggerFactory) : IAgent
+public class Agent(Lazy<OpenAIClient> openAiClient, IAgentOptions agentOptions, string model, ILoggerFactory loggerFactory) : IAgent
 {
     public AIAgent CreateAgent(IEnumerable<IAgentTool> tools, bool allowWebSearch = false)
     {
@@ -19,7 +19,7 @@ public class Agent(OpenAIClient openAiClient, IAgentOptions agentOptions, string
 
         // The installed OpenAI SDK marks the Responses client as experimental.
 #pragma warning disable OPENAI001
-        return openAiClient.GetResponsesClient().AsAIAgent(
+        return openAiClient.Value.GetResponsesClient().AsAIAgent(
             model: model,
             instructions: agentOptions.Instructions,
             name: agentOptions.Name,

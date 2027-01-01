@@ -26,15 +26,24 @@ public class AuthTests : E2ETestBase
         await Expect(Page).ToHaveURLAsync(new System.Text.RegularExpressions.Regex(@"/$"));
 
         await authPage.AccountMenuToggle.ClickAsync();
+        await Expect(authPage.AccountMenuPanel).ToBeVisibleAsync();
         await Expect(authPage.AccountEmail).ToContainTextAsync(DataSeedHelper.TestUserEmail);
 
+        var refreshTask = Page.WaitForResponseAsync(response =>
+            response.Url.Contains("/api/v1/auth/web/refresh", StringComparison.OrdinalIgnoreCase) &&
+            response.Request.Method == "POST");
+
         await Page.ReloadAsync();
+        await refreshTask;
+
         await authPage.AccountMenuToggle.ClickAsync();
+        await Expect(authPage.AccountMenuPanel).ToBeVisibleAsync();
         await Expect(authPage.AccountEmail).ToContainTextAsync(DataSeedHelper.TestUserEmail);
 
         await authPage.LogoutButton.ClickAsync();
         await Page.ReloadAsync();
         await authPage.AccountMenuToggle.ClickAsync();
+        await Expect(authPage.AccountMenuPanel).ToBeVisibleAsync();
         await Expect(authPage.LoginMenuButton).ToBeVisibleAsync();
     }
 
