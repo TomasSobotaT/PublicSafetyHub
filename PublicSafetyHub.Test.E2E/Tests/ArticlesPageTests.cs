@@ -1,5 +1,4 @@
-﻿using Microsoft.Playwright;
-using PublicSafetyHub.Test.E2E.Infrastructure;
+﻿using PublicSafetyHub.Test.E2E.Infrastructure;
 using PublicSafetyHub.Test.E2E.Pages;
 using Xunit;
 
