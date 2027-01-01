@@ -17,5 +17,8 @@ internal sealed class E2EDatabaseInitializer(IServiceScopeFactory scopeFactory) 
         await DataSeedHelper.SeedAsync(dbContext, cancellationToken);
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
 }

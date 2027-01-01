@@ -16,9 +16,9 @@ internal static class DataSeedHelper
 
         var publishedAt = new DateTime(2026, 3, 12, 12, 0, 0, DateTimeKind.Utc);
 
-        foreach (var number in Enumerable.Range(1, 30))
+        foreach (var number in Enumerable.Range(1, 25))
         {
-            var published = publishedAt.AddDays(-7 - number);
+            var published = publishedAt.AddDays(-number);
 
             dbContext.Articles.Add(new ArticleEntity
             {
@@ -30,6 +30,17 @@ internal static class DataSeedHelper
                 PublishedAt = published
             });
         }
+
+        dbContext.Articles.Add(new ArticleEntity
+        {
+            OriginUrl = $"https://example.test/e2e/police-{26}",
+            Type = ArticleType.Police,
+            Title = $"Testovací článek Policie {26:D2}",
+            Content = $"Obsah testovacího článku {26}.",
+            CreatedAt = publishedAt.AddDays(-26),
+            PublishedAt = publishedAt.AddDays(-26)
+        });
+
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }

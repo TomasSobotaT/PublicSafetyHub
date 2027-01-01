@@ -3,12 +3,12 @@
 @using PublicSafetyHub.Blazor.Helpers
 @inject NavigationManager navigationManager
 
-<div class="article-search-bar">
+<div class="article-search-bar" data-testid="article-search-bar">
     <form class="article-search" role="search" @onsubmit="SubmitSearch" @onsubmit:preventDefault>
         <div class="article-search-field">
             <input class="form-control" type="search" aria-label="@Localizer["Search_Label"].Value" placeholder="@Localizer["Search_Placeholder"].Value"
-                   @bind="searchText" @bind:event="oninput" />
-            <button class="btn article-search-submit" type="submit" aria-label="@Localizer["Search_Submit"].Value">
+                   @bind="searchText" @bind:event="oninput" data-testid="search-input" />
+            <button class="btn article-search-submit" type="submit" aria-label="@Localizer["Search_Submit"].Value" data-testid="search-button">
                 <span class="search-icon" aria-hidden="true"></span>
             </button>
         </div>
