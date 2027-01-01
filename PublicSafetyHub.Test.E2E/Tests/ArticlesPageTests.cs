@@ -54,8 +54,12 @@ public class ArticlesPageTests : E2ETestBase
     {
         var expectedCount = 26;
         var articlesPage = new ArticlePage(Page);
+        var cookieBanner = new CookieBanner(Page);
 
         await Page.GotoAsync("/");
+        await cookieBanner.RejectOptionalButton.ClickAsync();
+        await Expect(cookieBanner.Banner).ToBeHiddenAsync();
+
         await articlesPage.LoadMoreArticlesButton.ClickAsync();
 
         await Expect(articlesPage.ArticleCards).ToHaveCountAsync(expectedCount);
