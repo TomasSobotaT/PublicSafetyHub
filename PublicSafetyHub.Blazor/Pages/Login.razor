@@ -22,16 +22,18 @@
         <div>
             <label class="form-label" for="login-email">@Localizer["Form_Email"]</label>
             <input class="form-control" id="login-email" name="email" type="email" autocomplete="username"
+                   data-testid="login-email"
                    @bind="email" @bind:event="oninput" disabled="@IsFormBusy" required />
         </div>
 
         <div>
             <label class="form-label" for="login-password">@Localizer["Form_Password"]</label>
             <PasswordField Id="login-password" name="password" autocomplete="current-password"
+                           data-testid="login-password"
                            @bind-Value="password" Disabled="@IsFormBusy" required />
         </div>
 
-        <button class="btn auth-submit" type="submit" disabled="@IsFormBusy">
+        <button class="btn auth-submit" type="submit" disabled="@IsFormBusy" data-testid="login-submit">
             @if (isSubmitting)
             {
                 <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>

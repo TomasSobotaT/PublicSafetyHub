@@ -9,7 +9,7 @@
     {
         var (cssClass, label, icon) = GetAppearance(message.Kind);
 
-        <div class="site-toast @cssClass">
+        <div class="site-toast @cssClass" data-testid="toast">
             <span class="site-toast-icon" aria-hidden="true">@icon</span>
             <div class="site-toast-content">
                 <span class="visually-hidden">@label</span>
