@@ -1,0 +1,8 @@
+flowchart TD
+    UI[Blazor WebAssembly] -->|HTTPS| API[ASP.NET Core API]
+    API --> App[Application services]
+    Jobs[Background jobs] --> App
+    App -->|News sources| Sources[RSS, HTML and IMAP]
+    App -->|Articles and accounts| DB[(PostgreSQL + pgvector)]
+    App -->|Chat documents| OS[(OpenSearch)]
+    App -->|Chat, embeddings and images| AI[OpenAI API]
