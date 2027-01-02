@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant B as Blazor in the browser
+    participant H as ASP.NET Core host
+    participant S as Session store
+    B->>H: /connect/authorize with PKCE challenge
+    H-->>B: Redirect with authorization code after sign-in
+    B->>H: POST /api/v1/auth/token with code and verifier
+    H->>S: Save protected refresh token
+    H-->>B: Access token and HttpOnly session cookie
+    B->>H: API request with bearer token
+    H-->>B: API response
+    B->>H: POST /api/v1/auth/web/refresh with cookie
+    H->>S: Look up session
+    S-->>H: Protected refresh token
+    H-->>B: New access token
