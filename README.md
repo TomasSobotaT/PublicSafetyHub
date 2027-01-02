@@ -2,7 +2,7 @@
 
 [Live demo (Czech)](https://publicsafetyhub.runasp.net/) · [AI features](#ai-features) · [Run locally](#run-locally) · [Architecture](#architecture) · [Solution structure](#solution-structure) · [Web sign-in](#web-sign-in) · [Tests](#tests)
 
-## 🎯 What this project is (and is not)
+## Project
 
 **What it is** — A full-stack .NET application that collects public news reports from the Czech police, fire service and army. You can search the articles by keyword, by meaning or both. An AI assistant answers questions using the articles and links back to its sources.
 
