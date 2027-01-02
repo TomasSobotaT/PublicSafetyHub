@@ -44,7 +44,7 @@ public class ArticleService(
         return result;
     }
 
-    public async Task<ApplicationResult<PagedResult<Article>>> GetArticlesAsync(FilteredRequest<ArticleFilter> filteredRequest)
+    public async Task<ApplicationResult<PagedResult<Article>>> GetArticlesAsync(FilteredRequest<ArticleFilter> filteredRequest, CancellationToken cancellationToken)
     {
         var validationResult = await paginationRequestValidator.ValidateAsync(filteredRequest);
 
@@ -79,7 +79,7 @@ public class ArticleService(
                 return ResultHelper.Validation(localizer["Articles_SearchTooLong", EmbeddingConstants.MaxInputTokens]);
             }
 
-            var embedding = await searchEmbeddingService.GetSearchEmbeddingAsync(searchValue);
+            var embedding = await searchEmbeddingService.GetSearchEmbeddingAsync(searchValue, cancellationToken);
 
             if (!embedding.IsSuccess)
             {
@@ -97,7 +97,7 @@ public class ArticleService(
         }
 
         var page = specification.HasSearch
-            ? await articleRepository.SearchArticlesAsync(specification, filteredRequest, ArticleProjection.Article, article => article.Id)
+            ? await articleRepository.SearchArticlesAsync(specification, filteredRequest, ArticleProjection.Article, article => article.Id, cancellationToken)
             : await articleRepository.GetPagedAsync(specification, filteredRequest, projection: ArticleProjection.Article);
 
         foreach (var article in page.Items)

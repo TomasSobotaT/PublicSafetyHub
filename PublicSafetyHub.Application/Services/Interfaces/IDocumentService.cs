@@ -6,7 +6,7 @@ namespace PublicSafetyHub.Application.Services.Interfaces;
 
 public interface IDocumentService
 {
-    Task<ApplicationResult<Guid>> SaveDocumentAsync(Document document);
+    Task<ApplicationResult<Guid>> SaveDocumentAsync(Document document, CancellationToken cancellationToken);
 
-    Task<ApplicationResult<IReadOnlyList<Document>>> SearchDocumentsAsync(string searchText, int limit = 5, SearchMode searchMode = SearchMode.FullText);
+    Task<ApplicationResult<IReadOnlyList<Document>>> SearchDocumentsAsync(string searchText, CancellationToken cancellationToken, int limit = 5, SearchMode searchMode = SearchMode.FullText);
 }

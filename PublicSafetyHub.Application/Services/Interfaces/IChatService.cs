@@ -5,5 +5,5 @@ namespace PublicSafetyHub.Application.Services.Interfaces;
 
 public interface IChatService
 {
-    Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest);
+    Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest, CancellationToken cancellationToken);
 }

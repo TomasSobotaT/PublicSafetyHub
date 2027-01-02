@@ -15,9 +15,10 @@ public class DocumentSearchTool(IDocumentService documentService) : IDocumentSea
 
     public async Task<DocumentSearchResponse> SearchDocumentsAsync(
         [Description("Search query for indexed documentation, at most 2048 characters.")] string searchText,
+        CancellationToken cancellationToken,
         [Description("FullText matches words; Semantic matches meaning; Hybrid combines both. Semantic and Hybrid require embeddings.")] SearchMode searchMode = SearchMode.FullText)
     {
-        var result = await documentService.SearchDocumentsAsync(searchText, ResultLimit, searchMode);
+        var result = await documentService.SearchDocumentsAsync(searchText, cancellationToken, ResultLimit, searchMode);
 
         if (!result.IsSuccess)
         {
@@ -48,7 +49,7 @@ public class DocumentSearchTool(IDocumentService documentService) : IDocumentSea
             {
                 Name = "SearchDocuments",
                 Description = "Search indexed documentation using full-text, semantic, or hybrid search. Returns up to five documents with source URLs and bounded text excerpts. Does not search articles or the internet.",
-                Handler = (Func<string, SearchMode, Task<DocumentSearchResponse>>)SearchDocumentsAsync,
+                Handler = (Func<string, CancellationToken, SearchMode, Task<DocumentSearchResponse>>)SearchDocumentsAsync,
             },
         ];
     }

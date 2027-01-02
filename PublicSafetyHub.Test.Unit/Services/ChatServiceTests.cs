@@ -120,7 +120,7 @@ public sealed class ChatServiceTests : IDisposable
             Question = "Jaké jsou novinky u hasičů?"
         };
 
-        var result = await chatService.AskAsync(request);
+        var result = await chatService.AskAsync(request, CancellationToken.None);
 
         chatConversationRepositoryMock.Verify(x => x.AddAsync(It.IsAny<ChatConversationEntity>()), Times.Once);
         chatMessageRepositoryMock.Verify(x => x.AddAsync(It.IsAny<ChatMessageEntity>()), Times.Exactly(2));
@@ -182,10 +182,11 @@ public sealed class ChatServiceTests : IDisposable
             Question = "Jaké jsou novinky u hasičů?"
         };
 
-        var result = await chatService.AskAsync(request);
+        var result = await chatService.AskAsync(request, CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(2, result.Value.Sources.Count);
+
         var sharedSource = Assert.Single(result.Value.Sources, source => source.Url == sharedUrl);
         Assert.Equal("Test Citation", sharedSource.Title);
         Assert.Contains(result.Value.Sources, source => source.Url == toolOnlyUrl);
@@ -211,7 +212,7 @@ public sealed class ChatServiceTests : IDisposable
             Question = ""
         };
 
-        var result = await chatService.AskAsync(request);
+        var result = await chatService.AskAsync(request, CancellationToken.None);
 
         unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Never);
         Assert.False(result.IsSuccess);
@@ -229,7 +230,7 @@ public sealed class ChatServiceTests : IDisposable
             Question = "Platná otázka"
         };
 
-        var result = await chatService.AskAsync(request);
+        var result = await chatService.AskAsync(request, CancellationToken.None);
 
         unitOfWorkMock.Verify(x => x.SaveChangesAsync(), Times.Never);
         Assert.False(result.IsSuccess);

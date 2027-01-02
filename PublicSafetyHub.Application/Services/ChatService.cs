@@ -46,7 +46,7 @@ public class ChatService(
     IStringLocalizer<ApiMessages> localizer)
     : IChatService
 {
-    public async Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest)
+    public async Task<ApplicationResult<ChatResponse>> AskAsync(ChatRequest chatRequest, CancellationToken cancellationToken)
     {
         if (chatRequest is null || string.IsNullOrWhiteSpace(chatRequest.Question))
         {
@@ -108,7 +108,7 @@ public class ChatService(
 
         try
         {
-            response = await mainAgent.RunAsync(question, session);
+            response = await mainAgent.RunAsync(question, session, cancellationToken: cancellationToken);
         }
         catch (Exception exception) when (exception is ClientResultException or HttpRequestException or TimeoutException)
         {

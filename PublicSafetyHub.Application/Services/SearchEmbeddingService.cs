@@ -20,7 +20,7 @@ public sealed class SearchEmbeddingService(
     IStringLocalizer<ApiMessages> localizer)
     : ISearchEmbeddingService
 {
-    public async Task<ApplicationResult<float[]>> GetSearchEmbeddingAsync(string searchText)
+    public async Task<ApplicationResult<float[]>> GetSearchEmbeddingAsync(string searchText, CancellationToken cancellationToken)
     {
         var cacheKey = GetSearchEmbeddingCacheKey(searchText);
 
@@ -36,7 +36,7 @@ public sealed class SearchEmbeddingService(
             return limit.ToApplicationError(localizer);
         }
 
-        var vector = await embeddingService.GenerateAsync(searchText);
+        var vector = await embeddingService.GenerateAsync(searchText, cancellationToken);
 
         if (vector.Any(value => value != 0))
         {

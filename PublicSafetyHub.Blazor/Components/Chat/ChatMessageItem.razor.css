@@ -61,7 +61,6 @@
     overflow-wrap: anywhere;
 }
 
-/* HTML z Markdigu nemá atributy izolovaného CSS komponenty. */
 .chat-answer-text ::deep > * {
     margin-block: 0 .75rem;
 }

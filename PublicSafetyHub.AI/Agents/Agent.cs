@@ -17,7 +17,6 @@ public class Agent(Lazy<OpenAIClient> openAiClient, IAgentOptions agentOptions, 
     {
         var agentTools = AgentToolBuilder.CreateTools(tools, allowWebSearch);
 
-        // The installed OpenAI SDK marks the Responses client as experimental.
 #pragma warning disable OPENAI001
         return openAiClient.Value.GetResponsesClient().AsAIAgent(
             model: model,

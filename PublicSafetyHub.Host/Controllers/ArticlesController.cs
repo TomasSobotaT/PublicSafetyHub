@@ -41,9 +41,9 @@ public class ArticlesController(IArticleService articleService, IMainArticleServ
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public async Task<IActionResult> GetArticlesAsync([FromQuery] FilteredRequest<ArticleFilter> filteredRequest)
+    public async Task<IActionResult> GetArticlesAsync([FromQuery] FilteredRequest<ArticleFilter> filteredRequest, CancellationToken cancellationToken)
     {
-        var result = await articleService.GetArticlesAsync(filteredRequest);
+        var result = await articleService.GetArticlesAsync(filteredRequest, cancellationToken);
         return result.ToActionResult();
     }
 }
